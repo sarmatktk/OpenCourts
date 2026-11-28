@@ -1,5 +1,6 @@
 import {cleanupMedia,type MediaCleanupBucket} from './media-cleanup';
 import {handleNativeAuth,nativeReturnPath} from './native-auth';
+import {resolveGeneralLocation} from './location-coordinates';
 import * as oauth from 'oauth4webapi';
 import { EncryptJWT, importPKCS8, jwtDecrypt, SignJWT } from 'jose';
 
@@ -37,7 +38,7 @@ export interface AuthEnv {
   AI?: { run(model:string,input:Record<string,unknown>):Promise<unknown> };
 }
 type Provider = 'google' | 'apple';
-type Player = { id: string; display_name: string; bio: string; general_location: string; skill_level: string; discoverable: number; status: string };
+type Player = { id: string; display_name: string; bio: string; general_location: string; general_location_lat: number | null; general_location_lon: number | null; skill_level: string; discoverable: number; status: string };
 export type Session = Player & { session_id: string; token_hash: string; csrf_token: string; session_created_at: number };
 type Attempt = { state_hash: string; provider: Provider; browser_hash: string; nonce: string; code_verifier: string | null; return_path: string; link_player_id: string | null; link_session_hash: string | null; expires_at: number };
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
@@ -197,6 +198,7 @@ export function validateProfile(body: Record<string, unknown>) {
   const bio = text('bio', 500);
   const generalLocation = text('generalLocation', 100);
   if (!['unspecified','beginner','intermediate','advanced'].includes(String(body.skillLevel)) || typeof body.discoverable !== 'boolean') fail(400, 'Invalid profile preferences.');
+  if (body.discoverable && !generalLocation) fail(400, 'Add a general location before making your profile discoverable.');
   return { displayName, bio, generalLocation, skillLevel: body.skillLevel as string, discoverable: body.discoverable as boolean };
 }
 function profile(player: Player) { return { id: player.id, displayName: player.display_name, bio: player.bio, generalLocation: player.general_location, skillLevel: player.skill_level, discoverable: Boolean(player.discoverable) }; }
@@ -362,8 +364,12 @@ export async function handleAuth(request: Request, env: AuthEnv): Promise<Respon
     const signedIn = requireSession(current); checkCsrf(request, signedIn);
     if (path === 'me' && request.method === 'PATCH') {
       const p = validateProfile(await readJson(request));
-      await db.prepare("UPDATE players SET display_name=?,bio=?,general_location=?,skill_level=?,discoverable=?,updated_at=? WHERE id=? AND status='active'")
-        .bind(p.displayName, p.bio, p.generalLocation, p.skillLevel, p.discoverable ? 1 : 0, Date.now(), signedIn.id).run();
+      const locationChanged = p.generalLocation !== signedIn.general_location;
+      const coordinates = locationChanged || signedIn.general_location_lat === null || signedIn.general_location_lon === null
+        ? await resolveGeneralLocation(p.generalLocation, origin)
+        : { latitude: signedIn.general_location_lat, longitude: signedIn.general_location_lon };
+      await db.prepare("UPDATE players SET display_name=?,bio=?,general_location=?,general_location_lat=?,general_location_lon=?,skill_level=?,discoverable=?,updated_at=? WHERE id=? AND status='active'")
+        .bind(p.displayName, p.bio, p.generalLocation, coordinates.latitude, coordinates.longitude, p.skillLevel, p.discoverable ? 1 : 0, Date.now(), signedIn.id).run();
       return json({ player: { id: signedIn.id, ...p } });
     }
     if (['logout','logout-all'].includes(path) && request.method === 'POST') {

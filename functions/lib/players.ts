@@ -21,7 +21,38 @@ export async function handlePlayers(request:Request,env:Env){try{
  const {db,origin}=assertEnvironment(request,env),actor=requireSession(await session(request,db,origin,env)),url=new URL(request.url),path=url.pathname.replace(/^\/api\/players\/?/,'').replace(/\/$/,'');const moderator=(env.MODERATOR_PLAYER_IDS??'').split(',').map(x=>x.trim()).includes(actor.id);
  if(path.startsWith('moderation/'))return await moderate(request,db,origin,actor,path.slice('moderation/'.length),(env.MODERATOR_PLAYER_IDS??'').split(',').map(s=>s.trim()));
  if(request.method==='GET'){
- if(path===''){const q=url.searchParams.get('q')??'',name=url.searchParams.get('name')??'',skill=url.searchParams.get('skill')??'any',after=url.searchParams.get('after')??'';if(!plain(q,100)||!plain(name,60)||!plain(after,64)||!['any','unspecified','beginner','intermediate','advanced'].includes(skill))throw new AuthError(400,'Invalid player search.');const location=await playerSearchLocation(q,origin);const rows=(await db.prepare(`SELECT p.id,p.display_name AS displayName,p.general_location AS generalLocation,p.skill_level AS skillLevel,p.bio,p.last_active_at AS lastActiveAt FROM players p WHERE p.status='active' AND p.discoverable=1 AND p.id!=? AND p.id>? AND (instr(lower(p.display_name),lower(?))>0 OR ${location.terms.map(()=>"instr(lower(p.general_location),lower(?))>0").join(' OR ')}) AND instr(lower(p.display_name),lower(?))>0 AND (?='any' OR p.skill_level=?) AND NOT EXISTS(SELECT 1 FROM player_blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.id) OR (b.blocker_id=p.id AND b.blocked_id=?)) ORDER BY p.id LIMIT 26`).bind(actor.id,after,q,...location.terms,name,skill,skill,actor.id,actor.id).all<Record<string,unknown>>()).results;const players=rows.slice(0,25).map(({lastActiveAt,...player})=>({...player,activityStatus:activityStatus(lastActiveAt)}));return json({viewerId:actor.id,players,next:rows.length>25?(rows[24] as {id:string}).id:null,resolvedLocation:location.resolvedLocation});}
+ if(path===''){
+  const q=url.searchParams.get('q')??'',name=url.searchParams.get('name')??'',skill=url.searchParams.get('skill')??'any',after=url.searchParams.get('after')??'';
+  if(!plain(q,100)||!plain(name,60)||!plain(after,100)||!['any','unspecified','beginner','intermediate','advanced'].includes(skill))throw new AuthError(400,'Invalid player search.');
+  const location=await playerSearchLocation(q,origin);
+  let rows:Record<string,unknown>[];
+  let next:string|null=null;
+  if(location.latitude!==null&&location.longitude!==null){
+   const lat=location.latitude,lon=location.longitude,longitudeScale=Math.cos(lat*Math.PI/180),radiusKey=(25/69.0)**2;
+   const cursor=after?after.split('|'):[];
+   if(after&&(cursor.length!==2||!/^\d+(?:\.\d+)?$/.test(cursor[0])||!plain(cursor[1],64)))throw new AuthError(400,'Invalid player search.');
+   const cursorKey=after?Number(cursor[0]):-1,cursorId=after?cursor[1]:'';
+   const sql=`WITH located AS (
+    SELECT p.id,p.display_name AS displayName,p.general_location AS generalLocation,p.skill_level AS skillLevel,p.bio,p.last_active_at AS lastActiveAt,
+     ((p.general_location_lat-?)*(p.general_location_lat-?)+((p.general_location_lon-?)*?)*((p.general_location_lon-?)*?)) AS locationSort
+    FROM players p WHERE p.status='active' AND p.discoverable=1 AND p.id!=?
+     AND p.general_location_lat IS NOT NULL AND p.general_location_lon IS NOT NULL
+     AND instr(lower(p.display_name),lower(?))>0 AND (?='any' OR p.skill_level=?)
+     AND NOT EXISTS(SELECT 1 FROM player_blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.id) OR (b.blocker_id=p.id AND b.blocked_id=?))
+   ) SELECT * FROM located WHERE locationSort<=? AND (?='' OR locationSort>? OR (locationSort=? AND id>?)) ORDER BY locationSort,id LIMIT 26`;
+   rows=(await db.prepare(sql).bind(lat,lat,lon,longitudeScale,lon,longitudeScale,actor.id,name,skill,skill,actor.id,actor.id,radiusKey,after,cursorKey,cursorKey,cursorId).all<Record<string,unknown>>()).results;
+   if(rows.length>25){const row=rows[24];next=`${Number(row.locationSort).toFixed(12)}|${String(row.id)}`;}
+  }else{
+   const matchTerms=Array.from(new Set([...(q?[q]:[]),...location.terms]));
+   const locationMatch=matchTerms.length?`(${matchTerms.map(()=>"instr(lower(p.general_location),lower(?))>0").join(' OR ')})`:'1=1';
+   const nameMatch=name?"instr(lower(p.display_name),lower(?))>0":'1=1';
+   const rowsResult=await db.prepare(`SELECT p.id,p.display_name AS displayName,p.general_location AS generalLocation,p.skill_level AS skillLevel,p.bio,p.last_active_at AS lastActiveAt FROM players p WHERE p.status='active' AND p.discoverable=1 AND p.id!=? AND p.id>? AND ${locationMatch} AND ${nameMatch} AND (?='any' OR p.skill_level=?) AND NOT EXISTS(SELECT 1 FROM player_blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.id) OR (b.blocker_id=p.id AND b.blocked_id=?)) ORDER BY p.id LIMIT 26`).bind(actor.id,after,...matchTerms,...(name?[name]:[]),skill,skill,actor.id,actor.id).all<Record<string,unknown>>();
+   rows=rowsResult.results;
+   if(rows.length>25)next=String(rows[24].id);
+  }
+  const players=rows.slice(0,25).map(({lastActiveAt,locationSort,...player})=>({...player,activityStatus:activityStatus(lastActiveAt)}));
+  return json({viewerId:actor.id,players,next,resolvedLocation:location.resolvedLocation});
+ }
  if(path==='game-invitees'){const id=url.searchParams.get('gameId')??'',q=url.searchParams.get('q')??'';if(!/^[0-9a-f-]{36}$/i.test(id)||!plain(q,100))throw new AuthError(400,'Invalid invitation search.');const location=await playerSearchLocation(q,origin);return json({...await gameInvitees(db,actor.id,id,q,location.terms),resolvedLocation:location.resolvedLocation});}
  if(path==='invitable-games'){const playerId=url.searchParams.get('playerId')??'';if(!plain(playerId,64)||!playerId)throw new AuthError(400,'Choose a player.');return json({games:await invitableGames(db,actor.id,playerId)});}
  if(path==='blocks')return json({players:(await db.prepare('SELECT p.id,p.display_name AS displayName FROM player_blocks b JOIN players p ON p.id=b.blocked_id WHERE b.blocker_id=? ORDER BY b.created_at DESC LIMIT 200').bind(actor.id).all()).results,moderator});

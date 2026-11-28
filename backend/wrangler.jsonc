@@ -41,7 +41,8 @@
         {
           "binding": "COURTS_DB",
           "database_name": "opencourts-dev",
-          "database_id": "cae4849c-3e99-4945-9d70-bef7b48707ce"
+          "database_id": "cae4849c-3e99-4945-9d70-bef7b48707ce",
+          "migrations_dir": "../functions/db/migrations"
         }
       ],
       "r2_buckets": [
@@ -107,7 +108,8 @@
         {
           "binding": "COURTS_DB",
           "database_name": "opencourts-courts",
-          "database_id": "56c414b7-aca5-429b-acfa-b9e8e87b052b"
+          "database_id": "56c414b7-aca5-429b-acfa-b9e8e87b052b",
+          "migrations_dir": "../functions/db/migrations"
         }
       ],
       "r2_buckets": [
