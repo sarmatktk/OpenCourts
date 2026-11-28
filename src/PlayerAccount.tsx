@@ -114,6 +114,7 @@ export default function PlayerAccount() {
     finally { setBusy(false); }
   }
   const hasChanges = Boolean(account?.player) && Object.keys(emptyProfile).some(key => draft[key as keyof typeof emptyProfile] !== account!.player![key as keyof typeof emptyProfile]);
+  const discoverableLocationMissing = draft.discoverable && !draft.generalLocation.trim();
   return <div className={dark ? 'app dark' : 'app'}>
     <PlayTogetherHeader account/>
     <main className="pt-page"><ModeratorLink/>
@@ -129,10 +130,10 @@ export default function PlayerAccount() {
         </section>
         <aside className="pt-panel pt-aside"><span className="section-kicker">OPENCOURTS</span><h2>Find courts, Find players. Play more.</h2><ul><li><Check size={18}/> Free player accounts</li><li><Check size={18}/> One account across your devices</li><li><LockKeyhole size={18}/> Private email and secure sign-in</li></ul><p>Browse courts without an account. Sign in to organize games, join groups and connect with players.</p><a className="pt-back" href="/#explore">Explore courts <ChevronRight size={16}/></a></aside>
       </div> : <div className="pt-layout pt-profile-layout">
-        <section className="pt-panel" aria-labelledby="profile-title"><h2 id="profile-title">{account.player.displayName ? 'About your game' : 'Let’s introduce you'}</h2><p>Use a display name you’re comfortable sharing. Location and bio are optional; don’t include a private address or contact details.</p>
+        <section className="pt-panel" aria-labelledby="profile-title"><h2 id="profile-title">{account.player.displayName ? 'About your game' : 'Let’s introduce you'}</h2><p>Use a display name you’re comfortable sharing. Location is optional unless you opt in to player discovery; bio is optional. Don’t include a private address or contact details.</p>
           <PhotoUpload kind="player" id={account.player.id} csrf={account.csrfToken??''}/><form className="pt-form" onSubmit={save}>
             <label>Display name <input required maxLength={60} autoComplete="nickname" value={draft.displayName} onChange={e => edit('displayName', e.target.value)}/></label>
-            <LocationAutocomplete label="General location" value={draft.generalLocation} onChange={value=>edit('generalLocation',value)} help="Enter a city or ZIP code. Address suggestions save only the general city/area, never the street address."/>
+            <LocationAutocomplete label="General location" value={draft.generalLocation} onChange={value=>edit('generalLocation',value)} required={draft.discoverable} error={discoverableLocationMissing?'Add a city or ZIP code before making your profile discoverable.':undefined} help="Enter a city or ZIP code. Address suggestions save only the general city/area, never the street address."/>
             <label>Skill level <SiteSelect value={draft.skillLevel} onValueChange={value => edit('skillLevel', value)}><option value="unspecified">Prefer not to say</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></SiteSelect><span className="pt-help">Self-reported; you can change it anytime.</span></label>
             <label>About you <textarea rows={4} maxLength={500} value={draft.bio} onChange={e => edit('bio', e.target.value)} placeholder="What do you enjoy about tennis?"/></label>
             <label className="pt-check"><input type="checkbox" checked={draft.discoverable} onChange={e => edit('discoverable', e.target.checked)}/><span>Allow my profile to appear in player discovery.<small>Off by default. Signed-in players can see approximate activity recency to help decide whether to invite you. Group membership and private activities stay separate.</small></span></label>
