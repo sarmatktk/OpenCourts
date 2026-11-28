@@ -1,14 +1,20 @@
 /* Shared interaction palette. Brand actions and selected states keep the same
    colors in both themes; neutral surfaces and text follow the device theme. */
 :root,.app{
- --action-bg:#123d32;--action-text:#fff;--action-hover:#205646;--action-pressed:#0d2f26;
+ --action-bg:#123d32;--action-text:#fff;--action-hover:#205646;--action-hover-text:#fff;--action-pressed:#0d2f26;
  --action-focus:var(--text);--action-radius:5px;
  --selected-bg:#edf2e8;--selected-hover:#e0e9d7;
  --selected-text:#264b39;--selected-border:#a5b69d;
 }
 
+/* Bright lime hover states need a dark label for readable contrast. */
+.app.dark,:root[data-theme="dark"]{
+ --action-hover:#e0f88b;
+ --action-hover-text:#17392d;
+}
+
 :is(.app.dark,.app:not(.dark)) :is(.search-submit,.pt-primary,.support-button,.install-primary,.court-detail-directions,.dry-directions){background:var(--action-bg);color:var(--action-text);border-color:var(--action-bg)}
-:is(.app.dark,.app:not(.dark)) :is(.search-submit,.pt-primary,.support-button,.install-primary,.court-detail-directions,.dry-directions):not(:disabled):hover{background:var(--action-hover);color:var(--action-text);border-color:var(--action-hover);filter:none;transform:none}
+:is(.app.dark,.app:not(.dark)) :is(.search-submit,.pt-primary,.support-button,.install-primary,.court-detail-directions,.dry-directions):not(:disabled):hover{background:var(--action-hover);color:var(--action-hover-text);border-color:var(--action-hover);filter:none;transform:none}
 
 /* Outline actions and icon buttons use the same hover cue, without moving. */
 :is(.app.dark,.app:not(.dark)) :is(.pt-secondary,.pt-provider,.pt-photo-edit,.pt-member-actions>summary,.pt-account-link,.quiet,.round-action,.search-locate,.filter-trigger,.quick-filter,.map-locate,.mobile-menu,.mobile-support):not(:disabled):hover{background:var(--selected-bg);color:var(--selected-text);border-color:var(--selected-border);text-decoration:none;transform:none}
@@ -36,7 +42,7 @@
 
 /* Informational pages use the same action palette as the application. */
 :root body .support-page-button,:root[data-theme="dark"] body .support-page-button{background:var(--action-bg);color:var(--action-text);border-radius:var(--action-radius)}
-:root body .support-page-button:hover,:root[data-theme="dark"] body .support-page-button:hover{background:var(--action-hover);color:var(--action-text);transform:none}
+:root body .support-page-button:hover,:root[data-theme="dark"] body .support-page-button:hover{background:var(--action-hover);color:var(--action-hover-text);transform:none}
 :root body .page-back:hover,:root[data-theme="dark"] body .page-back:hover{background:var(--selected-bg);color:var(--selected-text);border-color:var(--selected-border)}
 :root body .page-back:focus-visible,:root body .support-page-button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
 

@@ -41,7 +41,7 @@ a{color:inherit;text-decoration:none}
 :root[data-theme="dark"] .page-back:hover{background:#26382d;border-color:#bfd78b;color:#eef7c5}
 :root[data-theme="dark"] .page-inline-link,:root[data-theme="dark"] .page-footer a:not(.page-brand):hover{color:#dce9af}
 :root[data-theme="dark"] .support-page-button{background:#dce9af;color:#17382e}
-:root[data-theme="dark"] .support-page-button:hover{background:#e8f2c6}
+:root[data-theme="dark"] .support-page-button:hover{background:#e8f2c6;color:#17392d}
 .support-page .page-header{height:82px;background:var(--bg)}
 .support-page .page-header-inner{max-width:none;padding:0 max(calc((100% - 1240px)/2),5.5%)}
 .support-page .page-footer{min-height:90px}

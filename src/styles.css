@@ -97,7 +97,7 @@
 .support-button{min-height:44px;padding:0 17px;border-radius:6px;background:var(--green);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:12px;font-weight:600;white-space:nowrap;transition:background .15s,transform .15s}
 .support-button:hover{background:#205646;transform:translateY(-1px)}
 .dark .support-button{background:#dce9af;color:#17382e}
-.dark .support-button:hover{background:#e8f2c6}
+.dark .support-button:hover{background:#e8f2c6;color:#17392d}
 @media(max-width:1300px){.support-strip{margin-left:5.5%;margin-right:5.5%}}
 @media(max-width:620px){.support-strip{margin:0 18px 38px;padding:22px 20px;align-items:flex-start;flex-direction:column;gap:16px}.support-strip h2{font-size:24px}.support-strip p{font-size:12px}.support-qr{width:100%;flex-direction:column;align-items:center;text-align:center;font-size:11px}.support-qr img{width:84px;height:84px}.support-button{width:100%}}
 
