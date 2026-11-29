@@ -42,9 +42,12 @@ shared handler code.
 
 - Static Pages deployment: `7690e4c6-cf49-425a-8247-a0c08b20c5f0`, built from
   frontend release commit `990b91bf` (organizer landing page and chat button styling).
-- API Worker active version after the Apple sign-in key correction:
-  `bf43e899-04ff-4ac0-b9ff-836003957db4`.
+- API Worker active version after the Player discovery location release:
+  `23ff7457-ffaf-40cf-bffc-cb09f797b89b`.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
+- Production D1 migration `0044_player_location_coordinates.sql` is applied to
+  `opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`). A private
+  pre-migration export was saved outside the repository.
 - Cloudflare's current `opencourts` Pages configuration has automatic
   Production deployments disabled and Preview branch deployments enabled for
   all branches. A Git push to `main` may be recorded as a skipped deployment;
@@ -53,10 +56,23 @@ shared handler code.
 - Production and Preview API Worker environments use distinct D1, R2, media
   processor, and feature configuration. Secrets are stored in Cloudflare only;
   never commit or print their values.
+- Player discovery location searches use the center of a validated general
+  U.S. city or ZIP area. Results are limited to 25 miles and ordered by
+  approximate center-to-center distance. The API does not return coordinates or
+  a distance, and profile street-address input is not geocoded.
+- A discoverable profile must include a general location. The website shows an
+  inline validation message and the API enforces the same rule for all clients;
+  the native app source is separate and is not changed by website releases.
 
-The migration has not changed D1 schemas or data. The existing scheduler,
-APNs/push sender, media processor and other independent Workers remain separate
-deployments; changing website assets does not release those services.
+The Player search migration and separate Preview/Production Worker releases are
+tracked in the separation log. Migration 0044 only adds coordinate columns and
+an index; it does not geocode profile locations. During the Production rollout,
+five eligible discoverable profiles were backfilled from their saved general
+locations, and two were left unchanged because they did not resolve to a
+validated general area. Future profile saves populate coordinates. The
+existing scheduler, APNs/push sender, media processor and other independent
+Workers remain separate deployments; changing website assets does not release
+those services.
 
 ## Canonical procedure
 

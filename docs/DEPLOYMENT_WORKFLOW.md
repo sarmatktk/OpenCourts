@@ -79,10 +79,33 @@ Do not interpret the automatic Preview publication as Production approval.
    identity. Preview and Production use different databases. Back up and review
    the exact migration. Apply it only with explicit authorization; never apply
    all pending migrations blindly.
+   Both D1 bindings in `backend/wrangler.jsonc` point `migrations_dir` at the
+   canonical `functions/db/migrations/` directory. Always verify the exact
+   environment name and database ID in that config before running a remote
+   command. For Preview, inspect the pending list with
+   `npx wrangler d1 migrations list opencourts-dev --remote --env preview --config backend/wrangler.jsonc`.
+   For Production, first create a private, current export outside the repository
+   (for example, under `/private/tmp` with owner-only permissions), then inspect
+   pending migrations with
+   `npx wrangler d1 migrations list opencourts-courts --remote --env production --config backend/wrangler.jsonc`.
+   Review the full pending list. `migrations apply` applies **all** pending
+   migrations, so stop if anything other than the explicitly approved
+   migration is pending. Apply only when the approved migration is the sole
+   pending migration, using the matching database name and environment in
+   `npx wrangler d1 migrations apply <database-name> --remote --env <preview|production> --config backend/wrangler.jsonc`.
+   Confirm the result with another read-only migration list. Never infer that a
+   Preview migration is approved for Production, and never treat a historical
+   backup as a current backup.
 5. A Production API Worker release, Production migration, secret/binding change,
    media/push Worker release, or native app release each needs its own explicit
    Production authorization. After authorization, use only the relevant
    service's documented release path and verify that service independently.
+   For Worker releases, deploy only a reviewed, committed API source revision
+   with `npx wrangler deploy --env production --config backend/wrangler.jsonc`.
+   Keep API and migration commits out of the Pages-only `main` release branch;
+   the Worker deployment command packages the Worker adapter and its imports,
+   not Pages assets. Do not merge the feature branch wholesale to publish the
+   website.
 6. For API rollback, restore the previous known-good Worker version while
    leaving its route attached. Do not remove the route unless a reviewed Pages
    deployment containing the legacy API Functions has first been restored.
