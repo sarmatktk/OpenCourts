@@ -40,8 +40,9 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `7690e4c6-cf49-425a-8247-a0c08b20c5f0`, built from
-  frontend release commit `990b91bf` (organizer landing page and chat button styling).
+- Static Pages deployment: `45f9f93c-b584-4d50-9530-fb4fcba3199b`, built from
+  frontend release commit `35256dc` (Player discovery profile validation and
+  dark-mode action contrast).
 - API Worker active version after the Player discovery location release:
   `23ff7457-ffaf-40cf-bffc-cb09f797b89b`.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
