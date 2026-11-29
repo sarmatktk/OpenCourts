@@ -247,3 +247,10 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Compared the live and Preview `interactions.css` responses. Production had dark-mode primary actions set to lime at rest, while Preview used the shared green default and lime hover palette. Removed only the three dark-mode default/pressed lime overrides from `public/interactions.css`; hover remains lime with dark text.
 - Built from the clean static release checkout on `main` at frontend commit `6a25726` using `npm run build:frontend:release`. Verified `dist-frontend/` contains no Functions or Worker entry point, then deployed with the guarded `ALLOW_PRODUCTION_PAGES_ASSET_DEPLOY=opencourts.us npm run deploy:pages:assets` command. Production Pages deployment: `https://12f586ac.opencourts.pages.dev`.
 - Post-deploy checks: live `interactions.css` returns the green default and lime hover variables; `/`, `/play-together/players`, and `/api/auth/me` return HTTP 200. The deploy guard confirmed an active Production API Worker before publishing; Worker code/version, database, secrets, and iOS source/build were not deployed or changed.
+
+
+### 2026-11-29 — Production website invite activity layout
+
+- Promoted the reviewed website-only commits `a15aa92` and `d7ebd0d` to `main`. They render eligible player activity badges in the game invite picker and place the badge under the player name on phone layouts. The same release retains green default primary actions with lime hover treatment.
+- Built the clean static release artifact and deployed through the guarded Pages asset workflow as `https://c1093cbc.opencourts.pages.dev`. The artifact contains no Pages Functions or Worker entry point. Production home and Players pages returned HTTP 200 after deployment; `/api/auth/me` returned HTTP 200.
+- No Worker, database, secrets, iOS sources, or app build were deployed. The Production `players/game-invitees` API has not yet received the `activityStatus` response update, so this website UI release alone does not provide activity data in that picker. A Production Worker release remains a separate deployment decision.

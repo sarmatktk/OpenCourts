@@ -40,12 +40,12 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `https://12f586ac.opencourts.pages.dev`, built from
-  frontend release commit `6a25726` (green default primary actions with lime
-  hover states in dark mode).
+- Static Pages deployment: `https://c1093cbc.opencourts.pages.dev`, built from
+  frontend release commit `d7ebd0d` (green default primary actions with lime
+  hover states and mobile activity badges in game invites).
 - API Worker active version after the Player discovery location release:
   `23ff7457-ffaf-40cf-bffc-cb09f797b89b`; unchanged by the November 29
-  website asset deployment.
+  website asset deployments.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
 - Production D1 migration `0044_player_location_coordinates.sql` is applied to
   `opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`). A private
