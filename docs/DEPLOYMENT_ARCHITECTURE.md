@@ -40,10 +40,9 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `https://ce04c2af.opencourts.pages.dev`, built from
-  frontend release commit `7b8d2db` (green primary actions at rest, lime hover
-  with black text, mobile activity badges, and city/ZIP suggestions in game
-  invites).
+- Static Pages deployment: `402e69ea-987f-4ba1-8f4d-2de66d2306de`, built from
+  clean `main` commit `7d8cae7` (mobile game maps and compact phone game lists).
+  Published November 29, 2026 through the guarded static-only workflow.
 - API Worker active version: `144cc518-b575-497b-8f1a-447df4916b32`, including
   game-invitee activity status and nearby-location ordering. The Worker serves
   both the website and native iOS clients; this API deployment did not publish

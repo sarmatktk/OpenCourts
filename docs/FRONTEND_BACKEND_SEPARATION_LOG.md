@@ -275,3 +275,20 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Corrected the website primary-action tokens after the prior hover-contrast release left dark-mode buttons lime at rest. Dark-mode primary buttons now use the same green resting background and white resting text as Preview; hover changes the background to lime and the text to black.
 - Built and deployed the static-only Pages artifact from main commit `7b8d2db` as `https://ce04c2af.opencourts.pages.dev`. Verified the live compiled CSS contains the green resting token, lime hover token, and black hover foreground. `/`, `/play-together/game`, and `/api/auth/me` returned HTTP 200.
 - No Worker, API source, database, secrets, iOS source/build, or native release changed.
+
+### 2026-11-29 — Production mobile game maps and compact cards
+
+- Owner accepted Preview and authorized Production. Cherry-picked only the four
+  website commits into clean `main`; no native/API/migration changes were merged.
+- `npm run build:frontend:release`, six map data tests and four browser tests
+  passed. Verified no Functions or Worker entry point in `dist-frontend`.
+- After owner completed Wrangler login, the guarded asset script verified the
+  active Production API Worker and API health, then published Pages deployment
+  `402e69ea-987f-4ba1-8f4d-2de66d2306de` from `main` commit `7d8cae7`.
+- Live Find Games, Feed and My Games serve `index-DvHkacEH.js` and
+  `index-DWzTH1BK.css`; lazy map module `GamesMapDialog-BoBGB2jB.js` returns 200.
+  Live CSS matches the built artifact; `/api/auth/me` returns HTTP 200.
+- No Worker, database, secrets or native app release occurred. Prior static
+  deployment `ce04c2af.opencourts.pages.dev` remains the website rollback point.
+- Native source/docs separately pushed as `475763b` on `feature/play-together`,
+  version 2.0.4/build 11; Xcode build passed. No App Store upload was performed.
