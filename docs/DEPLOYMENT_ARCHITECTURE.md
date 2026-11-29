@@ -1,6 +1,6 @@
 # OpenCourts deployment architecture
 
-**Current as of November 28, 2026.** This is the short operational handoff for
+**Current as of November 29, 2026.** This is the short operational handoff for
 agents and maintainers. For the full migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
@@ -40,9 +40,9 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `45f9f93c-b584-4d50-9530-fb4fcba3199b`, built from
-  frontend release commit `35256dc` (Player discovery profile validation and
-  dark-mode action contrast).
+- Static Pages deployment: `402e69ea-987f-4ba1-8f4d-2de66d2306de`, built from
+  clean `main` commit `7d8cae7` (mobile game maps and compact phone game lists).
+  Published November 29, 2026 through the guarded static-only workflow.
 - API Worker active version after the Player discovery location release:
   `23ff7457-ffaf-40cf-bffc-cb09f797b89b`.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.

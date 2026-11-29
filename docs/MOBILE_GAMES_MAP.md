@@ -64,7 +64,7 @@ Preview published through the automatic feature-branch pipeline on November 29,
 Verified the stable alias serves `index-B38uTMYq.js` and
 `GamesMapDialog-BJYYacXB.js`; `/api/auth/me` returns HTTP 200.
 Test URL: https://feature-play-together.opencourts.pages.dev/play-together#search
-Production was not deployed.
+Production was not deployed at that Preview stage; see the completed release below.
 No backend, API handler, schema, secrets, Worker configuration or native source
 was changed for this website task. Existing iOS work in the checkout was preserved.
 Follow [deployment architecture](DEPLOYMENT_ARCHITECTURE.md) and
@@ -103,3 +103,20 @@ started; publication and live verification remain pending authentication.
 Native work is separately committed/pushed on `feature/play-together` as
 `475763b` (version 2.0.4/build 11, Xcode build passed). Native source is not included
 in this Pages release and no App Store submission was performed by the agent.
+
+### 2026-11-29 — Production mobile game maps and compact cards
+
+- Owner accepted Preview and authorized Production. Cherry-picked only the four
+  website commits into clean `main`; no native/API/migration changes were merged.
+- `npm run build:frontend:release`, six map data tests and four browser tests
+  passed. Verified no Functions or Worker entry point in `dist-frontend`.
+- After owner completed Wrangler login, the guarded asset script verified the
+  active Production API Worker and API health, then published Pages deployment
+  `402e69ea-987f-4ba1-8f4d-2de66d2306de` from `main` commit `7d8cae7`.
+- Live Find Games, Feed and My Games serve `index-DvHkacEH.js` and
+  `index-DWzTH1BK.css`; lazy map module `GamesMapDialog-BoBGB2jB.js` returns 200.
+  Live CSS matches the built artifact; `/api/auth/me` returns HTTP 200.
+- No Worker, database, secrets or native app release occurred. Prior static
+  deployment `ce04c2af.opencourts.pages.dev` remains the website rollback point.
+- Native source/docs separately pushed as `475763b` on `feature/play-together`,
+  version 2.0.4/build 11; Xcode build passed. No App Store upload was performed.
