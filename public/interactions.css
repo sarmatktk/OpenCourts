@@ -9,11 +9,8 @@
 
 /* Bright lime hover states need a dark label for readable contrast. */
 .app.dark,:root[data-theme="dark"]{
- --action-bg:#d5f36a;
- --action-text:#17392d;
  --action-hover:#e0f88b;
  --action-hover-text:#17392d;
- --action-pressed:#bfdc55;
 }
 
 :is(.app.dark,.app:not(.dark)) :is(.search-submit,.pt-primary,.support-button,.install-primary,.court-detail-directions,.dry-directions){background:var(--action-bg);color:var(--action-text);border-color:var(--action-bg)}
