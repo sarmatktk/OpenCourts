@@ -79,3 +79,9 @@ View game link with a 44px touch target. My Games uses 12px vertical card paddin
 and 10px gaps. These styles apply only at phone widths (700px and below); long
 names remain readable. Preview build and four existing map browser checks passed;
 short/long Find Games titles and My Games were also checked with local screenshots.
+
+Feed received the same phone-only density pass: removed card top/bottom padding,
+removed the footer's 10px top margin, tightened text/date-section spacing, and
+allowed the attendance/footer row to wrap on narrow screens. Preview build and
+browser checks passed; compact Feed screenshot reviewed locally. The Find Games
+and My Games update (`ddfc5ef`) was verified live on the Preview alias.
