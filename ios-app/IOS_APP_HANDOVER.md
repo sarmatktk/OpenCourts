@@ -1,14 +1,33 @@
 # OpenCourts iOS app: working handover
 
-## Current status — November 27, 2026
+## Current status — November 28, 2026
 
-- The current app-source baseline is commit `3f31ee7` on
-  `feature/play-together`; Preview deployment
-  `e7257af2-c59a-45ab-8b1c-d237e8207686` is Active. Preview D1
-  `opencourts-dev` has migrations 0042 and 0043 applied.
+### iOS release candidate — November 28, 2026
+
+- The current source baseline is `a296bc2` on `feature/play-together`, and
+  `origin/feature/play-together` is synchronized to that commit. The working
+  tree has uncommitted iOS changes in `NativeAccount.swift`,
+  `NativeCommunityLists.swift`, `NativeCreateGame.swift`, and
+  `NativeGameInvitations.swift`, plus Xcode version metadata and the related
+  handover/feature/separation documentation. No Worker, Functions, database,
+  or website source change is pending in this working tree.
+- Xcode project version is `2.0.3` (build `10`). The project built
+  successfully, and RunProject launched it on the iPhone 17 simulator. The
+  owner has tested the feature flows and reported that they work; the compact
+  game-invite row layout was also reviewed in the simulator.
+- No signed App Store archive, upload, or submission from this candidate has
+  been confirmed. For an App Store release, archive and upload this iOS source
+  as a signed native binary through Xcode Organizer/App Store Connect. Do not
+  deploy Pages or Workers for these native-only changes.
+- The shared game-invite API activity field is already available in Production
+  Worker version `144cc518-b575-497b-8f1a-447df4916b32`; the Preview Worker is
+  `59579f0c-5b61-4fd5-aada-15945f048fc6`. No additional backend rollout is
+  needed for the pending native UI changes.
+
+- Preview D1 `opencourts-dev` has migrations 0042 and 0043 applied.
 - Production web assets are static Pages deployment
-  `7c50b3e0-8925-4a09-8c19-13ce8cbf09b2`; API requests use independent Worker
-  version `bf43e899-04ff-4ac0-b9ff-836003957db4` on `opencourts.us/api/*`.
+  `https://c1093cbc.opencourts.pages.dev`; API requests use independent Worker
+  version `144cc518-b575-497b-8f1a-447df4916b32` on `opencourts.us/api/*`.
   See the [deployment architecture handoff](../docs/DEPLOYMENT_ARCHITECTURE.md)
   for current web/API boundaries. Reminder scheduler Worker
   `cff7613f-0e31-4e55-837b-07c47635f612`, APNs/badge Worker
@@ -17,11 +36,9 @@
   and Android TWA) and APNs (iOS) registrations and create separate 24-hour
   and 3-hour inbox entries. A real reminder's receipt has not yet been
   confirmed; never create synthetic Production games or notifications.
-- The owner reports the latest native iOS build is in App Review; the build
-  number was not provided. Its source includes game reminder inbox copy,
-  player activity labels with wrapping, and the player-row action layout.
-  Verify those behaviors on the reviewed/released binary before closing
-  device acceptance. Existing App Store version remains live until release.
+- Previously reviewed App Store builds and their dated release notes below are
+  historical. The current release candidate and its version/build state are
+  recorded above; do not infer that this candidate has already been uploaded.
 - The owner has confirmed Production APNs notification receipt and that the
   previously reported chat issue is working. A notification-tap crash was
   diagnosed in Build 8 and a SwiftUI environment-injection fix is in source;
@@ -2100,6 +2117,10 @@ Xcode BuildProject and `npm run build` passed; Vite emitted its existing MapLibr
 The owner wants people using Find Players to identify players who have used OpenCourts recently, on both the website/Android TWA and iOS. Local implementation adds `players.last_active_at` via migration `0043_player_last_active.sql`; authenticated sessions update it at most once per five minutes. The Find Players API returns only a coarse status, never the timestamp: active recently (within an hour), active today (within 24 hours), active yesterday (within 48 hours), active this week (within seven days), last active over a week ago, or activity not recorded yet. Only discoverable profiles appear in results. Both account settings explain that enabling discovery shares approximate activity recency with signed-in players.
 
 Xcode BuildProject and `npm run build` passed; the existing MapLibre bundle-size advisory remains. No tests were run. This is local-only and not deployed. Existing users have no historical last-active record; their status becomes available after their next authenticated API use. Production rollout requires applying migration 0043 before deploying the API/web bundle. The iOS app needs a new binary for its Find Players label. No Production data, deployment or secrets were changed for this work.
+
+### Compact game invitee rows — November 28, 2026
+
+Updated `NativeGameInvitations.swift` so each invitee's name and Invite action share a row; the location pin, general location, and activity badge share the next row. This reduces vertical gaps and improves the number of visible players on phones. Owner confirmed the previous activity display worked; this is a presentation-only follow-up. Website/API/Worker/database unchanged. Local only; not committed or released.
 
 ### Production rollout started — November 27, 2026
 

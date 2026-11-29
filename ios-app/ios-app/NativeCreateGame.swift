@@ -88,6 +88,7 @@ struct NativeCreateGameView: View {
     @State private var courts: [CreateCourt] = []
     @State private var selected: CreateCourt?
     @State private var pendingCourtSelectionID: String?
+    @State private var pendingCourtAccess: String?
     @State private var manual = false
     @State private var manualName = ""
     @State private var manualAddress = ""
@@ -127,11 +128,14 @@ struct NativeCreateGameView: View {
             return manualPlace != nil && (1...80).contains(manualName.trimmingCharacters(in: .whitespacesAndNewlines).count) &&
                 (1...110).contains(manualAddress.trimmingCharacters(in: .whitespacesAndNewlines).count)
         }
-        return selected != nil
+        return selected != nil || pendingCourtSelectionID != nil
     }
-    private var needsAccessConfirmation: Bool { manual || selected?.access == "unknown" }
+    private var needsAccessConfirmation: Bool {
+        manual || selected?.access == "unknown" ||
+        pendingCourtAccess == "unknown"
+    }
     private var canCreate: Bool {
-        locationReady && !finding && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && title.count <= 80 &&
+        locationReady && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && title.count <= 80 &&
         notes.count <= 1000 && acknowledge && (!needsAccessConfirmation || confirmAccess) &&
         start > Date() && capacity >= minimumCapacity && capacity <= 128 && !busy &&
         (visibility != "group" || hostingGroups.contains { $0.id == selectedGroupID })
@@ -190,6 +194,7 @@ struct NativeCreateGameView: View {
                 courts = []
                 selected = nil
                 pendingCourtSelectionID = nil
+                pendingCourtAccess = nil
                 manualPlace = nil
                 confirmAccess = false
                 createdGame = nil
@@ -260,6 +265,7 @@ struct NativeCreateGameView: View {
                             courts = []
                             selected = nil
                             pendingCourtSelectionID = nil
+                            pendingCourtAccess = nil
                             selectedCourtSearchPlace = nil
                             courtLocationSuggestions = []
                             courtError = nil
@@ -296,9 +302,11 @@ struct NativeCreateGameView: View {
                                                        distanceMiles: court.distanceMiles, courtCount: court.courtCount,
                                                        selectionToken: selectionToken)
                                 pendingCourtSelectionID = nil
+                                pendingCourtAccess = nil
                             } else {
                                 selected = nil
                                 pendingCourtSelectionID = court.id
+                                pendingCourtAccess = court.access
                                 if !finding {
                                     Task { await searchCourts(selectingCourtID: court.id) }
                                 }
@@ -418,6 +426,7 @@ struct NativeCreateGameView: View {
                 selectedCourtSearchPlace = nil
                 selectedManualAddress = ""
                 pendingCourtSelectionID = nil
+                pendingCourtAccess = nil
                 courtError = nil
                 suggestionError = nil
                 confirmAccess = false
@@ -536,7 +545,6 @@ struct NativeCreateGameView: View {
             let cacheKey = CreateGameCourtCache.key(accountID: accountID, place: center)
             if let cached = CreateGameCourtCache.entry(for: cacheKey) {
                 courts = cached.courts
-                pendingCourtSelectionID = nil
                 courtError = nil
             }
             var items = [URLQueryItem(name: "lat", value: String(center.lat)), URLQueryItem(name: "lon", value: String(center.lon))]
@@ -549,6 +557,7 @@ struct NativeCreateGameView: View {
             CreateGameCourtCache.save(result.courts, for: cacheKey)
             if let selectedID { selected = result.courts.first { $0.id == selectedID } }
             pendingCourtSelectionID = nil
+            pendingCourtAccess = nil
             if selectedID != nil, selected == nil {
                 courtError = "That court is no longer available. Choose one of the refreshed results."
             }
@@ -556,6 +565,7 @@ struct NativeCreateGameView: View {
         } catch {
             if searchToken == token && !Task.isCancelled {
                 pendingCourtSelectionID = nil
+                pendingCourtAccess = nil
                 selected = nil
                 self.courtError = error.localizedDescription
             }
@@ -585,6 +595,20 @@ struct NativeCreateGameView: View {
             let body: Data
             if let pendingBody { body = pendingBody }
             else {
+                if !manual, selected?.selectionToken == nil {
+                    guard let courtID = pendingCourtSelectionID else {
+                        throw NSError(domain: "OpenCourts", code: 409,
+                            userInfo: [NSLocalizedDescriptionKey: "Choose a court and wait for its details to load before creating the game."])
+                    }
+                    while finding {
+                        try await Task.sleep(for: .milliseconds(100))
+                        guard account.player?.id == playerID, scenePhase == .active, !Task.isCancelled else { return }
+                    }
+                    guard selected?.id == courtID, selected?.selectionToken != nil else {
+                        throw NSError(domain: "OpenCourts", code: 409,
+                            userInfo: [NSLocalizedDescriptionKey: courtError ?? "The selected court could not be verified. Choose it again and retry."])
+                    }
+                }
                 if visibility == "group" {
                     let result: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine")
                     guard account.player?.id == playerID, scenePhase == .active, !Task.isCancelled,

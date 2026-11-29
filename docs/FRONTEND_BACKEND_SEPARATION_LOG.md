@@ -228,3 +228,42 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Updated this workflow and architecture handoff to reflect the Production migration state and to clarify that `wrangler migrations apply` applies every pending migration.
 - Built the committed Pages release with `npm run build:frontend:release`. Restored a static-only guarded Production build/deploy path on `main`; the deploy script rejects dirty/non-main releases, requires explicit environment authorization, checks the active Production API Worker plus read-only API health, and deploys only the `dist-frontend/` artifact. No Pages Functions or Worker entry point was present in the artifact.
 - Published Production Pages deployment `45f9f93c-b584-4d50-9530-fb4fcba3199b` from main commit `35256dc` (`https://45f9f93c.opencourts.pages.dev`). Confirmed HTTP 200 for `/`, `/play-together/players`, `/sitemap.xml`, and `/api/auth/me` after deployment. API Worker stayed at version `23ff7457-ffaf-40cf-bffc-cb09f797b89b`; no iOS source or native app release was included.
+
+### 2026-11-28 — Native game invitation nearby-player search (Preview API deployed; Production pending)
+
+- The native Players tab already submits city/ZIP searches to `/api/players`, which resolves a general-area center and ranks nearby discoverable profiles first. Updated the native game invitation picker to offer the same city/ZIP suggestion flow before searching.
+- Updated the native profile editor to use the shared city/ZIP suggestion service for General location. When discovery is enabled, saving now requires a non-empty location selected from suggestions and shows an inline explanation if the location is missing or unconfirmed. Existing saved locations remain accepted unless edited.
+- The conditional public-court-access confirmation was initially moved to the top of the native game-planning section. After owner feedback, it remains at the bottom; its visibility now uses the selected court row's access status immediately while the follow-up court lookup is in progress. The Create game action is also enabled once the form is otherwise complete and a court row is selected; tapping it shows the creating state while the fresh court-selection token resolves, then submits only after token verification.
+- Fixed ZIP autocomplete selection resolving through a county/city label instead of the ZIP center. Player search now extracts a ZIP from a full suggestion label and uses the exact ZIP center, matching searches where the ZIP is entered alone.
+- Updated the API Worker `players/game-invitees` handler to use the same validated general-area center, 25-mile radius, and nearest-first ordering when a city/ZIP search resolves. Name-only and unresolved text searches retain the existing text-match behavior. The endpoint still returns no precise coordinates or distances; invitation eligibility and invitation mutation behavior are unchanged. No schema or data migration is needed.
+- Added the same approximate activity category returned by player discovery to eligible `players/game-invitees` results. The website game-invitation picker and native Players list/game-invitation picker each render matching activity-color badges in their own UI source. The API response adds only a coarse status (`recent`, `today`, `yesterday`, `week`, or `older`/`unknown`); exact timestamps remain private. No schema or data migration is needed.
+- `npm run typecheck:api`, the Xcode project build, and `git diff --check` passed. The API source is isolated in backend-only commit `3acb30d`; the Preview Worker was deployed separately as version `59579f0c-5b61-4fd5-aada-15945f048fc6`, while the website UI was pushed in frontend-only commit `a49141d`. No D1 change, secret/binding change, iOS source deployment, or Production release was performed. Production requires its separate explicit release procedure.
+- Reinstalled the current iOS build on the iPhone simulator and opened the scheduled game's invite picker. Existing rows had no activity category because the app targets `https://opencourts.us`, whose deployed API has not received the local additive `activityStatus` response change. A ZIP search normalized to Fairfax and returned no rows, also consistent with the nearest-area Worker changes still being local. No deployment was made during this verification.
+
+### 2026-11-28 — Website game-invite activity badges to Preview
+
+- Committed only `src/GamePlayerInvites.tsx` as `a49141d` and pushed `feature/play-together`; the configured Pages Preview branch published the website change. Confirmed the Preview homepage returned HTTP 200 and the served JavaScript includes the activity badge labels.
+- No API Worker, D1, backend, iOS source, or App Store change was included in this Preview push. The local API `activityStatus` addition is not deployed, so the website UI can be previewed but the badges require the API response field to appear for live invitee results.
+- Preview URL: `https://feature-play-together.opencourts.pages.dev`. The iOS source/build check is tracked separately; this website-only Preview release does not update the app.
+
+### 2026-11-28 — Preview API activity status for game invitees
+
+- After the owner authorized the separate Preview API release, deployed backend-only commit `3acb30d` to `opencourts-api-preview`, version `59579f0c-5b61-4fd5-aada-15945f048fc6`. Wrangler confirmed the isolated `opencourts-dev` database and development media resources; no migrations or secrets/binding changes were made.
+- Read-only Preview smoke check: `GET /api/auth/me` returned HTTP 200 with the signed-out account payload. The authenticated game-invitee response could not be inspected from the CLI because it requires the owner's Preview session. Refresh the Preview site and reopen the invite picker to confirm live badges.
+- Production Worker, Production database, iOS app, and App Store release were not changed. The backend commit is local and has not been pushed to Git; it is a backend-only commit and remains separate from the already-pushed website commit.
+
+### 2026-11-28 — Mobile website invite activity badge layout
+
+- Adjusted only the website game-invite picker layout for phone widths: player name is on the first line and location/activity metadata sits below it, with the Invite control kept aligned at the row edge. Desktop layout is unchanged. The native iOS invite row already stacks name, location, and activity badge vertically, so no iOS source change was needed.
+- This is a frontend-only adjustment. No API, database, iOS source, or Production change is included.
+
+### 2026-11-28 — Native invite row spacing
+
+- Tightened the iOS game invitee row: name and Invite action share a line, and a location pin, general location, and activity badge share the following line. This follows owner feedback to show more players per phone screen.
+- Native iOS presentation only. No web, API Worker, database, or production deployment change.
+
+### 2026-11-28 — iOS App Store candidate status and API release reconciliation
+
+- Current iOS source baseline is `a296bc2` on `feature/play-together`; its remote branch is synchronized to that commit. The working tree contains four native Swift files, Xcode project version metadata (`2.0.3`, build `10`), and related documentation changes. It contains no pending website, API Worker, Functions, or database source change.
+- The iOS project builds and launches on the iPhone 17 simulator; the owner reports the feature flows work. This is not a signed archive or App Store upload. Native source must be committed to Git separately and released as a signed iOS binary; no Pages or Worker deployment is needed for these UI changes.
+- Reconciles the earlier November 28 Preview-only checkpoint: backend commit `3acb30d` is now present on `origin/feature/play-together`, and the additive `activityStatus` API response is active in Production Worker version `144cc518-b575-497b-8f1a-447df4916b32`. No schema migration was required. The current native UI changes do not require another backend deployment.

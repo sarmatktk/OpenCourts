@@ -915,6 +915,8 @@ private struct NativeProfileEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var busy = false
     @State private var error: String?
+    @State private var locationSuggestions: [PlaceSuggestion] = []
+    @State private var confirmedLocation = ""
     var body: some View {
         NavigationStack {
             Form {
@@ -924,6 +926,46 @@ private struct NativeProfileEditor: View {
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                     TextField("General location", text: $player.generalLocation)
+                        .textInputAutocapitalization(.words)
+                        .onChange(of: player.generalLocation) { _, value in
+                            if value != confirmedLocation { confirmedLocation = "" }
+                            locationSuggestions = []
+                            error = nil
+                        }
+                        .task(id: player.generalLocation) {
+                            try? await Task.sleep(for: .milliseconds(350))
+                            guard !Task.isCancelled else { return }
+                            await updateLocationSuggestions(player.generalLocation)
+                        }
+                }
+                ForEach(locationSuggestions) { suggestion in
+                    Button {
+                        let area = suggestion.generalLocationLabel
+                        confirmedLocation = area
+                        player.generalLocation = area
+                        locationSuggestions = []
+                    } label: {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "mappin.circle.fill").foregroundStyle(.tint)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(suggestion.generalLocationLabel).foregroundStyle(.primary)
+                                Text(suggestion.detail).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                if player.discoverable {
+                    if player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text("Add a city or ZIP code to appear in Players discovery.")
+                            .font(.footnote).foregroundStyle(.red)
+                    } else if confirmedLocation != player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines) {
+                        Text("Choose a city or ZIP code suggestion to confirm your general area.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
                 TextField("Bio", text: $player.bio, axis: .vertical)
                     .lineLimit(4...8)
@@ -936,13 +978,43 @@ private struct NativeProfileEditor: View {
                 if let error { Text(error).foregroundStyle(.red) }
             }
             .navigationTitle("Edit profile")
+            .onAppear {
+                if confirmedLocation.isEmpty {
+                    confirmedLocation = player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { Task { await save() } }.disabled(busy) }
             }
         }.interactiveDismissDisabled(busy)
     }
+    @MainActor private func updateLocationSuggestions(_ input: String) async {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count >= 3, confirmedLocation != text else {
+            locationSuggestions = []
+            return
+        }
+        do {
+            let results = try await OpenCourtsAPI.shared.suggestions(for: text)
+            guard !Task.isCancelled,
+                  text == player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+            locationSuggestions = results
+        } catch {
+            guard !Task.isCancelled else { return }
+            locationSuggestions = []
+        }
+    }
     @MainActor private func save() async {
+        let location = player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines)
+        if player.discoverable && location.isEmpty {
+            error = "A general location is required to appear in Players discovery."
+            return
+        }
+        if player.discoverable && confirmedLocation != location {
+            error = "Choose a city or ZIP code suggestion to confirm your general area."
+            return
+        }
         busy = true; defer { busy = false }
         do {
             // Match PATCH auth/me exactly; never submit the player ID or provider claims.

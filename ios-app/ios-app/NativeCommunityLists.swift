@@ -984,11 +984,8 @@ struct NativePlayersView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             if let activity = player.activityLabel {
-                                Text(activity)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                NativePlayerActivityBadge(status: player.activityStatus, label: activity)
                                     .fixedSize(horizontal: false, vertical: true)
-                                    .accessibilityLabel("Recent activity: \(activity)")
                             }
                             if let bio = player.bio, !bio.isEmpty {
                                 Text(bio)
@@ -1113,6 +1110,33 @@ struct NativePlayersView: View {
             guard !Task.isCancelled else { return }
             locationSuggestions = []
         }
+    }
+}
+
+struct NativePlayerActivityBadge: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let status: String?
+    let label: String
+
+    private var tint: Color {
+        let dark = colorScheme == .dark
+        return switch status {
+        case "recent": dark ? Color(red: 0.57, green: 0.78, blue: 0.51) : Color(red: 0.20, green: 0.46, blue: 0.29)
+        case "today": dark ? Color(red: 0.69, green: 0.81, blue: 0.50) : Color(red: 0.31, green: 0.49, blue: 0.25)
+        case "yesterday": dark ? Color(red: 0.91, green: 0.74, blue: 0.42) : Color(red: 0.60, green: 0.40, blue: 0.09)
+        case "week": dark ? Color(red: 0.57, green: 0.73, blue: 0.94) : Color(red: 0.20, green: 0.39, blue: 0.62)
+        default: dark ? Color(red: 0.65, green: 0.69, blue: 0.66) : Color(red: 0.44, green: 0.48, blue: 0.45)
+        }
+    }
+
+    var body: some View {
+        Text(label)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(tint.opacity(0.12), in: Capsule())
+            .accessibilityLabel("Recent activity: \(label)")
     }
 }
 

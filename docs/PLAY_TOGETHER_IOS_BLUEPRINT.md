@@ -81,7 +81,7 @@ All paths below start with /api/. Consult implementation/types and tests for ful
 | Guests | GET games/:id/guests; POST request-guests/cancel-guests/approve-guests/reject-guests. functions/lib/game-guests.ts |
 | Waitlist | POST games/:id/join-waitlist, leave-waitlist, accept-waitlist. GET participation returns own waitlist status/position/expiry and availablePlaces. GET games/mine?view=waitlisted returns own eligible waiting/offered games (up to 100) with waitlistStatus, position and offerExpiresAt. GET games/:id/waitlist is host/authorized-manager-only and returns up to 200 queue entries with displayName, status and expiresAt. functions/lib/game-waitlist.ts |
 | Notifications | GET games/notifications; POST games/notifications/read. Prefixes distinguish game/group/guest/player-invite/waitlist entries. functions/lib/game-participation.ts |
-| Player invites | GET players/game-invitees?gameId=...&q=...; POST players/invite-game with gameId/playerId. Player-search picker uses GET players/invitable-games?playerId=... |
+| Player invites | GET players/game-invitees?gameId=...&q=...; POST players/invite-game with gameId/playerId. Invitee results may include coarse `activityStatus` (`recent`, `today`, `yesterday`, `week`, `older`, `unknown`) for the website/native picker badge; never expose exact activity timestamps. Player-search picker uses GET players/invitable-games?playerId=... |
 | Unlisted access | games/:id/share-links, revoke-link; games/invitation-accept. functions/lib/game-sharing.ts |
 | Groups | GET/POST groups; GET groups/mine, groups/:id, members/requests; request/approve/reject/remove/role/leave/edit/archive actions. functions/lib/groups.ts |
 | Group invitations | groups/:id/invitations, revoke-invitation; groups/invitation-preview, invitation-accept. functions/lib/group-invitations.ts |
@@ -166,3 +166,7 @@ Version1 push payload now carries target {type:game|group,id:UUID}. Swift should
 
 
 November22 native series continuation: NativeSeriesManagement.swift now uses the existing bearer/CSRF transport for authorized GET series, explicit read-only POST preview, and planHash/request-ID POST apply. The earlier cookie-only/no-native-endpoint statement is historical for the current checkout. Native occurrence/date/capacity/exception rows, single/future reschedule/cancel, changed/skipped review, explicit keep/confirm and original-actor exact-body ambiguous retries are implemented locally. Full627 backend checks, Swift date/payload fixtures and light/dark network-free row previews pass. No live schedule preview/apply or physical installation; managed-game runtime, races/accessibility/device acceptance remains pending. See latest iOS handover/worklist for exact evidence and batch8 photo continuation.
+
+### Native game invite rows — compact phone layout (November 28, 2026)
+
+Invitee rows now keep the player name and Invite action on one line, with a location pin, general location, and activity badge together beneath the name. This reduces vertical whitespace so more players fit on screen. iOS-only presentation change; API behavior, website, backend, and database are unchanged.

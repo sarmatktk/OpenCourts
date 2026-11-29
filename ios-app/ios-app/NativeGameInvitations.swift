@@ -9,7 +9,20 @@ nonisolated private struct GameInvitees: Decodable, Sendable {
         let id: String
         let displayName: String
         let generalLocation: String
+        let activityStatus: String?
         let invited: Int
+
+        var activityLabel: String? {
+            switch activityStatus {
+            case "recent": "Active recently"
+            case "today": "Active today"
+            case "yesterday": "Active yesterday"
+            case "week": "Active this week"
+            case "older": "Last active over a week ago"
+            case "unknown": "Activity not recorded yet"
+            default: nil
+            }
+        }
     }
 }
 
@@ -30,6 +43,8 @@ struct NativeGameInvitationsView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
+    @State private var locationSuggestions: [PlaceSuggestion] = []
+    @State private var selectedAreaQuery = ""
     @State private var result: GameInvitees?
     @State private var links: [GameInvitationLinks.Link] = []
     @State private var createdURL: URL?
@@ -56,9 +71,36 @@ struct NativeGameInvitationsView: View {
                         .textInputAutocapitalization(.words)
                         .disabled(mutating)
                         .onSubmit { Task { await load() } }
-                        .onChange(of: query) { _, _ in
+                        .onChange(of: query) { _, value in
+                            if value != selectedAreaQuery { selectedAreaQuery = "" }
+                            locationSuggestions = []
                             generation = UUID(); result = nil; error = nil; loading = false
                         }
+                        .task(id: query) {
+                            try? await Task.sleep(for: .milliseconds(350))
+                            guard !Task.isCancelled else { return }
+                            await updateLocationSuggestions(query)
+                        }
+                    ForEach(locationSuggestions) { suggestion in
+                        Button {
+                            let area = suggestion.generalLocationLabel
+                            selectedAreaQuery = area
+                            query = area
+                            locationSuggestions = []
+                        } label: {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: "mappin.circle.fill").foregroundStyle(.tint)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(suggestion.generalLocationLabel).foregroundStyle(.primary)
+                                    Text(suggestion.detail).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                     Button("Find players", systemImage: "magnifyingglass") { Task { await load() } }
                         .disabled(loading || mutating || query.utf16.count > 100)
                     if let result {
@@ -69,6 +111,7 @@ struct NativeGameInvitationsView: View {
                         }
                         ForEach(result.players) { player in
                             NativeGameInviteeRow(name: player.displayName, location: player.generalLocation,
+                                activityStatus: player.activityStatus, activityLabel: player.activityLabel,
                                 invited: player.invited != 0,
                                 disabled: loading || mutating || result.invitationCount >= 10) {
                                 Task { await mutate("players/invite-game",
@@ -81,7 +124,7 @@ struct NativeGameInvitationsView: View {
                                  ? "No eligible discoverable group members. Try another name or location."
                                  : "No eligible players. Try another name or location.")
                         }
-                        Text("Showing up to 25 eligible players. Narrow your search to find someone else.")
+                        Text("City and ZIP searches show nearby eligible players first. Showing up to 25 players; narrow your search to find someone else.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -144,6 +187,23 @@ struct NativeGameInvitationsView: View {
     private func clear() {
         generation = UUID(); result = nil; links = []; createdURL = nil
         revoke = nil; error = nil; notice = nil; loading = false; query = ""
+        locationSuggestions = []; selectedAreaQuery = ""
+    }
+
+    @MainActor private func updateLocationSuggestions(_ input: String) async {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count >= 3, selectedAreaQuery != text else {
+            locationSuggestions = []
+            return
+        }
+        do {
+            let results = try await OpenCourtsAPI.shared.suggestions(for: text)
+            guard !Task.isCancelled, text == query.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+            locationSuggestions = results
+        } catch {
+            guard !Task.isCancelled else { return }
+            locationSuggestions = []
+        }
     }
 
     @MainActor private func load() async {
@@ -198,14 +258,29 @@ struct NativeGameInvitationsView: View {
 private struct NativeGameInviteeRow: View {
     let name: String
     let location: String
+    let activityStatus: String?
+    let activityLabel: String?
     let invited: Bool
     let disabled: Bool
     let send: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(name).font(.headline)
-            if !location.isEmpty { Text(location).font(.caption).foregroundStyle(.secondary) }
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(name).font(.headline)
+                HStack(spacing: 6) {
+                    if !location.isEmpty {
+                        Label(location, systemImage: "mappin")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .labelStyle(.titleAndIcon)
+                    }
+                    if let activityLabel {
+                        NativePlayerActivityBadge(status: activityStatus, label: activityLabel)
+                    }
+                }
+            }
+            Spacer(minLength: 4)
             Button(invited ? "Invited" : "Invite", action: send)
                 .disabled(disabled || invited)
                 .frame(minHeight: 44)
