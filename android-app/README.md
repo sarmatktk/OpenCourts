@@ -1,3 +1,12 @@
+## Android notifications resolved — November 29, 2026
+
+The owner confirmed notifications were disabled on the Android device. Enabling
+them restored normal operation; the in-app inbox was already working. See the
+[investigation record](../docs/ANDROID_NOTIFICATION_INVESTIGATION.md). No code
+release was needed for that incident, and iOS/APNs was untouched. A separately
+authorized website improvement now makes contextual opt-in depend on this
+device/session registration; see the investigation record for Preview status.
+
 ## Current status - November 20, 2026
 
 The production website and push sender are live. The owner confirmed receipt and
