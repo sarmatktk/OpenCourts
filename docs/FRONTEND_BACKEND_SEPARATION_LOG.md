@@ -219,6 +219,12 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Built and published the static-only Production Pages artifact from frontend commit `a808889` as deployment `106ef601.opencourts.pages.dev`. Live `/interactions.css` returned HTTP 200 and contained the dark-mode lime background and dark foreground tokens. Production `/api/auth/me` remained HTTP 200.
 - No API Worker, backend source, database, secrets, DNS, or iOS source/build was changed.
 
+### 2026-11-28 — Ensure browsers receive the updated interaction stylesheet
+
+- Follow-up investigation found Production's custom domain continued to return the old four-hour cache policy for `/interactions.css`, even after the static Pages `_headers` rule was updated. Added a version query to the stylesheet link in the no-cache HTML and an explicit `_headers` rule for future revalidation.
+- Published static-only Pages deployment `c0e61bbe.opencourts.pages.dev` with the header rule, then `532adad9.opencourts.pages.dev` with the versioned stylesheet URL. Verified the live homepage serves `/interactions.css?v=2026-11-28-dark-actions`, the stylesheet returns HTTP 200 and contains the dark foreground tokens, and `/api/auth/me` remains HTTP 200.
+- No API Worker, backend source, database, secrets, DNS, or iOS source/build was changed.
+
 ### 2026-11-28 — Dark mode lime hover button contrast
 
 - Audited shared application actions and landing/information page calls to action. In dark mode, bright lime hover backgrounds now use a dark green foreground. The shared rules cover primary actions such as Find players and Invite to game, while explicit landing and support page overrides use the same foreground treatment.

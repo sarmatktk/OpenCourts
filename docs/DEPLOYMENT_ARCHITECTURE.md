@@ -40,8 +40,8 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `106ef601.opencourts.pages.dev`, built from
-  frontend release commit `a808889` (dark-mode lime action foregrounds).
+- Static Pages deployment: `532adad9.opencourts.pages.dev`, built from
+  frontend release commit `d0e4313` (versioned dark-mode interaction stylesheet).
 - API Worker active version after the Player discovery location release:
   `23ff7457-ffaf-40cf-bffc-cb09f797b89b`.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
