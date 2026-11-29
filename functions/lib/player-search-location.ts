@@ -8,7 +8,10 @@ export async function playerSearchLocation(query: string, origin: string) {
   const normalized = normalizeLocationQuery(q);
   if (normalized.error) throw new AuthError(400, normalized.error);
 
-  if (!normalized.zipOnly) {
+  // Suggestion labels may include a ZIP plus its county/state/country. Prefer
+  // the exact ZIP center whenever one is present so choosing that suggestion
+  // searches the same radius as entering the ZIP by itself.
+  if (!normalized.zip) {
     const cityState = cityStateQuery(q);
     const area = await resolveGeneralLocation(q, origin);
     return {

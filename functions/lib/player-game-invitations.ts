@@ -78,7 +78,7 @@ export async function invitationNotifications(db:AuthDatabase,recipientId:string
  return rows.map((n):Record<string,unknown>=>({...n,archived:['expired','completed','cancelled'].includes(String(n.invitationStatus))}));
 }
 
-export async function gameInvitees(db:AuthDatabase,senderId:string,gameId:string,q:string,terms:string[]=[q]){
+export async function gameInvitees(db:AuthDatabase,senderId:string,gameId:string,q:string,terms:string[]=[q],location?:{latitude:number|null;longitude:number|null}){
  const game=await db.prepare(`SELECT g.id FROM games g JOIN players host ON host.id=g.organizer_id
  WHERE g.id=? AND g.organizer_id=? AND host.status='active'
  AND (g.visibility IN ('public','unlisted') OR (g.visibility='group' AND ${groupEventViewSql('g','g.organizer_id')}))
@@ -86,9 +86,31 @@ export async function gameInvitees(db:AuthDatabase,senderId:string,gameId:string
  if(!game)throw new AuthError(404,'Game invitations unavailable.');
  const count=await db.prepare('SELECT COUNT(*) AS count FROM player_game_invitations WHERE game_id=?').bind(gameId).first<{count:number}>();
  const scope=eligible.replace('recipient.id=?','recipient.id=p.id');
- const players=(await db.prepare(`SELECT p.id,p.display_name AS displayName,p.general_location AS generalLocation,
- EXISTS(SELECT 1 FROM player_game_invitations i WHERE i.game_id=? AND i.recipient_id=p.id AND NOT EXISTS(SELECT 1 FROM game_join_requests r WHERE r.game_id=? AND r.player_id=p.id AND r.status='rejected' AND i.created_at<=r.updated_at)) AS invited
- FROM players p WHERE (instr(lower(p.display_name),lower(?))>0 OR ${terms.map(()=>"instr(lower(p.general_location),lower(?))>0").join(' OR ')})
- AND EXISTS(SELECT 1 ${scope} AND g.id=?) ORDER BY p.display_name,p.id LIMIT 25`).bind(gameId,gameId,q,...terms,senderId,Date.now(),gameId).all()).results;
+ const center=location?.latitude!==null&&location?.latitude!==undefined&&location.longitude!==null
+  ? {latitude:location.latitude,longitude:location.longitude}
+  : null;
+ const proximity=center!==null;
+ const match=proximity
+  ? `WITH located AS (SELECT p.id,p.display_name AS displayName,p.general_location AS generalLocation,p.last_active_at AS lastActiveAt,
+      EXISTS(SELECT 1 FROM player_game_invitations i WHERE i.game_id=? AND i.recipient_id=p.id AND NOT EXISTS(SELECT 1 FROM game_join_requests r WHERE r.game_id=? AND r.player_id=p.id AND r.status='rejected' AND i.created_at<=r.updated_at)) AS invited,
+      ((p.general_location_lat-?)*(p.general_location_lat-?)+((p.general_location_lon-?)*?)*((p.general_location_lon-?)*?)) AS locationSort
+    FROM players p WHERE p.general_location_lat IS NOT NULL AND p.general_location_lon IS NOT NULL
+      AND EXISTS(SELECT 1 ${scope} AND g.id=?))
+    SELECT id,displayName,generalLocation,lastActiveAt,invited FROM located WHERE locationSort<=? ORDER BY locationSort,id LIMIT 25`
+  : `SELECT p.id,p.display_name AS displayName,p.general_location AS generalLocation,p.last_active_at AS lastActiveAt,
+      EXISTS(SELECT 1 FROM player_game_invitations i WHERE i.game_id=? AND i.recipient_id=p.id AND NOT EXISTS(SELECT 1 FROM game_join_requests r WHERE r.game_id=? AND r.player_id=p.id AND r.status='rejected' AND i.created_at<=r.updated_at)) AS invited
+    FROM players p WHERE (instr(lower(p.display_name),lower(?))>0 OR ${terms.map(()=>"instr(lower(p.general_location),lower(?))>0").join(' OR ')})
+      AND EXISTS(SELECT 1 ${scope} AND g.id=?) ORDER BY p.display_name,p.id LIMIT 25`;
+ const bindings=proximity
+  ? [gameId,gameId,center!.latitude,center!.latitude,center!.longitude,Math.cos(center!.latitude*Math.PI/180),center!.longitude,Math.cos(center!.latitude*Math.PI/180),senderId,Date.now(),gameId,(25/69.0)**2]
+  : [gameId,gameId,q,...terms,senderId,Date.now(),gameId];
+ const players=(await db.prepare(match).bind(...bindings).all<Record<string,unknown>>()).results.map(player=>{
+  const lastActiveAt=player.lastActiveAt;
+  const age=typeof lastActiveAt==='number'?Math.max(0,Date.now()-lastActiveAt):null;
+  const activityStatus=age===null?'unknown':age<=60*60_000?'recent':age<=24*60*60_000?'today':age<=48*60*60_000?'yesterday':age<=7*24*60*60_000?'week':'older';
+  const result={...player};
+  delete result.lastActiveAt;
+  return {...result,activityStatus};
+ });
  return {players,invitationCount:count?.count??0};
 }
