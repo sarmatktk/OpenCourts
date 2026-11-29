@@ -13,8 +13,8 @@
 }
 
 .app.dark{
-  --oc-primary-bg:#d5f36a;
-  --oc-primary-text:#17392d;
+  --oc-primary-bg:#123d32;
+  --oc-primary-text:#ffffff;
   --oc-primary-hover:#e0f88b;
   --oc-secondary-bg:color-mix(in srgb,#8caf63 15%,var(--surface));
   --oc-secondary-text:#d9edb6;
