@@ -262,3 +262,10 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - The shared `/api/players/game-invitees` response now includes coarse `activityStatus` categories and uses the same validated city/ZIP center, 25-mile radius, and nearest-first ordering as player discovery. This API serves both the website and iOS app. It returns no exact activity timestamp, coordinates, or distance. No D1 migration, binding, secret, Pages, or native app release was included.
 - `npm run typecheck:api` passed before deployment. Post-deploy `/api/auth/me` returned HTTP 200; unauthenticated `/api/players` and `/api/players/game-invitees` returned the expected HTTP 401. Wrangler confirmed the new active Production version.
 - The iOS UI changes remain a separate native source/build release. The Worker is now ready to provide the shared data contract to both clients; the app must include the native UI changes for activity badges and nearby search to appear there.
+
+### 2026-11-28 — Production game invite location suggestions and hover contrast
+
+- Updated the website's game invite player search to use the existing shared city/ZIP autocomplete component, matching player discovery and profile location input. Selecting a suggestion fills the general-area label for the existing invite search; player-name searches remain supported.
+- Made the foreground explicitly black for dark-mode lime hover states on shared primary website actions, matching the Preview treatment.
+- Built and deployed only the static frontend artifact from main commit `3df3688` as Pages deployment `https://3abff4ec.opencourts.pages.dev` using the guarded asset deployment workflow. Verified the deployed application CSS contains the black hover foreground and the JavaScript bundle contains the location suggestion UI. `/`, `/play-together/game`, and `/api/auth/me` returned HTTP 200.
+- No API Worker, backend source, database, secrets, iOS source/build, or native release was changed. The active Production API Worker remains `144cc518-b575-497b-8f1a-447df4916b32`.
