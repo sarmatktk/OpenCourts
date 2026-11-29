@@ -14,9 +14,10 @@ The supported manual Production release builds only Vite frontend assets and
 deploys with the generated artifact directory as Wrangler's working directory.
 Wrangler looks for Pages Functions in its working directory; using
 `dist-frontend` ensures it cannot discover the repository-root `functions/`
-directory. The deploy script also rejects a Functions/Worker entry point in
-the artifact, requires a clean Git tree on `main`, confirms the active API
-Worker deployment, and requires a successful read-only API health request.
+directory. The deploy script rejects a Functions/Worker entry point in the
+artifact, requires a clean Git tree on `main`, confirms an active API Worker,
+and requires a successful read-only API health request. The API Worker route is
+checked during the separate Worker release from its Wrangler config.
 
 1. Work on a feature branch and keep the release scope frontend-only. Before
    committing, inspect the diff and exclude backend, migration, secret/config,
@@ -39,8 +40,7 @@ Worker deployment, and requires a successful read-only API health request.
    `https://opencourts.us/api/auth/me` remains healthy.
 
 The deploy command refuses feature branches, dirty checkouts, missing API
-health, a missing active Worker, and Production config without the exact API
-route. It does not run automatically on push. Cloudflare automatic Production
+health, and a missing active Worker. It does not run automatically on push. Cloudflare automatic Production
 branch deployments are disabled for `opencourts`; Preview branch deployments
 remain enabled. Do not use the old Git-triggered `build:pages` flow as the
 Production asset release. Production Pages is static-only and the API Worker
