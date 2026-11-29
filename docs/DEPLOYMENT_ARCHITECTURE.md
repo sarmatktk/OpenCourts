@@ -1,6 +1,6 @@
 # OpenCourts deployment architecture
 
-**Current as of November 28, 2026.** This is the short operational handoff for
+**Current as of November 29, 2026.** This is the short operational handoff for
 agents and maintainers. For the full migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
@@ -43,7 +43,8 @@ shared handler code.
 - Static Pages deployment: `532adad9.opencourts.pages.dev`, built from
   frontend release commit `d0e4313` (versioned dark-mode interaction stylesheet).
 - API Worker active version after the Player discovery location release:
-  `23ff7457-ffaf-40cf-bffc-cb09f797b89b`.
+  `23ff7457-ffaf-40cf-bffc-cb09f797b89b`; unchanged by the November 29
+  website asset deployment.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
 - Production D1 migration `0044_player_location_coordinates.sql` is applied to
   `opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`). A private

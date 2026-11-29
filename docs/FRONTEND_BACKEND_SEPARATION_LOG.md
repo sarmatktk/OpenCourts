@@ -240,3 +240,10 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Updated this workflow and architecture handoff to reflect the Production migration state and to clarify that `wrangler migrations apply` applies every pending migration.
 - Built the committed Pages release with `npm run build:frontend:release`. Restored a static-only guarded Production build/deploy path on `main`; the deploy script rejects dirty/non-main releases, requires explicit environment authorization, checks the active Production API Worker plus read-only API health, and deploys only the `dist-frontend/` artifact. No Pages Functions or Worker entry point was present in the artifact.
 - Published Production Pages deployment `45f9f93c-b584-4d50-9530-fb4fcba3199b` from main commit `35256dc` (`https://45f9f93c.opencourts.pages.dev`). Confirmed HTTP 200 for `/`, `/play-together/players`, `/sitemap.xml`, and `/api/auth/me` after deployment. API Worker stayed at version `23ff7457-ffaf-40cf-bffc-cb09f797b89b`; no iOS source or native app release was included.
+
+
+### 2026-11-29 — Production button hover parity
+
+- Compared the live and Preview `interactions.css` responses. Production had dark-mode primary actions set to lime at rest, while Preview used the shared green default and lime hover palette. Removed only the three dark-mode default/pressed lime overrides from `public/interactions.css`; hover remains lime with dark text.
+- Built from the clean static release checkout on `main` at frontend commit `6a25726` using `npm run build:frontend:release`. Verified `dist-frontend/` contains no Functions or Worker entry point, then deployed with the guarded `ALLOW_PRODUCTION_PAGES_ASSET_DEPLOY=opencourts.us npm run deploy:pages:assets` command. Production Pages deployment: `https://12f586ac.opencourts.pages.dev`.
+- Post-deploy checks: live `interactions.css` returns the green default and lime hover variables; `/`, `/play-together/players`, and `/api/auth/me` return HTTP 200. The deploy guard confirmed an active Production API Worker before publishing; Worker code/version, database, secrets, and iOS source/build were not deployed or changed.
