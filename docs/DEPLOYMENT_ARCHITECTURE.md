@@ -69,11 +69,11 @@ The Player search migration and separate Preview/Production Worker releases are
 tracked in the separation log. Migration 0044 only adds coordinate columns and
 an index; it does not geocode profile locations. During the Production rollout,
 five eligible discoverable profiles were backfilled from their saved general
-locations, and two were left unchanged because they did not resolve to a
-validated general area. Future profile saves populate coordinates. The
-existing scheduler, APNs/push sender, media processor and other independent
-Workers remain separate deployments; changing website assets does not release
-those services.
+locations. After the owner confirmed a county-level general area for one more
+profile, six profiles had coordinates; one remains unresolved. Future profile
+saves populate coordinates. The existing scheduler, APNs/push sender, media
+processor and other independent Workers remain separate deployments; changing
+website assets does not release those services.
 
 ## Canonical procedure
 
