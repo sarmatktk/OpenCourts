@@ -213,6 +213,12 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Added the matching API validation to `/api/auth/me` so clients cannot save a discoverable profile without a location. The API message states that a general location is required. This rule applies to all clients; no iOS source was modified.
 - This follow-up is scoped to the same feature Preview release. Production, backend data beyond the previously recorded Preview migration/backfill, secrets, and native app builds remain untouched.
 
+### 2026-11-28 — Fix dark-mode lime action foregrounds in Production
+
+- Corrected the shared dark-mode action tokens so lime primary buttons use dark-green text in their default, hover, and pressed states. This includes profile Save, Find players, Find games, and other shared primary actions. Light-mode colors are unchanged.
+- Built and published the static-only Production Pages artifact from frontend commit `a808889` as deployment `106ef601.opencourts.pages.dev`. Live `/interactions.css` returned HTTP 200 and contained the dark-mode lime background and dark foreground tokens. Production `/api/auth/me` remained HTTP 200.
+- No API Worker, backend source, database, secrets, DNS, or iOS source/build was changed.
+
 ### 2026-11-28 — Dark mode lime hover button contrast
 
 - Audited shared application actions and landing/information page calls to action. In dark mode, bright lime hover backgrounds now use a dark green foreground. The shared rules cover primary actions such as Find players and Invite to game, while explicit landing and support page overrides use the same foreground treatment.
