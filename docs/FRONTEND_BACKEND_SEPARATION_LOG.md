@@ -269,3 +269,9 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Made the foreground explicitly black for dark-mode lime hover states on shared primary website actions, matching the Preview treatment.
 - Built and deployed only the static frontend artifact from main commit `3df3688` as Pages deployment `https://3abff4ec.opencourts.pages.dev` using the guarded asset deployment workflow. Verified the deployed application CSS contains the black hover foreground and the JavaScript bundle contains the location suggestion UI. `/`, `/play-together/game`, and `/api/auth/me` returned HTTP 200.
 - No API Worker, backend source, database, secrets, iOS source/build, or native release was changed. The active Production API Worker remains `144cc518-b575-497b-8f1a-447df4916b32`.
+
+### 2026-11-28 — Restore green resting buttons in dark mode
+
+- Corrected the website primary-action tokens after the prior hover-contrast release left dark-mode buttons lime at rest. Dark-mode primary buttons now use the same green resting background and white resting text as Preview; hover changes the background to lime and the text to black.
+- Built and deployed the static-only Pages artifact from main commit `7b8d2db` as `https://ce04c2af.opencourts.pages.dev`. Verified the live compiled CSS contains the green resting token, lime hover token, and black hover foreground. `/`, `/play-together/game`, and `/api/auth/me` returned HTTP 200.
+- No Worker, API source, database, secrets, iOS source/build, or native release changed.

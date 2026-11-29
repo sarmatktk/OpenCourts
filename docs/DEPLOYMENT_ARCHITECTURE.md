@@ -40,11 +40,10 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `https://3abff4ec.opencourts.pages.dev`, built from
-  frontend release commit `3df3688` (green default primary actions with lime
-  hover states and mobile activity badges in game invites; game invite search
-  now uses the shared city/ZIP suggestion picker and dark-mode lime hover text
-  is black).
+- Static Pages deployment: `https://ce04c2af.opencourts.pages.dev`, built from
+  frontend release commit `7b8d2db` (green primary actions at rest, lime hover
+  with black text, mobile activity badges, and city/ZIP suggestions in game
+  invites).
 - API Worker active version: `144cc518-b575-497b-8f1a-447df4916b32`, including
   game-invitee activity status and nearby-location ordering. The Worker serves
   both the website and native iOS clients; this API deployment did not publish
