@@ -76,7 +76,7 @@ migration release is needed for this feature.
 
 Find Games uses a wrapping title/date row, tighter metadata and a smaller visual
 View game link with a 44px touch target. My Games uses 12px vertical card padding
-and 10px gaps. These styles apply only at phone widths (700px and below); long
+and 8px gaps. These styles apply only at phone widths (700px and below); long
 names remain readable. Preview build and four existing map browser checks passed;
 short/long Find Games titles and My Games were also checked with local screenshots.
 
@@ -85,3 +85,7 @@ removed the footer's 10px top margin, tightened text/date-section spacing, and
 allowed the attendance/footer row to wrap on narrow screens. Preview build and
 browser checks passed; compact Feed screenshot reviewed locally. The Find Games
 and My Games update (`ddfc5ef`) was verified live on the Preview alias.
+
+Owner review follow-up: reduced phone gaps between game cards to 8px, the search
+form bottom margin to 12px, and the results heading bottom margin to 12px. Removed
+the heading's extra top margin. Feed compacting (`ec9211f`) verified on Preview.
