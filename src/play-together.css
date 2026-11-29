@@ -584,12 +584,16 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-player-activity-yesterday{--activity-color:#9a6617}
 .pt-player-activity-week{--activity-color:#32649d}
 .pt-player-activity-older,.pt-player-activity-unknown{--activity-color:#707b74}
+.pt-invite-picker .pt-player-invitee-info{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0}
+.pt-invite-picker .pt-player-invitee-meta{display:contents}
+.pt-invite-picker .pt-player-invitee-info small{margin:0}
 .app.dark .pt-player-location{color:#91c7d4}
 .app.dark .pt-player-activity-recent{--activity-color:#91c783}
 .app.dark .pt-player-activity-today{--activity-color:#b0cf80}
 .app.dark .pt-player-activity-yesterday{--activity-color:#e8bd6b}
 .app.dark .pt-player-activity-week{--activity-color:#91b9ef}
 .app.dark .pt-player-activity-older,.app.dark .pt-player-activity-unknown{--activity-color:#a5b1a9}
+@media(max-width:600px){.pt-invite-picker .pt-management-list li{flex-wrap:nowrap;align-items:flex-start}.pt-invite-picker .pt-player-invitee-info{flex:1 1 auto;flex-direction:column;align-items:flex-start;gap:4px}.pt-invite-picker .pt-player-invitee-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}.pt-invite-picker .pt-management-list li>button{flex:0 0 auto}}
 
 /* Keep the store badge distinct from footer navigation on phone and tablet layouts. */
 .pt-page footer.pt-footer{height:auto;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand links badge" "slogan slogan badge";align-items:center;gap:10px 24px;margin-top:35px;padding:20px 0 0;font-size:11px}
