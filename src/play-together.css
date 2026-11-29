@@ -809,3 +809,12 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
   .pt-page .pt-my-games-grid>.pt-my-game h2{font-size:21px;line-height:1.25;margin:5px 0;overflow-wrap:anywhere}
   .pt-page .pt-my-games-grid>.pt-my-game p{font-size:13px;line-height:1.45;margin:4px 0}
 }
+
+@media(max-width:700px){
+  .pt-page .pt-feed-event{padding:0;border-bottom:1px solid var(--line)}
+  .pt-page .pt-feed-event+.pt-feed-event{margin-top:10px}
+  .pt-page .pt-feed-day>h3{margin:12px 0 6px}
+  .pt-page .pt-feed-event h2{margin:3px 0 4px}
+  .pt-page .pt-feed-event p{margin:2px 0;line-height:1.4}
+  .pt-page .pt-feed-event-footer{margin-top:0;gap:8px;flex-wrap:wrap}
+}
