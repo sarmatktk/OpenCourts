@@ -89,3 +89,17 @@ and My Games update (`ddfc5ef`) was verified live on the Preview alias.
 Owner review follow-up: reduced phone gaps between game cards to 8px, the search
 form bottom margin to 12px, and the results heading bottom margin to 12px. Removed
 the heading's extra top margin. Feed compacting (`ec9211f`) verified on Preview.
+
+## Production release preparation — November 29, 2026
+
+Owner accepted Preview and authorized Production. The four website-only commits
+were cherry-picked into clean `main` as `c306099`, `4efecce`, `f287098`, `3fb5d25`
+and pushed. Production artifact build, six data tests and four browser tests
+passed. Artifact contains no `functions/` or `_worker.js`. The guarded deploy
+stopped at the active-Worker authentication check because Wrangler was signed
+out; no Production deployment occurred during that attempt. Browser OAuth was
+started; publication and live verification remain pending authentication.
+
+Native work is separately committed/pushed on `feature/play-together` as
+`475763b` (version 2.0.4/build 11, Xcode build passed). Native source is not included
+in this Pages release and no App Store submission was performed by the agent.
