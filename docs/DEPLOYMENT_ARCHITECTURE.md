@@ -40,8 +40,9 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `532adad9.opencourts.pages.dev`, built from
-  frontend release commit `d0e4313` (versioned dark-mode interaction stylesheet).
+- Static Pages deployment: `https://12f586ac.opencourts.pages.dev`, built from
+  frontend release commit `6a25726` (green default primary actions with lime
+  hover states in dark mode).
 - API Worker active version after the Player discovery location release:
   `23ff7457-ffaf-40cf-bffc-cb09f797b89b`; unchanged by the November 29
   website asset deployment.
