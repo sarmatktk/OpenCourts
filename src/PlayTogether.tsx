@@ -1,3 +1,4 @@
+import MobileGamesMap from './MobileGamesMap';
 import SiteDateField from './SiteDateField';
 import SiteSelect from './SiteSelect';
 import {focusSearch} from './search-focus';
@@ -40,6 +41,7 @@ export default function PlayTogether(){
       <div className="pt-game-grid">{games.map(game=><article className="pt-panel pt-game-card" key={game.id}><div className="pt-game-tag">{game.format==='singles'?'Singles':'Doubles'} · {game.skillPreference==='any'?'All skill levels':game.skillPreference}</div><h3><a href={`/play-together/game?id=${encodeURIComponent(game.id)}`}>{game.title}</a></h3><p><Clock3 size={16}/>{gameDate(game)}</p><p><MapPin size={16}/>{game.court.name}{game.distanceMiles!==undefined?` · ${game.distanceMiles} mi`:''}</p><p><UsersRound size={16}/>{game.playerCount} of {game.capacity} players · Organized by {game.organizer.displayName}</p><a className="pt-secondary pt-card-action" href={`/play-together/game?id=${encodeURIComponent(game.id)}`}>View game <ArrowRight size={16}/></a></article>)}</div>
       {next&&!loading&&<button className="pt-secondary pt-load-more" onClick={()=>{const params=new URLSearchParams(current.current);params.set('cursor',next);void load(params,true);}}>Show more games</button>}
     </section>
+    <MobileGamesMap source="search" query={current.current.toString()} label={location} disabled={loading}/>
     <aside className="pt-community-account"><div><h2>Your tennis groups</h2><p>Find public and private groups, request membership, or create your own tennis community.</p></div><a className="pt-secondary" href="/play-together/groups">Find tennis groups</a></aside>
   </PlayTogetherShell>;
 }
