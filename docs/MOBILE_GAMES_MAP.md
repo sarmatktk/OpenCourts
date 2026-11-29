@@ -59,10 +59,23 @@ Automated browser checks used fixtures, not live participant mutations.
 
 ## Release boundary
 
-Local source and Preview artifact only; no commit, push or deployment performed.
+Preview published through the automatic feature-branch pipeline on November 29,
+2026, after explicit owner authorization. Website-only commit: `01a5ff5`.
+Verified the stable alias serves `index-B38uTMYq.js` and
+`GamesMapDialog-BJYYacXB.js`; `/api/auth/me` returns HTTP 200.
+Test URL: https://feature-play-together.opencourts.pages.dev/play-together#search
+Production was not deployed.
 No backend, API handler, schema, secrets, Worker configuration or native source
 was changed for this website task. Existing iOS work in the checkout was preserved.
 Follow [deployment architecture](DEPLOYMENT_ARCHITECTURE.md) and
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) for feature-branch Preview review
 and any separately authorized static-only Production release. No Worker or
 migration release is needed for this feature.
+
+## Mobile card density follow-up — November 29, 2026
+
+Find Games uses a wrapping title/date row, tighter metadata and a smaller visual
+View game link with a 44px touch target. My Games uses 12px vertical card padding
+and 10px gaps. These styles apply only at phone widths (700px and below); long
+names remain readable. Preview build and four existing map browser checks passed;
+short/long Find Games titles and My Games were also checked with local screenshots.
