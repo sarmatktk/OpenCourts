@@ -43,9 +43,10 @@ shared handler code.
 - Static Pages deployment: `https://c1093cbc.opencourts.pages.dev`, built from
   frontend release commit `d7ebd0d` (green default primary actions with lime
   hover states and mobile activity badges in game invites).
-- API Worker active version after the Player discovery location release:
-  `23ff7457-ffaf-40cf-bffc-cb09f797b89b`; unchanged by the November 29
-  website asset deployments.
+- API Worker active version: `144cc518-b575-497b-8f1a-447df4916b32`, including
+  game-invitee activity status and nearby-location ordering. The Worker serves
+  both the website and native iOS clients; this API deployment did not publish
+  a native app build.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
 - Production D1 migration `0044_player_location_coordinates.sql` is applied to
   `opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`). A private

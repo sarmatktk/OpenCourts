@@ -254,3 +254,11 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Promoted the reviewed website-only commits `a15aa92` and `d7ebd0d` to `main`. They render eligible player activity badges in the game invite picker and place the badge under the player name on phone layouts. The same release retains green default primary actions with lime hover treatment.
 - Built the clean static release artifact and deployed through the guarded Pages asset workflow as `https://c1093cbc.opencourts.pages.dev`. The artifact contains no Pages Functions or Worker entry point. Production home and Players pages returned HTTP 200 after deployment; `/api/auth/me` returned HTTP 200.
 - No Worker, database, secrets, iOS sources, or app build were deployed. The Production `players/game-invitees` API has not yet received the `activityStatus` response update, so this website UI release alone does not provide activity data in that picker. A Production Worker release remains a separate deployment decision.
+
+
+### 2026-11-29 — Production game-invitee activity and proximity API
+
+- Deployed only committed API source `3acb30d` to the existing `opencourts-api-production` Worker using `npx wrangler deploy --env production --config backend/wrangler.jsonc`. The new active Worker version is `144cc518-b575-497b-8f1a-447df4916b32`; route remains `opencourts.us/api/*`.
+- The shared `/api/players/game-invitees` response now includes coarse `activityStatus` categories and uses the same validated city/ZIP center, 25-mile radius, and nearest-first ordering as player discovery. This API serves both the website and iOS app. It returns no exact activity timestamp, coordinates, or distance. No D1 migration, binding, secret, Pages, or native app release was included.
+- `npm run typecheck:api` passed before deployment. Post-deploy `/api/auth/me` returned HTTP 200; unauthenticated `/api/players` and `/api/players/game-invitees` returned the expected HTTP 401. Wrangler confirmed the new active Production version.
+- The iOS UI changes remain a separate native source/build release. The Worker is now ready to provide the shared data contract to both clients; the app must include the native UI changes for activity badges and nearby search to appear there.
