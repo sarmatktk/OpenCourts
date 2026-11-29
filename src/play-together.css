@@ -794,3 +794,18 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 }
 .pt-page .pt-location-required{color:#b42318!important;font-weight:600}
 .app.dark .pt-page .pt-location-required{color:#fecaca!important}
+
+/* Phone game lists: tighter spacing while allowing names and dates to wrap. */
+@media(max-width:700px){
+  .pt-page .pt-game-results .pt-game-grid,
+  .pt-page .pt-my-games-grid{gap:10px}
+  .pt-page .pt-game-grid>.pt-panel.pt-game-card,
+  .pt-page .pt-my-games-grid>.pt-panel.pt-my-game{padding:12px 16px}
+  .pt-page .pt-game-card-heading{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;width:100%}
+  .pt-page .pt-game-grid>.pt-game-card h3{font-size:21px;margin:3px 0;flex:1 1 auto;min-width:0}
+  .pt-page .pt-game-card-heading>p{margin-left:auto}
+  .pt-page .pt-game-grid>.pt-game-card p{font-size:12px;line-height:1.45;margin:3px 0;overflow-wrap:anywhere}
+  .pt-page .pt-game-card .pt-card-action{min-height:44px;padding:4px 0;margin-top:0;border:0;background:transparent;box-shadow:none;font-size:13px}
+  .pt-page .pt-my-games-grid>.pt-my-game h2{font-size:21px;line-height:1.25;margin:5px 0;overflow-wrap:anywhere}
+  .pt-page .pt-my-games-grid>.pt-my-game p{font-size:13px;line-height:1.45;margin:4px 0}
+}
