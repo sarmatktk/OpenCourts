@@ -680,7 +680,7 @@ nonisolated struct NativeScheduledGame: Decodable, Identifiable, Sendable {
     }
 }
 
-private struct NativeScheduledGameStatus: View {
+struct NativeScheduledGameStatus: View {
     let game: NativeScheduledGame
     @Environment(\.colorScheme) private var colorScheme
 
@@ -732,7 +732,7 @@ private struct NativeScheduledGameStatus: View {
             .background(tint.opacity(colorScheme == .dark ? 0.17 : 0.10), in: Capsule())
     }
 }
-nonisolated private struct NativeSchedulePage: Decodable, Sendable { let games: [NativeScheduledGame]; let nextCursor: String? }
+nonisolated struct NativeSchedulePage: Decodable, Sendable { let games: [NativeScheduledGame]; let nextCursor: String? }
 
 struct NativeMyGamesView: View {
     @Environment(NativeAccountStore.self) private var account
@@ -743,6 +743,11 @@ struct NativeMyGamesView: View {
     @State private var reload = UUID()
     @State private var busy = false
     @State private var notice: String?
+    @State private var showingGamesMap = false
+    @State private var mapGameDetailID: String?
+    @State private var selectedMapGameID: String?
+    @State private var showingMapGameDetail = false
+
     var body: some View {
         List {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -806,10 +811,54 @@ struct NativeMyGamesView: View {
         .listSectionSpacing(12)
         .contentMargins(.top, 0, for: .scrollContent)
         .contentMargins(.bottom, communityDockHeight, for: .scrollContent)
+        .overlay(alignment: .bottomTrailing) {
+            if ["upcoming", "requests", "waitlisted"].contains(view) {
+                Button {
+                    mapGameDetailID = nil
+                    showingGamesMap = true
+                } label: {
+                    Image(systemName: "map")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Brand.accent)
+                        .frame(width: 48, height: 48)
+                        .background(.regularMaterial, in: Circle())
+                        .overlay { Circle().stroke(.separator.opacity(0.75), lineWidth: 0.8) }
+                        .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Show games on map")
+                .accessibilityHint("Shows games in the selected My Games tab.")
+                .padding(.trailing, 20)
+                .padding(.bottom, communityDockHeight + 12)
+            }
+        }
+        .sheet(isPresented: $showingGamesMap, onDismiss: {
+            if let mapGameDetailID {
+                selectedMapGameID = mapGameDetailID
+                showingMapGameDetail = true
+                self.mapGameDetailID = nil
+            }
+        }) {
+            NativeGamesMapView(source: .myGames(view: view),
+                               locationLabel: "My Games · \(view.capitalized)") { gameID in
+                mapGameDetailID = gameID
+                showingGamesMap = false
+            }
+            .environment(account)
+        }
+        .navigationDestination(isPresented: $showingMapGameDetail) {
+            if let selectedMapGameID {
+                CommunityDetailView(gameID: selectedMapGameID, groupID: nil)
+            }
+        }
         .navigationTitle("My Games")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: "\(view)-\(reload)-\(account.player?.id ?? "signed-out")") { await load() }
-        .onChange(of: account.player?.id) { _, _ in store.clear(); notice = nil }
+        .onChange(of: account.player?.id) { _, _ in
+            store.clear(); notice = nil
+            mapGameDetailID = nil; showingGamesMap = false
+            selectedMapGameID = nil; showingMapGameDetail = false
+        }
         .refreshable { await load() }
         .onDisappear { store.suspend() }
         .onChange(of: phase) { _, value in store.clear(); if value == .active { reload = UUID() } }

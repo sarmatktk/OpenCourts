@@ -319,6 +319,8 @@ private struct CommunityExploreView: View {
     @State private var showingCreatedGroup = false
     @State private var showingMyGroups = false
     @State private var showingGroupInvitations = false
+    @State private var showingGamesMap = false
+    @State private var mapGameDetailID: String?
     @State private var showingGameDetail = false
     @State private var selectedGameDetailID: String?
 
@@ -326,6 +328,14 @@ private struct CommunityExploreView: View {
         [useSelectedLocation, radius != 25, format != "any", skill != "any", filterByDate]
             .filter { $0 }
             .count
+    }
+
+    private var feedMapLabel: String {
+        switch account.player == nil ? "all" : feedFilter {
+        case "groups": "Feed · My Groups"
+        case "mine": "Feed · My Games"
+        default: "Feed · All"
+        }
     }
 
     private var displayedGames: [CommunityGame] {
@@ -621,7 +631,8 @@ private struct CommunityExploreView: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: section == .games ? 0 : 4, leading: 16,
+                                                  bottom: 4, trailing: 16))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         ForEach(displayedGames) { game in
@@ -662,7 +673,52 @@ private struct CommunityExploreView: View {
             }
             .contentMargins(.top, 8, for: .scrollContent)
             .contentMargins(.bottom, communityDockHeight, for: .scrollContent)
-            .listSectionSpacing(.compact)
+            .listSectionSpacing(section == .games ? .custom(0) : .compact)
+            .transformEnvironment(\.defaultMinListRowHeight) { height in
+                if section == .games { height = 0 }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if section == .games || section == .feed {
+                    Button {
+                        mapGameDetailID = nil
+                        showingGamesMap = true
+                    } label: {
+                        Image(systemName: "map")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(Brand.accent)
+                            .frame(width: 48, height: 48)
+                            .background(.regularMaterial, in: Circle())
+                            .overlay { Circle().stroke(.separator.opacity(0.75), lineWidth: 0.8) }
+                            .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Show games on map")
+                    .accessibilityHint(section == .feed
+                        ? "Shows upcoming games matching your Feed filter."
+                        : "Shows games matching your current search.")
+                    .disabled(searching)
+                    .padding(.trailing, 20)
+                    .padding(.bottom, communityDockHeight + 12)
+                }
+            }
+            .sheet(isPresented: $showingGamesMap, onDismiss: {
+                if let mapGameDetailID {
+                    selectedGameDetailID = mapGameDetailID
+                    showingGameDetail = true
+                    self.mapGameDetailID = nil
+                }
+            }) {
+                NativeGamesMapView(
+                    source: section == .feed
+                        ? .feed(filter: account.player == nil ? "all" : feedFilter)
+                        : .search(appliedSearch),
+                    locationLabel: section == .feed ? feedMapLabel : locationLabel
+                ) { gameID in
+                    mapGameDetailID = gameID
+                    showingGamesMap = false
+                }
+                .environment(account)
+            }
             .navigationTitle(section.rawValue)
             .navigationBarTitleDisplayMode(.inline)
             .communityToolbar(
@@ -712,6 +768,7 @@ private struct CommunityExploreView: View {
             }
             .onChange(of: account.player?.id) { _, _ in
                 myGroupsGeneration = UUID(); myGroups = []; myGroupsError = nil; myGroupsLoading = false
+                mapGameDetailID = nil; showingGamesMap = false
                 createdGroupID = nil; showingCreatedGroup = false
                 generation = UUID(); games = []; groups = []; next = nil; feedFilter = "all"; reloadID = UUID()
             }
@@ -928,73 +985,151 @@ private struct CommunityGroupRow: View {
     }
 }
 
-struct CommunityGameRow: View {
+struct CommunityGameStatusBadge: View {
     let game: CommunityGame
+    var loadsParticipation = false
+    @Environment(NativeAccountStore.self) private var account
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var participation: NativeGameParticipation?
     @Environment(\.colorScheme) private var colorScheme
 
-    private var status: (title: String, color: Color)? {
+    private var status: (title: LocalizedStringKey, color: Color)? {
         if game.status == "cancelled" {
             return ("Cancelled", colorScheme == .dark
                     ? Color(red: 1, green: 0.42, blue: 0.38)
                     : Color(red: 0.68, green: 0.10, blue: 0.09))
         }
-        if game.isOrganizer == true { return ("Organizing", Brand.accent) }
-        if game.joined == true {
+        if (participation?.isGameOrganizer ?? game.isOrganizer) == true { return ("Organizing", Brand.accent) }
+        if (participation?.joined ?? game.joined) == true {
             return ("Going", colorScheme == .dark ? Brand.lime : Brand.accent)
         }
-        if game.requestStatus == "pending" {
+        if (participation?.requestStatus ?? game.requestStatus) == "pending" {
             return ("Awaiting approval", colorScheme == .dark
                     ? Color(red: 0.50, green: 0.75, blue: 1.0)
                     : Color(red: 0.13, green: 0.39, blue: 0.72))
         }
+        if let waitlist = participation?.waitlist, ["waiting", "offered"].contains(waitlist.status) {
+            if waitlist.status == "offered" {
+                return ("Place offered", colorScheme == .dark
+                        ? Color(red: 0.46, green: 0.84, blue: 0.91)
+                        : Color(red: 0.02, green: 0.43, blue: 0.52))
+            }
+            return ("Waitlisted", colorScheme == .dark
+                    ? Color(red: 0.78, green: 0.66, blue: 1.0)
+                    : Color(red: 0.40, green: 0.24, blue: 0.68))
+        }
+        if let request = participation?.requestStatus ?? game.requestStatus,
+           ["removed", "rejected"].contains(request) {
+            return (request == "removed" ? "Removed" : "Request declined", colorScheme == .dark
+                    ? Color(red: 1, green: 0.42, blue: 0.38)
+                    : Color(red: 0.68, green: 0.10, blue: 0.09))
+        }
         return nil
     }
 
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 7) {
-                        if let status {
-                            Text(status.title)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(status.color)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(status.color.opacity(0.12), in: Capsule())
-                        }
-                        Text(game.dateLabel)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+        Group {
+            if let status {
+                Text(status.title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(status.color)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(status.color.opacity(0.12), in: Capsule())
+            }
+        }
+        .task(id: "\(game.id)-\(account.player?.id ?? "signed-out")-\(scenePhase)") {
+            participation = nil
+            guard loadsParticipation, let playerID = account.player?.id,
+                  scenePhase == .active else { return }
+            do {
+                let result: NativeGameParticipation = try await NativeCommunityAPI.shared.request(
+                    "games/\(game.id)/participation"
+                )
+                guard !Task.isCancelled, account.player?.id == playerID,
+                      scenePhase == .active else { return }
+                participation = result
+            } catch {
+                // Keep the Feed-provided status when additional participation is unavailable.
+            }
+        }
+        .onChange(of: account.player?.id) { _, _ in participation = nil }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { participation = nil }
+        }
+    }
+}
+
+struct CommunityGameRow: View {
+    let game: CommunityGame
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            CommunityGameCompactHeading(title: game.title, dateLabel: game.dateLabel)
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    let hostLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                        : AnyLayout(HStackLayout(spacing: 6))
+                    hostLayout {
+                        CommunityGameHostLabel(game: game)
+                        CommunityGameStatusBadge(game: game)
                     }
-                    Text(game.title).font(.headline)
-                    CommunityGameHostLabel(game: game)
+                    HStack(spacing: 8) {
+                        AppLocationLabel(title: game.court.name)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                        if let distance = game.distanceMiles {
+                            Text("\(distance, specifier: "%.1f") mi")
+                                .fixedSize()
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 0)
                 if game.visibility == "group", let groupID = game.groupId {
                     NativePublicGroupCover(groupID: groupID, aspectRatio: 1.5, compact: true)
-                        .frame(width: 88, height: 58)
+                        .frame(width: 66, height: 44)
                         .accessibilityHidden(true)
                 }
             }
-            HStack(spacing: 10) {
-                AppLocationLabel(title: game.court.name)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                if let distance = game.distanceMiles {
-                    Text("\(distance, specifier: "%.1f") mi")
-                        .font(.caption).foregroundStyle(.secondary).fixedSize()
-                }
-            }
-            HStack(spacing: 12) {
+            let attendanceLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(spacing: 12))
+            attendanceLayout {
                 Text("\(game.playerCount)/\(game.capacity) places · \(game.format.capitalized)")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                Spacer(minLength: 0)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 CommunityGameGoingRow(game: game)
             }
-        }.padding(.vertical, 4)
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+private struct CommunityGameCompactHeading: View {
+    let title: String
+    let dateLabel: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(title)
+                    .font(.headline)
+                    .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 0)
+                Text(dateLabel)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.headline)
+                Text(dateLabel).font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
 }
 

@@ -1,6 +1,149 @@
 # Website to native iOS feature checklist
 
-## Current cross-platform status — November 27, 2026
+## Git handoff — November 29, 2026
+
+Owner authorized committing and pushing the native map and compact-card work.
+Current project settings: version 2.0.4 / build 11. Xcode BuildProject passed
+(18.213 seconds, no errors; `BuildProject-Log-20261129-125333.txt`). Maps cover
+Find Games, Feed and My Games Upcoming/Requests/Waitlisted, with attendance and
+participation badges. Past/History remain list-only. The detailed edge-case and
+physical-device checks below remain open; Git publication is not an App Store
+archive, upload or submission. Website release is handled separately.
+
+## Compact game cards — November 29, 2026
+
+The shared `CommunityGameRow` used by Feed/Find Games now puts title and full
+date/time on one row when their natural widths fit; otherwise the header stacks.
+Host and participation badge share a row, followed by court/distance and a compact
+attendance row. Group thumbnails are 66×44 instead of 88×58; vertical padding is
+reduced. Accessibility text sizes stack host/status and attendance metadata.
+Game actions, data sources, map cards and My Games cards are unchanged.
+
+Validation: Xcode BuildProject passed (17.242 seconds), log
+`BuildProject-Log-20261129-121857.txt`; whitespace checks passed. Visual acceptance
+remains open for short/long titles, group images, status badges and larger text
+in light/dark appearance. No backend or deployment changes.
+
+## My Games map — November 29, 2026 (local iOS source)
+
+My Games now shows the shared floating map button only for Upcoming, Requests
+and Waitlisted. Past and History have no map button. The map loads all cursor
+pages from `games/mine` using the selected tab, then reads each distinct game's
+existing authenticated detail endpoint for coordinates and attendance. It does
+not substitute Feed results or apply Feed's future-start filter to schedule tabs.
+Detail reads are sequential and cancellation/account/scene guarded; a failed read
+shows the shared retry state rather than claiming complete results.
+
+Selected-court rows reuse `NativeScheduledGameStatus` directly, preserving the
+My Games labels/colors, including waitlist and offer status. Selecting a game
+dismisses the map before navigating to existing game details. Account changes
+clear map/detail presentation. No backend or database changes are required.
+
+Validation: Xcode BuildProject passed (11.125 seconds), log
+`BuildProject-Log-20261129-121532.txt`; whitespace checks passed. Simulator/device
+acceptance remains open for tab-specific results, absent Past/History buttons,
+multiple pages, detail-fetch errors, account/background changes and map-to-detail
+navigation. Larger schedules require one additional detail request per game.
+No deployment or store release was performed.
+
+## Map game participation badges — November 29, 2026
+
+Map game-list rows now show a shared `CommunityGameStatusBadge` above the title.
+The Feed row reuses the same component, preserving its existing Going, Organizing,
+Awaiting approval and Cancelled styling. Map rows additionally read the existing
+signed-in participation endpoint for current viewer status, including Waitlisted,
+Place offered, Removed and Request declined. Waitlist/offer colors match My Games
+in light and dark appearance. No status is inferred from overall attendance.
+Supplemental requests are cancelled/invalidated on account or scene changes;
+failed requests retain only the status supplied by the original game response.
+No backend or schema changes were made.
+
+Validation: Xcode BuildProject passed (13.741 seconds), log
+`BuildProject-Log-20261129-121058.txt`; whitespace checks passed. Visual checks and
+account-specific going/pending/waitlist/offer/error cases remain open. No deployment.
+
+## Feed map — November 29, 2026 (local iOS source)
+
+Feed now exposes the same floating map button as Find Games. The shared map
+accepts either a Find Games search or a Feed source. Feed uses the existing
+`CommunityAPI.feed` endpoint with the selected `all`, `groups`, or `mine` filter
+(signed-out requests use `all`), fetches every cursor page, deduplicates IDs,
+and excludes games without a future start date to match the Feed list.
+The map header identifies Feed · All, Feed · My Groups, or Feed · My Games;
+its empty-state guidance refers to Feed filters. Find Games retains its applied
+search and its existing endpoint.
+
+Recurring games at identical coordinates share a game-count marker; selecting
+it shows individual dated games and opens the existing details after dismissal.
+Attendance badges, retry/cursor guards and account/scene invalidation are shared.
+
+Validation: Xcode BuildProject passed (7.066 seconds), log
+`BuildProject-Log-20261129-120622.txt`; whitespace checks passed. Runtime acceptance
+remains open for all three Feed filters, signed-out Feed, multi-page upcoming-only
+results, grouped recurring games, marker selection and detail navigation. No API,
+database, signing or deployment changes were made.
+
+## Find Games map — November 29, 2026 (local iOS source)
+
+Added a 48-point circular map button above the floating dock on Find Games.
+`ios-app/ios-app/NativeGamesMap.swift` presents a MapKit sheet using the applied location,
+radius, date, format and skill filters. It reads every cursor page from the existing
+`CommunityAPI.games` route, deduplicates game IDs, groups identical coordinates,
+and lets each marker's game list open the existing game-detail screen. Invalid
+coordinates are excluded with an explicit count. Loading, retry, empty states,
+show-all framing, cancellation and account/background invalidation are handled.
+`ios-app/ios-app/PlayTogetherView.swift` owns map presentation and opens the selected detail
+after dismissal. Existing server visibility rules remain authoritative.
+
+Prior implementation-session validation (as recorded by the previous agent):
+Xcode BuildProject and whitespace checks passed. iPhone 17 simulator checks verified button placement above the dock, map loading, marker selection,
+and opening the existing game details. Initial single-court framing was too tight;
+it now shows neighborhood context (0.06-degree span) for nearby markers, including
+the Show all action, while retaining manual zoom. Physical-device, large-result
+pagination, repeated-cursor/error recovery and accessibility acceptance remain open. No backend,
+website, database, signing, or store release changes were made.
+
+Documentation review — November 29: checked these notes against the current Swift
+source and Git diff; build and simulator checks were not rerun. The map uses the
+last successfully applied Find Games search, not unapplied filter edits. It fetches
+all pages before showing markers; a failed page or repeated cursor shows a retry
+state rather than partial results. Panning/zooming does not issue a new area search.
+Account changes dismiss the map; leaving the active scene clears its results and
+returning to the active scene reloads them. These are source-verified behaviors,
+not additional runtime acceptance results. No API/schema change or migration is
+needed for this implementation, and no release of the map is confirmed.
+
+### Attendance badges — November 29, 2026
+
+Map annotations now show a compact material badge above the tennis-ball icon:
+`2/4 going` for a single game with space, `Full` when playerCount reaches or
+exceeds capacity, and `3 games` for multiple games at the same coordinates.
+Counts use the existing API playerCount/capacity values, not summed availability
+across different games. Tapping the badge or icon selects the existing court
+card; the court name remains the annotation title. The marker accessibility label
+includes the court name and availability, with a hint on the selection button.
+
+Validation: Xcode BuildProject passed (7.14 seconds), log
+`BuildProject-Log-20261129-120055.txt`. Badge rendering, selection, dense maps,
+VoiceOver and large text still need simulator/device acceptance. This is a local
+native UI change; no API, database or deployment changes.
+
+Remaining map acceptance:
+
+- [ ] Physical-device layout and marker-to-detail navigation, including multiple
+  games at one coordinate and Show all framing.
+- [ ] Multiple cursor pages, duplicate IDs, repeated cursors, page failure/retry,
+  empty results and invalid-coordinate counts.
+- [ ] Dismissal during loading, account changes and background/foreground reload;
+  verify stale results do not reappear.
+- [ ] VoiceOver, larger Dynamic Type sizes, light/dark appearance and narrow screens.
+
+Current native source and release handoff: [iOS app handover](../ios-app/IOS_APP_HANDOVER.md).
+Current web/API state and release procedures: [deployment architecture](DEPLOYMENT_ARCHITECTURE.md)
+and [deployment workflow](DEPLOYMENT_WORKFLOW.md). The dated snapshot below does
+not establish that the map is included in an App Review or published binary.
+
+## Historical cross-platform status — November 27, 2026
 
 Production website/API features and Preview are separate from native iOS binary
 delivery. Production group-game access policy and migrations 0042/0043 are
@@ -8,8 +151,8 @@ deployed; scheduled game reminders use shared Web Push fanout for the website
 and Android TWA and APNs for iOS. Player activity labels are visible on the
 website. The owner reports the current native iOS build is in App Review; its
 exact build/source mapping is not recorded. The dated notes below are history;
-use this status and the [Production issue handover](PRODUCTION_ISSUE_HANDOVER.md)
-for current rollout state.
+use the current handoff links above and the
+[Production issue handover](PRODUCTION_ISSUE_HANDOVER.md) for current rollout state.
 
 ## Discoverable player activity recency — November 27, 2026
 
