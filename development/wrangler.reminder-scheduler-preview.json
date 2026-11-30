@@ -1,0 +1,14 @@
+{
+  "name": "opencourts-push-dev",
+  "main": "../functions/reminder-scheduler-worker.ts",
+  "compatibility_date": "2025-01-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "triggers": {"crons": ["* * * * *"]},
+  "d1_databases": [{
+    "binding": "COURTS_DB",
+    "database_name": "opencourts-dev",
+    "database_id": "cae4849c-3e99-4945-9d70-bef7b48707ce"
+  }]
+}

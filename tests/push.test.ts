@@ -132,7 +132,7 @@ it('prunes expired native event work without attempting delivery',async()=>{
 });
 it('keeps native registration disabled by default, scoped to sandbox and schema-ready development only',async()=>{
  db.sqlite.prepare("UPDATE auth_sessions SET client_type='ios'").run();
- expect(await(await nativePush('settings')).json()).toEqual({available:false,deliveryAvailable:false});
+ expect(await(await nativePush('settings')).json()).toEqual({available:false,deliveryAvailable:false,unavailableReason:'registration_disabled',deliveryUnavailableReason:'registration_unavailable'});
  expect((await nativePush('devices','POST',nativeRegistration)).status).toBe(404);
  enableNative();expect(nativePushRegistrationEnabled(env,origin)).toBe(true);
  for(const patch of [{APNS_ENVIRONMENT:'production'},{APNS_TOPIC:'other.app'},{CF_PAGES_BRANCH:'main'},{PLAY_TOGETHER_ENVIRONMENT:'production'}])expect(nativePushRegistrationEnabled({...env,...patch},origin)).toBe(false);
@@ -140,7 +140,7 @@ it('keeps native registration disabled by default, scoped to sandbox and schema-
  expect(nativePushRegistrationEnabled({...env,AUTH_ORIGIN:'http://localhost.evil.test'},'http://localhost.evil.test')).toBe(false);
  expect(nativePushRegistrationEnabled({...env,AUTH_ORIGIN:'http://127.0.0.1:8788'},'http://127.0.0.1:8788')).toBe(true);
  db.sqlite.exec('DROP TABLE native_push_devices');
- expect(await(await nativePush('settings')).json()).toEqual({available:false,deliveryAvailable:false});
+ expect(await(await nativePush('settings')).json()).toEqual({available:false,deliveryAvailable:false,unavailableReason:'schema_unavailable',deliveryUnavailableReason:'registration_unavailable'});
  expect((await nativePush('devices','POST',nativeRegistration)).status).toBe(404);
 });
 it('requires native auth, CSRF, Origin, explicit consent and bounded non-fixed-length hex tokens',async()=>{
