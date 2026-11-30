@@ -6,6 +6,17 @@ export async function moderation(request:Request,db:AuthDatabase,origin:string,a
  const discussion=await discussionModeration(request,db,origin,actor,path);if(discussion)return discussion;
  const chat=await chatModeration(request,db,origin,actor,path);if(chat)return chat;
  if(request.method==='GET'){
+  if(path==='analytics'){
+   const now=Date.now(),day=86400000,today=new Date(now).setUTCHours(0,0,0,0);
+   // Reuse the existing throttled activity timestamp; analytics never writes data.
+   const counts=await db.prepare(`SELECT COUNT(*) AS total,
+    COALESCE(SUM(status='active'),0) AS enabled,COALESCE(SUM(status='disabled'),0) AS suspended,
+    COALESCE(SUM(created_at>=?),0) AS newToday,COALESCE(SUM(created_at>=?),0) AS new7Days,COALESCE(SUM(created_at>=?),0) AS new30Days,
+    COALESCE(SUM(last_active_at>=?),0) AS activeToday,COALESCE(SUM(last_active_at>=?),0) AS active7Days,COALESCE(SUM(last_active_at>=?),0) AS active30Days,
+    COALESCE(SUM(last_active_at>=?),0) AS recentlyActive FROM players`)
+    .bind(today,now-7*day,now-30*day,today,now-7*day,now-30*day,now-10*60000).first();
+   return json({counts,generatedAt:now});
+  }
   if(path==='accounts'){
    const query=new URL(request.url).searchParams.get('q')?.trim()??'';
    if(query.length>100)throw new AuthError(400,'Search up to 100 characters.');
