@@ -1,15 +1,15 @@
 import PlayerAvatar from './PlayerAvatar';
 import ChatDialog from './ChatDialog';
-import {MessageCircle,ArrowUpRight,Bell,BellOff,X} from 'lucide-react';
+import {MessageCircle,ArrowUpRight,Bell,BellOff,Info,Send,X} from 'lucide-react';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {gameApi,type GameAccount} from './game-api';
 import ReportContent from './ReportContent';
 type Message={id:string;seq:number;authorId:string|null;displayName:string;body:string;createdAt:number;hiddenAt:number|null;kind?:'message'|'joined'|'inactive'|'left'};
 type State={audience?:{id:string;displayName:string;role:'organizer'|'player'|'invitee'|'member'|'owner'|'coowner'}[];series?:boolean;roomId?:string;available:boolean;expired?:boolean;canSend:boolean;expiresAt:number;closesAt:number;muted:boolean;unread:number;messages:Message[];hasOlder:boolean;viewerId:string};
-export default function GameChat({gameId,privateGroup=false,groupSeries=false}:{gameId:string;privateGroup?:boolean;groupSeries?:boolean}){
+export default function GameChat({gameId,gameStatus,privateGroup=false,groupSeries=false}:{gameId:string;gameStatus:string;privateGroup?:boolean;groupSeries?:boolean}){
  const [state,setState]=useState<State|null>(null),[open,setOpen]=useState(location.hash==='#chat'),[draft,setDraft]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const generation=useRef(0),attempt=useRef({body:'',id:''}),read=useRef(0),pendingRead=useRef(0),expanded=useRef(open);
- const log=useRef<HTMLDivElement>(null),content=useRef<HTMLDivElement>(null),follow=useRef(true),initial=useRef(true),loadingOlder=useRef(false),historyFloor=useRef<number|null>(null);
+ const log=useRef<HTMLDivElement>(null),content=useRef<HTMLDivElement>(null),composer=useRef<HTMLTextAreaElement>(null),follow=useRef(true),initial=useRef(true),loadingOlder=useRef(false),historyFloor=useRef<number|null>(null);
  const [away,setAway]=useState(false);
  type Anchor={id:string;offset:number;top:number};
  const anchor=useRef<Anchor|null>(null),pendingPosition=useRef<Anchor|null>(null),viewer=useRef(''),sentToReveal=useRef<string|null>(null),scrollIntent=useRef(0);
@@ -31,11 +31,13 @@ export default function GameChat({gameId,privateGroup=false,groupSeries=false}:{
  useEffect(()=>{setDraft('');setState(null);viewer.current='';},[gameId]);
  useEffect(()=>{loadingOlder.current=false;if(!open)setState(s=>s?{...s,messages:[],audience:[]}:s);read.current=0;pendingRead.current=0;sentToReveal.current=null;historyFloor.current=null;follow.current=true;initial.current=true;setAway(false);void refresh();const revalidate=()=>{if(!document.hidden)void refresh();};const timer=setInterval(revalidate,10000);const changed=(e:Event)=>{if((e as CustomEvent<{gameId:string}>).detail?.gameId===gameId)revalidate();};window.addEventListener('opencourts-game-updated',changed);window.addEventListener('focus',revalidate);document.addEventListener('visibilitychange',revalidate);return()=>{++generation.current;clearInterval(timer);window.removeEventListener('opencourts-game-updated',changed);window.removeEventListener('focus',revalidate);document.removeEventListener('visibilitychange',revalidate);};},[gameId,open]);
  useLayoutEffect(()=>{if(!open||!log.current)return;const sent=sentToReveal.current?[...log.current.querySelectorAll<HTMLElement>('[data-chat-message]')].find(n=>n.dataset.chatMessage===sentToReveal.current):null;if(initial.current||follow.current||sent){log.current.scrollTop=log.current.scrollHeight;follow.current=true;setAway(false);initial.current=false;}else restore(pendingPosition.current);pendingPosition.current=null;if(sent){sentToReveal.current=null;sent.scrollIntoView({block:'nearest',behavior:'instant'});}anchor.current=remember();if(follow.current)void markRead(state?.messages.at(-1)?.seq??0);},[open,state?.messages]);
+ useLayoutEffect(()=>{const field=composer.current;if(!field)return;field.style.height='auto';field.style.height=Math.min(field.scrollHeight,140)+'px';field.style.overflowY=field.scrollHeight>140?'auto':'hidden';},[draft,open,state?.canSend]);
  useEffect(()=>{if(!open||!content.current||!log.current)return;const observer=new ResizeObserver(()=>{if(follow.current&&log.current)log.current.scrollTop=log.current.scrollHeight;else restore(anchor.current);anchor.current=remember();});observer.observe(content.current,{box:'border-box'});observer.observe(log.current,{box:'border-box'});return()=>observer.disconnect();},[open,state?.available,state?.expired]);
  async function latest(){follow.current=true;pendingPosition.current=null;setAway(false);if(log.current)log.current.scrollTop=log.current.scrollHeight;void markRead(state?.messages.at(-1)?.seq??0);await refresh();}
  useEffect(()=>{if(!state?.expiresAt||state.expired)return;const timer=setTimeout(()=>{if(state.expiresAt<=Date.now()){setState(s=>s?{...s,expired:true,canSend:false,messages:[]}:s);setDraft('');}else void refresh();},Math.min(2147483647,Math.max(0,state.expiresAt-Date.now())));return()=>clearTimeout(timer);},[state?.expiresAt,state?.expired]);
  async function send(e:React.FormEvent){e.preventDefault();const body=draft.trim();if(!body)return;if(attempt.current.body!==body)attempt.current={body,id:crypto.randomUUID()};setBusy(true);setError('');try{const saved=await post('',{body,clientId:attempt.current.id}) as {id:string};sentToReveal.current=saved.id;setDraft(d=>d.trim()===body?'':d);attempt.current={body:'',id:''};follow.current=true;setAway(false);await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  async function older(){if(!state?.messages.length)return;const ticket=++generation.current;loadingOlder.current=true;setBusy(true);try{const data=await gameApi<State>('games/'+gameId+'/chat?before='+state.messages[0].seq);if(ticket!==generation.current)return;if(!data.available||data.expired){setState(data);setDraft('');historyFloor.current=null;return;}if(data.viewerId!==state.viewerId)throw new Error('Your account changed. Reload chat.');pendingPosition.current=remember();follow.current=false;setAway(true);if(data.messages.length)historyFloor.current=data.messages[0].seq;setState(s=>s?{...data,messages:[...data.messages,...s.messages].filter((m,i,a)=>a.findIndex(v=>v.id===m.id)===i)}:data);}catch(e){if(ticket===generation.current){setState(null);setDraft('');historyFloor.current=null;setError((e as Error).message);}}finally{loadingOlder.current=false;setBusy(false);}}
+ const closureNotice=state?.available&&!state.expired&&!state.canSend&&!state.series?(gameStatus==='cancelled'?'Game cancelled. This chat is now closed. You can still read earlier messages.':state.closesAt<=Date.now()?'Chat closed 24 hours after the game ended. You can still read earlier messages.':null):null;
  const series=!!state?.series||groupSeries,title=series?'Series chat':'Game chat',dialogId='game-chat-dialog-'+gameId;
  if(!state&&!error)return null;
  return <section className="pt-panel pt-chat" id="chat" aria-label={title}>
@@ -59,7 +61,7 @@ export default function GameChat({gameId,privateGroup=false,groupSeries=false}:{
      </details>
      <details className="pt-chat-info"><summary>Chat privacy &amp; expiry</summary><p className="pt-help">Messages are not end-to-end encrypted. Do not share private contact details.</p><p className="pt-help">{series?'Each series message is kept for 30 days. Joining or leaving notices are quiet updates and do not send push notifications.':<>Messages expire {new Date(state.expiresAt).toLocaleString()}. Replies close 24 hours after the game ends, or immediately on cancellation.</>}</p><p className="pt-help">Mute stops this conversation's push; unread messages remain in your inbox. <a href="/privacy#chat">Privacy details</a></p></details>
     </div>
-    {!state.canSend&&<p className="pt-help pt-chat-readonly">Read-only conversation</p>}
+    {!state.canSend&&!closureNotice&&<p className="pt-help pt-chat-readonly">Read-only conversation</p>}
     {state.hasOlder&&<div className="pt-chat-history-toolbar"><button className="pt-secondary" disabled={busy} onClick={()=>void older()}>Older messages</button></div>}
     <div className="pt-chat-scroll-area">
      <div ref={log} onWheel={()=>{scrollIntent.current=Date.now();}} onTouchMove={()=>{scrollIntent.current=Date.now();}} onPointerDown={()=>{scrollIntent.current=Date.now();}} onPointerMove={e=>{if(e.buttons===1)scrollIntent.current=Date.now();}} onKeyDown={e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key))scrollIntent.current=Date.now();}} onScroll={onScroll} role="log" aria-label="Game messages" aria-live="polite" tabIndex={0} className="pt-chat-log">
@@ -69,11 +71,17 @@ export default function GameChat({gameId,privateGroup=false,groupSeries=false}:{
         <header className="pt-chat-message-header"><strong title={m.displayName}><PlayerAvatar id={m.authorId} name={m.displayName} gameId={gameId}/><span className="pt-chat-author-name">{m.displayName}{m.authorId===state.viewerId&&<span className="pt-chat-you"> &middot; you</span>}</span></strong><time dateTime={new Date(m.createdAt).toISOString()} title={new Date(m.createdAt).toLocaleString()} aria-label={new Date(m.createdAt).toLocaleString()}>{new Date(m.createdAt).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</time>{!m.hiddenAt&&m.authorId!==state.viewerId&&<ReportContent compact type="message" id={m.id} gameId={gameId}/>}</header>
         <p className="pt-game-notes pt-chat-message-text">{m.hiddenAt?'Message removed by a site moderator.':m.body}</p>
        </article>)}
+       {closureNotice&&<p className="pt-chat-system pt-chat-closure" role="status"><Info size={15} aria-hidden="true"/>{closureNotice}</p>}
       </div>
      </div>
      {away&&<button className="pt-secondary pt-chat-latest" type="button" onClick={()=>void latest()}>Latest messages{state.unread?` (${state.unread} unread)`:null}</button>}
     </div>
-    {state.canSend&&<footer className="pt-chat-compose-footer"><form className="pt-form pt-chat-compose" onSubmit={send}><label><span className="sr-only">Message the {series?'series':'game'}</span><textarea aria-label={'Message the '+(series?'series':'game')} placeholder={'Message the '+(series?'series':'game')+'...'} value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} rows={2} required/></label><span className="pt-help pt-chat-count">{draft.length}/2,000 &middot; Text only</span><button className="pt-primary" disabled={busy||!draft.trim()}>{busy?'Sending...':'Send message'}</button></form></footer>}
+    {state.canSend&&<footer className="pt-chat-compose-footer"><form className="pt-form pt-chat-compose" onSubmit={send}>
+     <div className="pt-chat-compose-entry"><label><span className="sr-only">Message the {series?'series':'game'}</span><textarea ref={composer} aria-label={'Message the '+(series?'series':'game')} placeholder={'Write a message...'} value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} rows={1} required/></label>
+      <button type="submit" className="pt-primary pt-chat-send" aria-label={busy?'Sending message':'Send message'} title="Send message" disabled={busy||!draft.trim()}>{busy?<span className="pt-chat-send-spinner" aria-hidden="true"/>:<Send size={18} aria-hidden="true"/>}</button>
+     </div>
+     <div className="pt-chat-compose-meta"><span className="pt-help pt-chat-count">{draft.length}/2,000</span><span className="pt-help">Text only</span></div>
+    </form></footer>}
    </>}
   </ChatDialog>}
  </section>;

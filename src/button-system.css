@@ -12,6 +12,17 @@
   --action-radius:8px;
 }
 
+/* Resolve aliases on the themed app, rather than inheriting root's resolved
+   light palette. The shared interaction stylesheet consumes these aliases. */
+.app{
+  --action-bg:var(--oc-primary-bg);
+  --action-text:var(--oc-primary-text);
+  --action-hover:var(--oc-primary-hover);
+  --action-hover-text:var(--oc-primary-text);
+  --action-pressed:color-mix(in srgb,var(--oc-primary-bg) 85%,black);
+  --action-focus:var(--oc-focus);
+}
+
 .app.dark{
   --oc-primary-bg:#123d32;
   --oc-primary-text:#ffffff;

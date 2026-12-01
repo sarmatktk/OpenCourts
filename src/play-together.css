@@ -429,6 +429,8 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-chat-dialog .pt-chat-message{max-width:min(92%,38rem);scroll-margin-block:12px}
 .pt-chat-dialog .pt-chat-empty{font-size:13px;text-align:center;margin:24px 8px;color:var(--muted)}
 .pt-chat-dialog .pt-chat-system{align-self:center;text-align:center;font-size:11px;line-height:1.5;color:var(--muted);margin:4px 10px;max-width:90%;overflow-wrap:anywhere}
+.pt-chat-dialog .pt-chat-closure{display:flex;align-items:flex-start;justify-content:center;gap:7px;max-width:min(92%,36rem);padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);box-shadow:0 2px 8px color-mix(in srgb,var(--text) 6%,transparent);font-size:12px;line-height:1.5}
+.pt-chat-dialog .pt-chat-closure svg{flex:0 0 15px;margin-top:1px}
 .pt-chat-dialog .pt-chat-latest{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);margin:0;max-width:calc(100% - 24px);box-shadow:var(--shadow);font-size:12px;white-space:nowrap}
 /* Reset the site's generic footer layout: the composer needs its natural height. */
 .pt-chat-compose-footer{display:block;width:100%;height:auto;min-height:0;border-top:1px solid var(--line);padding:10px 16px 12px;flex-shrink:0}
@@ -443,6 +445,25 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 
 .pt-chat-dialog[data-keyboard=true] .pt-chat-context,.pt-chat-dialog[data-keyboard=true] .pt-chat-history-toolbar{display:none}
 .pt-chat-dialog[data-keyboard=true] .pt-chat-scroll-area{min-height:0}
+
+/* Keep the composer anchored and calm as the draft grows or the mobile keyboard opens. */
+.pt-chat-compose-footer{background:var(--surface);padding:12px 16px}
+.pt-chat-dialog .pt-chat-compose{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;margin:0}
+.pt-chat-compose-entry{display:flex;align-items:flex-end;gap:10px;padding:7px 8px 7px 16px;border:1px solid var(--line);border-radius:24px;background:var(--surface);box-shadow:0 3px 12px color-mix(in srgb,var(--text) 7%,transparent);transition:border-color .16s ease,box-shadow .16s ease}
+.pt-chat-compose-entry:focus-within{border-color:var(--action-bg);box-shadow:0 0 0 3px color-mix(in srgb,var(--action-bg) 16%,transparent),0 5px 16px color-mix(in srgb,var(--text) 8%,transparent)}
+.pt-chat-compose-entry label{display:block;flex:1;min-width:0;grid-column:auto}
+.pt-chat-dialog .pt-chat-compose-entry textarea{display:block;width:100%;min-height:44px;max-height:140px;margin:0;padding:11px 0;border:0;border-radius:0;outline:0;resize:none;overflow-y:hidden;background:transparent;color:var(--text);font:inherit;font-size:16px;line-height:1.4;box-shadow:none}
+.pt-chat-dialog .pt-chat-compose-entry textarea:focus{outline:0;box-shadow:none}
+.pt-chat-dialog .pt-chat-compose-entry textarea::placeholder{color:var(--muted);opacity:.9}
+.pt-chat-compose .pt-chat-send{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;transition:transform .16s ease,background-color .16s ease,border-color .16s ease}
+.pt-chat-compose .pt-chat-send:not(:disabled):hover{transform:translateY(-1px)}
+.pt-chat-compose .pt-chat-send:focus-visible{outline:3px solid var(--action-focus);outline-offset:2px}
+.pt-chat-send-spinner{width:17px;height:17px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:pt-chat-send-spin .7s linear infinite}
+@keyframes pt-chat-send-spin{to{transform:rotate(360deg)}}
+.pt-chat-compose-meta{display:flex;justify-content:space-between;gap:12px;padding:0 8px}
+.pt-chat-compose-meta .pt-help{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}
+@media(max-width:620px){.pt-chat-compose-footer{padding:8px 12px 10px}.pt-chat-compose-entry{gap:8px;padding-left:14px}.pt-chat-compose-meta{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){.pt-chat-compose-entry,.pt-chat-compose .pt-chat-send{transition:none}.pt-chat-send-spinner{animation-duration:1.4s}}
 
 .pt-chat-dialog .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 

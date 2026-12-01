@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {gameApi} from '../src/game-api';
-import {groupMapGames, loadMapGames, markerLabel, participationStatus, type MapGame} from '../src/games-map-data';
+import {groupMapGames, loadMapGames, markerLabel, participationStatus, shouldLoadMapParticipation, type MapGame} from '../src/games-map-data';
 vi.mock('../src/game-api', () => ({gameApi: vi.fn()}));
 const api = vi.mocked(gameApi);
 const account = {player: {id: 'viewer'}, csrfToken: null};
@@ -27,11 +27,23 @@ describe('mobile games map', () => {
   expect(api.mock.calls[1][0]).toBe('games/feed?filter=all');
   expect(result.games.map(g => g.id)).toEqual(['future']);
  });
- it('loads My Games details and keeps schedule status, never Feed', async () => {
+ it('uses the compatible My Games projection and keeps schedule status', async () => {
+  api.mockResolvedValueOnce(account).mockResolvedValueOnce({games: [{id: 'a', waitlistStatus: 'waiting', position: 2}], mapGames: [game('a')]}).mockResolvedValueOnce(account);
+  const result = await loadMapGames('mine', 'view=waitlisted', new AbortController().signal);
+  expect(api.mock.calls.map(([path]) => path)).toEqual(['auth/me', 'games/mine?view=waitlisted&include=map', 'auth/me']);
+  expect(result.games.map(g => g.id)).toEqual(['a']);
+  expect(result.games[0].mapStatus).toEqual({label: 'Waitlist · Position 2', kind: 'pending'});
+ });
+ it('falls back to at most two detail reads for an older API', async () => {
   api.mockResolvedValueOnce(account).mockResolvedValueOnce({games: [{id: 'a', waitlistStatus: 'waiting', position: 2}]}).mockResolvedValueOnce({game: game('a')}).mockResolvedValueOnce(account);
   const result = await loadMapGames('mine', 'view=waitlisted', new AbortController().signal);
-  expect(api.mock.calls.map(([path]) => path)).toEqual(['auth/me', 'games/mine?view=waitlisted', 'games/a', 'auth/me']);
+  expect(api.mock.calls.map(([path]) => path)).toEqual(['auth/me', 'games/mine?view=waitlisted&include=map', 'games/a', 'auth/me']);
   expect(result.games[0].mapStatus).toEqual({label: 'Waitlist · Position 2', kind: 'pending'});
+ });
+ it('rejects incomplete map projections instead of silently rendering partial results', async () => {
+  api.mockResolvedValueOnce(account).mockResolvedValueOnce({games: [{id: 'a'}, {id: 'b'}], mapGames: [game('a')]});
+  await expect(loadMapGames('mine', 'view=upcoming', new AbortController().signal)).rejects.toThrow('all games');
+  expect(api).toHaveBeenCalledTimes(2);
  });
  it('rejects History, account changes, and cancellation', async () => {
   api.mockResolvedValue(account);
@@ -49,5 +61,10 @@ describe('mobile games map', () => {
   expect(markerLabel([game('full', {playerCount: 4})])).toBe('Full');
   expect(participationStatus(game('a'), {joined: false, waitlist: {status: 'offered'}})?.label).toBe('Place offered');
   expect(participationStatus(game('a'), {joined: true})?.label).toBe('Going');
+ });
+ it('only fetches map participation when search results lack viewer state', () => {
+  expect(shouldLoadMapParticipation('search')).toBe(true);
+  expect(shouldLoadMapParticipation('feed')).toBe(false);
+  expect(shouldLoadMapParticipation('mine')).toBe(false);
  });
 });
