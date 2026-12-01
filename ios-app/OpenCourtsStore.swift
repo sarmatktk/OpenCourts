@@ -3,12 +3,22 @@ import Observation
 import CoreLocation
 import MapKit
 
+protocol CourtDataLoading: Sendable {
+    func courts(near place: Place) async throws -> [Court]
+    func weather(near place: Place) async throws -> WeatherData
+    func alerts(near place: Place) async throws -> WeatherAlertData
+    func rain(for courts: [Court]) async throws -> [RainAssessment]
+}
+
+extension OpenCourtsAPI: CourtDataLoading {}
+
 @MainActor
 @Observable
 final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
     var place: Place = .fairfax
     var query = ""
     var suggestions: [PlaceSuggestion] = []
+    var suggestionError: String?
     var courts: [Court] = []
     var forecasts: [Forecast] = []
     var weatherTimeZone = "America/New_York"
@@ -18,6 +28,14 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
     var rain: [RainAssessment] = []
     var selectedCourt: Court?
     var isLoading = false
+    private(set) var hasResolvedCourts = false
+    private(set) var isLoadingCourts = false
+    private(set) var isLoadingWeather = false
+    private(set) var isLoadingAlerts = false
+    private(set) var isLoadingRain = false
+    private(set) var weatherErrorMessage: String?
+    private(set) var alertsErrorMessage: String?
+    private(set) var rainErrorMessage: String?
     var errorMessage: String?
     var locationAlertMessage: String?
     var refreshErrorMessage: String?
@@ -28,9 +46,12 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
     var radius: SearchRadius = .all
     var surface = "Any surface"
     var sort: CourtSort = .near
+    private let dataSource: any CourtDataLoading
+    private let defaults: UserDefaults
     private let locationManager = CLLocationManager()
     private let cacheKey = "opencourts.cached-data"
-    private let valueUsesKey = "opencourts.review-value-uses"
+    private let courtCacheLifetime: TimeInterval = 3 * 24 * 60 * 60
+    private let valueUsesKey = "opencourts.review-value-uses.v2"
     private let reviewPromptedVersionKey = "opencourts.review-prompted-version"
     private var suggestionRequestID = 0
     private var loadRequestID = 0
@@ -39,48 +60,58 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
     private struct CachedData: Codable {
         let place: Place
         let courts: [Court]
-        let forecasts: [Forecast]
-        let weatherTimeZone: String?
-        let alerts: [WeatherAlert]
-        let rain: [RainAssessment]
         let updatedAt: Date
     }
 
-    override init() {
+    override convenience init() {
+        self.init(dataSource: OpenCourtsAPI.shared, defaults: .standard)
+    }
+
+    init(dataSource: any CourtDataLoading, defaults: UserDefaults) {
+        self.dataSource = dataSource
+        self.defaults = defaults
         super.init()
         locationManager.delegate = self
-        if let data = UserDefaults.standard.data(forKey: "opencourts.place"),
+        #if DEBUG
+        if ScreenshotMockContent.isEnabled {
+            place = Self.screenshotPlace
+            courts = Self.screenshotCourts
+            lastUpdated = Date()
+            hasResolvedCourts = true
+            return
+        }
+        #endif
+        if let data = defaults.data(forKey: "opencourts.place"),
            let saved = try? JSONDecoder().decode(Place.self, from: data) { place = saved }
         loadCachedData()
     }
 
     var shouldRequestReview: Bool {
-        let uses = UserDefaults.standard.integer(forKey: valueUsesKey)
+        let uses = defaults.integer(forKey: valueUsesKey)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
-        return uses >= 2 && UserDefaults.standard.string(forKey: reviewPromptedVersionKey) != version
+        return uses >= 5 && defaults.string(forKey: reviewPromptedVersionKey) != version
     }
 
     func recordValueUse() {
-        UserDefaults.standard.set(UserDefaults.standard.integer(forKey: valueUsesKey) + 1, forKey: valueUsesKey)
+        defaults.set(defaults.integer(forKey: valueUsesKey) + 1, forKey: valueUsesKey)
     }
 
     func markReviewPrompted() {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
-        UserDefaults.standard.set(version, forKey: reviewPromptedVersionKey)
+        defaults.set(version, forKey: reviewPromptedVersionKey)
     }
 
     private func loadCachedData() {
-        guard
-            let data = UserDefaults.standard.data(forKey: cacheKey),
-            let cached = try? JSONDecoder().decode(CachedData.self, from: data),
-            cached.place == place
-        else { return }
+        guard let data = defaults.data(forKey: cacheKey),
+              let cached = try? JSONDecoder().decode(CachedData.self, from: data) else { return }
+        guard Date().timeIntervalSince(cached.updatedAt) < courtCacheLifetime else {
+            defaults.removeObject(forKey: cacheKey)
+            return
+        }
+        guard cached.place == place else { return }
 
         courts = cached.courts
-        forecasts = cached.forecasts
-        weatherTimeZone = cached.weatherTimeZone ?? weatherTimeZone
-        alerts = cached.alerts
-        rain = cached.rain
+        hasResolvedCourts = true
         lastUpdated = cached.updatedAt
         isShowingStaleData = true
     }
@@ -89,14 +120,10 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
         let cached = CachedData(
             place: place,
             courts: courts,
-            forecasts: forecasts,
-            weatherTimeZone: weatherTimeZone,
-            alerts: alerts,
-            rain: rain,
             updatedAt: lastUpdated ?? Date()
         )
         if let data = try? JSONEncoder().encode(cached) {
-            UserDefaults.standard.set(data, forKey: cacheKey)
+            defaults.set(data, forKey: cacheKey)
         }
     }
 
@@ -118,105 +145,180 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
     }
 
     func load(_ newPlace: Place? = nil) async {
-        let previousPlace = place
-        if let newPlace {
-            place = newPlace
-            if newPlace != previousPlace,
-               newPlace.countryCode?.lowercased() != "us" || previousPlace.countryCode?.lowercased() != "us" {
-                courts = []
-                forecasts = []
-                alerts = []
-                rain = []
-                lastUpdated = nil
-            }
-            if let data = try? JSONEncoder().encode(newPlace) { UserDefaults.standard.set(data, forKey: "opencourts.place") }
-        }
-        loadRequestID += 1
-        let requestID = loadRequestID
-        let hadExistingData = !courts.isEmpty || !forecasts.isEmpty
-        isLoading = true
-        errorMessage = nil
-        refreshErrorMessage = nil
-        selectedCourt = nil
-
-        if place.countryCode?.lowercased() != "us" {
-            await loadInternational(hadExistingData: hadExistingData, requestID: requestID)
+        #if DEBUG
+        if ScreenshotMockContent.isEnabled {
+            place = Self.screenshotPlace
+            courts = Self.screenshotCourts
+            forecasts = []
+            alerts = []
+            rain = []
+            errorMessage = nil
+            refreshErrorMessage = nil
+            lastUpdated = Date()
+            hasResolvedCourts = true
             isLoading = false
             return
         }
+        #endif
+        // Reserve the generation before country lookup: an older lookup must not
+        // replace a newer location or reset its loading flags.
+        loadRequestID += 1
+        let requestID = loadRequestID
+        isLoading = true
+        isLoadingCourts = true
+        defer {
+            if requestID == loadRequestID {
+                isLoading = false
+                isLoadingCourts = false
+                isLoadingWeather = false
+                isLoadingAlerts = false
+                isLoadingRain = false
+            }
+        }
+        let previousPlace = place
+        let requestedPlace = newPlace ?? place
+        let inferredCountry: String?
+        if let countryCode = requestedPlace.countryCode {
+            inferredCountry = countryCode
+        } else {
+            inferredCountry = await OpenCourtsAPI.shared.internationalCountryCode(for: requestedPlace.label)
+        }
+        guard isCurrentLoad(requestID) else { return }
+        let resolvedPlace = Place(label: requestedPlace.label, lat: requestedPlace.lat, lon: requestedPlace.lon, countryCode: inferredCountry)
+        place = resolvedPlace
+        if resolvedPlace != previousPlace {
+            courts = []
+            forecasts = []
+            alerts = []
+            rain = []
+            lastUpdated = nil
+            hasResolvedCourts = false
+            isShowingStaleData = false
+        }
+        if newPlace != nil || resolvedPlace != previousPlace {
+            if let data = try? JSONEncoder().encode(resolvedPlace) { defaults.set(data, forKey: "opencourts.place") }
+        }
+        errorMessage = nil
+        weatherErrorMessage = nil
+        alertsErrorMessage = nil
+        rainErrorMessage = nil
+        refreshErrorMessage = isShowingStaleData ? "Refreshing saved courts." : nil
+        selectedCourt = nil
+        isLoadingWeather = true
+        let isUS = resolvedPlace.countryCode?.lowercased() == "us"
+        isLoadingAlerts = isUS
+        isLoadingRain = true
+        // Retain structured cancellation while publishing each section as soon
+        // as it completes. Court readiness never waits for supplemental data.
+        async let courtLoad: Void = loadCourts(near: resolvedPlace, requestID: requestID, isUS: isUS)
+        async let weatherLoad: Void = loadWeather(near: resolvedPlace, requestID: requestID)
+        async let alertLoad: Void = loadAlerts(near: resolvedPlace, requestID: requestID, isUS: isUS)
+        _ = await (courtLoad, weatherLoad, alertLoad)
+        guard isCurrentLoad(requestID) else { return }
+        if !isUS {
+            rain = internationalRainAssessments(for: courts, forecasts: forecasts, now: Date())
+            isLoadingRain = false
+        }
+    }
 
+    private func isCurrentLoad(_ requestID: Int) -> Bool {
+        requestID == loadRequestID && !Task.isCancelled
+    }
+
+    private func loadCourts(near place: Place, requestID: Int, isUS: Bool) async {
+        let loadedCourts: [Court]
         do {
-            async let courtsTask = OpenCourtsAPI.shared.courts(near: place)
-            async let weatherTask = OpenCourtsAPI.shared.weather(near: place)
-            async let alertsTask = OpenCourtsAPI.shared.alerts(near: place)
-            let (loadedCourts, weather, alertData) = try await (courtsTask, weatherTask, alertsTask)
-            guard requestID == loadRequestID else { return }
+            loadedCourts = try await dataSource.courts(near: place)
+            guard isCurrentLoad(requestID) else { return }
             courts = loadedCourts
+            hasResolvedCourts = true // An empty successful result is ready too.
+            isLoadingCourts = false
+            lastUpdated = Date()
+            isShowingStaleData = false
+            updateRefreshMessage()
+            saveCachedData()
+        } catch {
+            guard isCurrentLoad(requestID) else { return }
+            hasResolvedCourts = true // Reveal error/retry UI instead of the splash.
+            isLoadingCourts = false
+            isLoadingRain = false
+            errorMessage = error.localizedDescription
+            isShowingStaleData = lastUpdated != nil
+            updateRefreshMessage()
+            return
+        }
+        guard isUS, isCurrentLoad(requestID) else { return }
+        do {
+            let nearbyCourts = Array(loadedCourts.sorted { $0.distance(from: place) < $1.distance(from: place) }.prefix(50))
+            let assessments = try await dataSource.rain(for: nearbyCourts)
+            guard isCurrentLoad(requestID) else { return }
+            rain = assessments
+        } catch {
+            guard isCurrentLoad(requestID) else { return }
+            rain = []
+            rainErrorMessage = "Recent rainfall could not be refreshed."
+            updateRefreshMessage()
+        }
+        if isCurrentLoad(requestID) { isLoadingRain = false }
+    }
+
+    private func loadWeather(near place: Place, requestID: Int) async {
+        do {
+            let weather = try await dataSource.weather(near: place)
+            guard isCurrentLoad(requestID) else { return }
             forecasts = weather.periods
             weatherTimeZone = weather.timeZone
             weatherSource = weather.source
             weatherAttributionURL = weather.attributionURL
-            alerts = alertData.alerts
-            if let loadedRain = try? await OpenCourtsAPI.shared.rain(for: Array(loadedCourts.sorted { $0.distance(from: place) < $1.distance(from: place) }.prefix(50))) {
-                rain = loadedRain
-            }
-            lastUpdated = Date()
-            isShowingStaleData = false
-            saveCachedData()
         } catch {
-            errorMessage = error.localizedDescription
-            if hadExistingData {
-                isShowingStaleData = true
-                refreshErrorMessage = "Couldn’t refresh. Showing your last successful data."
-            }
+            guard isCurrentLoad(requestID) else { return }
+            forecasts = []
+            weatherErrorMessage = "Weather could not be refreshed."
+            updateRefreshMessage()
         }
-        isLoading = false
+        if isCurrentLoad(requestID) { isLoadingWeather = false }
     }
 
-    private func loadInternational(hadExistingData: Bool, requestID: Int) async {
-        var loadedCourts: [Court]?
-        var weather: WeatherData?
-        var firstError: Error?
-
+    private func loadAlerts(near place: Place, requestID: Int, isUS: Bool) async {
+        guard isUS else {
+            if isCurrentLoad(requestID) { alerts = [] }
+            return
+        }
         do {
-            loadedCourts = try await OpenCourtsAPI.shared.courts(near: place)
+            let data = try await dataSource.alerts(near: place)
+            guard isCurrentLoad(requestID) else { return }
+            alerts = data.alerts
         } catch {
-            firstError = error
+            guard isCurrentLoad(requestID) else { return }
+            alerts = []
+            alertsErrorMessage = "Weather alerts could not be refreshed."
+            updateRefreshMessage()
         }
-
-        do {
-            weather = try await OpenCourtsAPI.shared.weather(near: place)
-        } catch {
-            if firstError == nil { firstError = error }
-        }
-
-        guard requestID == loadRequestID else { return }
-        if let loadedCourts {
-            courts = loadedCourts
-        }
-        if let weather {
-            forecasts = weather.periods
-            weatherTimeZone = weather.timeZone
-        }
-
-        alerts = []
-        rain = []
-        if let loadedCourts, let weather {
-            rain = internationalRainAssessments(for: loadedCourts, forecasts: weather.periods, now: Date())
-        }
-
-        if let firstError {
-            errorMessage = firstError.localizedDescription
-            if hadExistingData {
-                isShowingStaleData = true
-                refreshErrorMessage = "Couldn’t refresh. Showing your last successful data."
-            }
-        } else {
-            lastUpdated = Date()
-            isShowingStaleData = false
-            saveCachedData()
-        }
+        if isCurrentLoad(requestID) { isLoadingAlerts = false }
     }
+
+    private func updateRefreshMessage() {
+        var messages = [weatherErrorMessage, alertsErrorMessage, rainErrorMessage].compactMap { $0 }
+        if errorMessage != nil, isShowingStaleData {
+            messages.insert("Couldn’t refresh courts. Showing your last successful court results.", at: 0)
+        }
+        refreshErrorMessage = messages.isEmpty ? nil : messages.joined(separator: " ")
+    }
+
+    #if DEBUG
+    private static let screenshotPlace = Place(label: "Bethesda, MD", lat: 38.9847, lon: -77.0947, countryCode: "us")
+    private static let screenshotCourts = [
+        Court(id: "mock-maplewood-1", name: "Maplewood Tennis Center", lat: 38.9910, lon: -77.1010,
+              lighting: .yes, access: .publicAccess, surface: "Hard", courts: 6, sheltered: false,
+              address: "Bethesda, MD", addressApprox: true, contextName: nil, sourceURL: URL(string: "https://opencourts.us")!),
+        Court(id: "mock-cedar-grove-1", name: "Cedar Grove Courts", lat: 38.9778, lon: -77.0810,
+              lighting: .no, access: .publicAccess, surface: "Hard", courts: 4, sheltered: false,
+              address: "Bethesda, MD", addressApprox: true, contextName: nil, sourceURL: URL(string: "https://opencourts.us")!),
+        Court(id: "mock-river-park-1", name: "River Park Courts", lat: 38.9701, lon: -77.1093,
+              lighting: .yes, access: .publicAccess, surface: "Clay", courts: 3, sheltered: false,
+              address: "Bethesda, MD", addressApprox: true, contextName: nil, sourceURL: URL(string: "https://opencourts.us")!)
+    ]
+    #endif
 
     private func internationalRainAssessments(for courts: [Court], forecasts: [Forecast], now: Date) -> [RainAssessment] {
         let parser = ISO8601DateFormatter()
@@ -266,6 +368,7 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
 
     func updateSuggestions() async {
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        suggestionError = nil
         guard search.count >= 3 else {
             suggestions = []
             return
@@ -274,19 +377,22 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
         suggestionRequestID += 1
         let requestID = suggestionRequestID
         do {
-            let results = try await OpenCourtsAPI.shared.suggestions(for: search)
+            let results = try await OpenCourtsAPI.shared.suggestions(for: search, preferredCountryCode: place.countryCode)
             guard requestID == suggestionRequestID,
                   query.trimmingCharacters(in: .whitespacesAndNewlines) == search else { return }
             suggestions = results
+            if results.isEmpty { suggestionError = "No address suggestions found. Continue typing or search this area." }
         } catch {
             guard requestID == suggestionRequestID else { return }
             suggestions = []
+            suggestionError = "Address suggestions are unavailable right now. Continue typing or search this area."
         }
     }
     func submitSearch() async {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         suggestionRequestID += 1
         suggestions = []
+        suggestionError = nil
         do { await load(try await OpenCourtsAPI.shared.findPlace(query)) }
         catch { errorMessage = error.localizedDescription }
     }
@@ -294,6 +400,7 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
         suggestionRequestID += 1
         query = ""
         suggestions = []
+        suggestionError = nil
         await load(suggestion.place)
     }
     func requestLocation() {
@@ -339,7 +446,19 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else { return }
-        Task { @MainActor in await load(Place(label: "Your location", lat: location.coordinate.latitude, lon: location.coordinate.longitude, countryCode: nil)) }
+        Task { @MainActor in
+            let countryCode = await countryCode(for: location)
+            await load(Place(label: "Your location", lat: location.coordinate.latitude, lon: location.coordinate.longitude, countryCode: countryCode))
+        }
+    }
+
+    private func countryCode(for location: CLLocation) async -> String? {
+        let geocoder = CLGeocoder()
+        return await withCheckedContinuation { continuation in
+            geocoder.reverseGeocodeLocation(location) { placemarks, _ in
+                continuation.resume(returning: placemarks?.first?.isoCountryCode?.lowercased())
+            }
+        }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor in
