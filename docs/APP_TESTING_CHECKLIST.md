@@ -1,5 +1,23 @@
 # Website and Play Together testing history
 
+## Reminder scheduler release checks — November 30, 2026
+
+[IOS-REMINDERS-2026-11-30](IOS_GAME_REMINDER_INVESTIGATION.md): Production
+scheduler `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa` is corrected from source `e7ec1ba4408ca1985e63743e753deecd5a345a2f`.
+
+- [x] 106/106 focused notification tests and API/Functions typechecks pass.
+- [x] Artifact test verifies both lead times, Inbox, deduplication, APNs fanout,
+  short-notice exclusion and gates without network sends; rejects old bundle.
+- [x] All 126 existing emitted declarations remain byte-identical.
+- [x] Preview then Production downloaded code passes; natural minute crons `ok`.
+- [x] Existing settings/resources/secret names preserved; API/APNs unchanged;
+  site/auth health 200, native settings expected 401 while signed out.
+- [ ] Requested one-off test, pending exact target profile/game confirmation.
+- [ ] Natural 24-hour/3-hour Inbox, physical receipt/tap acceptance.
+
+No website/native/schema release, secret change or synthetic game. See the
+[notification catalog](NOTIFICATION_CATALOG.md) for all 26 supported kinds.
+
 ## Current release status — November 27, 2026
 
 This document keeps the dated website/Play Together verification history. For

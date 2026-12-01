@@ -657,3 +657,44 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Next: review the four differing website/test files and remaining docs against
   the established Preview and API branches. Keep the original checkout intact
   until every remaining change has a named branch/worktree and verified owner.
+
+### 2026-12-01 — place compatibility tests on a test-only branch
+
+- Reviewed the four files that differed from the Preview branch. The app-scoped
+  action alias addition in the original `src/button-system.css` is already
+  present in `origin/feature/play-together`; other theme values on that remote
+  branch are separate existing changes. No new website source patch needed to
+  be transferred for this file.
+- The migration fixture changes in `tests/games.test.ts` and
+  `tests/groups.test.ts`, the synthetic handler bridge, browser compatibility
+  suite, and compatibility report are API-contract tests/docs. Kept them away
+  from the Worker release revision by creating local branch
+  `test/web-api-compatibility-20261201` from API commit `38c0eef`. Corrected the
+  ZIP/city synthetic response to include its current administrative-area fields
+  and seeded general-area coordinates required by the radius query.
+- On that branch, `npm run typecheck:api` passed. The focused games/groups
+  handler tests passed **258/258** after the fixture correction. An initial
+  browser attempt against the API checkout's older frontend passed 4 checks and
+  failed 8 UI checks; it was not treated as candidate acceptance. Re-ran in
+  disposable `/private/tmp/opencourts-full-integration-20261201`, combining API
+  revision `38c0eef` with the original checkout's current website source. The
+  synthetic Chromium suite passed **12/12** in 13.8 seconds. For 100 synthetic
+  notifications, entry, focus and focus burst each made one account GET and one
+  Inbox GET (27,409 response bytes); first-visible readiness was 1,011.1 ms in
+  this controlled-latency run. Exact details are in
+  `docs/WEB_BACKEND_PERFORMANCE_COMPATIBILITY.md` on the test branch.
+- The API release branch remains at deployed source commit `38c0eef`; the test
+  branch is local and has not been pushed. No Preview/Production service, D1,
+  provider or account data was changed. The original mixed checkout and its
+  stash remain intact. The API-only and full-stack test reports use synthetic
+  local data and do not establish authenticated hosted acceptance.
+- Reconciled the remaining project handoffs into this documentation branch:
+  app testing, iOS parity, reminder investigation, known issues, notification
+  architecture/catalog, Play Together, moderator access, Production issue/owner/
+  rollout, and website Inbox performance. The website/API compatibility report
+  remains with the test-only branch. These are documentation changes; no website,
+  API, migration, or native source was copied from the original mixed checkout.
+- The original checkout still has 111 changed paths and retains its pre-sync
+  safety stash. Before switching its branch, verify that a fresh stash preserves
+  the current index/worktree trees and all untracked files; retain the earlier
+  safety stash until the switched Xcode project is verified.

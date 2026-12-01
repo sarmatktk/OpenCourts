@@ -4,6 +4,26 @@
 > [`DEPLOYMENT_WORKFLOW.md`](DEPLOYMENT_WORKFLOW.md) for current Preview and
 > Production releases, and validate sender-specific config separately.
 
+## Reminder scheduler corrected — November 30, 2026
+
+Production scheduler `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa` and Preview `4f7d7a23-7791-4eff-a232-c0d257bed42f` now use
+`functions/reminder-scheduler-worker.ts` from source `e7ec1ba4408ca1985e63743e753deecd5a345a2f`. The entry adds
+reminder generation before the existing Web Push/cleanup work; the separate APNs
+sender is unchanged. Downloaded live bundles passed the executable artifact
+check and natural minute crons returned `ok` with no exceptions. All settings,
+binding targets and secret names were preserved. Focused tests: **106/106 pass**;
+API/Functions typechecks pass. No website/API/native/schema release occurred.
+
+See [the issue log](IOS_GAME_REMINDER_INVESTIGATION.md) for evidence, rollback and
+pending physical receipt. The missed 24-hour reminder was not replayed; an
+owner-requested test awaits exact profile/game targeting. The complete
+[notification catalog](NOTIFICATION_CATALOG.md) lists all 26 supported kinds.
+Follow [the current deployment workflow](DEPLOYMENT_WORKFLOW.md) for the guarded
+scheduler release; do not use the disabled legacy example config.
+
+The November 27 “deployed” records below are historical. Their version labels
+did not establish that reminder generation was in the executable.
+
 ## Production game reminders deployed — November 27, 2026
 
 The isolated production push Worker `opencourts-push-production` now runs

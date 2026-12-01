@@ -1,6 +1,6 @@
 # Known issue and risk register
 
-Last reviewed: November 27, 2026
+Last reviewed: November 30, 2026
 
 This register summarizes recurring or release-significant issues seen during
 OpenCourts web, Android, iOS, and backend development/testing. Detailed feature
@@ -34,7 +34,7 @@ check the current handoffs before acting.
 | Risk | Current state | Safe next verification |
 | --- | --- | --- |
 | iOS notification tap crash | Explicit store injection is in source; App Store 2.0.1/build 8 crash reports predate the fix. Exact App Review archive/source mapping is unknown. | On a released build containing the fix, tap a chat notification and navigate from Inbox to its game/chat. Capture a fresh `.ips` report if it crashes. Do not change APNs for a SwiftUI crash. |
-| Reminder end-to-end delivery | Services are deployed; no naturally eligible reminder has been confirmed on every platform. | Wait for a real eligible confirmed game and verify inbox plus push independently on web, Android TWA, and iOS. Do not create synthetic Production data. |
+| Game reminders — IOS-REMINDERS-2026-11-30 | Deployed scheduler omitted generation. Corrected in Production `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa` after Preview and executable regression checks; all existing compiled behavior/settings/resources preserved. | [Issue/release log](IOS_GAME_REMINDER_INVESTIGATION.md): 106/106 tests, typechecks, downloaded artifacts and live crons pass. Real 24-hour/3-hour receipt remains open; owner-requested one-off test awaits profile/game confirmation. [26-kind catalog](NOTIFICATION_CATALOG.md). Separate >500-pair Inbox defect remains unfixed. |
 | iPhone profile photo upload | Metadata sanitizer is deployed and synthetic Production uploads passed, but the source history does not record owner confirmation from a physical iPhone after that fix. | If still failing, capture a fresh user-triggered attempt and correlate the sanitized processing stage/status; never log the image, identity, cookie, or credential. |
 | Player recency labels | Backend and website are live; old players have no historical timestamp; iOS build is reported in App Review. | Confirm labels on website and on the released iOS build after accounts have made an authenticated request. |
 | Adam Patel identity/session mismatch | Owner reports resolved, but historical actor mismatch was not conclusively proven. | If reproduced, compare privacy-safe account correlation on app and website before any account-link/name change. |

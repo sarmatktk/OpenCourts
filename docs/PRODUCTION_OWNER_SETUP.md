@@ -7,6 +7,10 @@ and API environments, deployment commands, and rollback, use the
 [deployment workflow](DEPLOYMENT_WORKFLOW.md). Do not use historical commands
 below as the current Production release procedure.
 
+For current moderator additions/removals and account lookup queries, use the
+[site moderator access SOP](MODERATOR_ACCESS_SOP.md). Historical references below
+to moderator settings on Pages are superseded by the dedicated API Worker.
+
 ## Git deployment synchronized - November 20, 2026
 
 Current production **c1e970ce** and feature Preview **115472aa** were built by

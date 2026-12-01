@@ -1,8 +1,25 @@
 # Production issue handover
 
-Last updated: November 27, 2026
+## Game reminder correction deployed — November 30, 2026
 
-This is the compact Production incident record for the next engineer. Keep it current as issues are investigated, fixed, deployed, and verified. Do not read or change secrets without explicit authorization. Production user messages, requests, notification state, membership, and account records must not be used for synthetic testing.
+**IOS-REMINDERS-2026-11-30: scheduler fixed; physical receipt pending.** Production
+scheduler is now `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa`; Preview is `4f7d7a23-7791-4eff-a232-c0d257bed42f`, from committed source
+`e7ec1ba4408ca1985e63743e753deecd5a345a2f`. The corrected entry includes reminder generation while retaining
+all 126 existing compiled declarations unchanged. Downloaded live bundles pass
+the artifact check, and both natural minute crons return `ok` without exceptions.
+All existing variables, binding targets and secret names were preserved.
+
+API remains `144cc518-b575-497b-8f1a-447df4916b32`; APNs remains
+`5ef2710b-2c8c-48a4-92cc-c198d0f35e67`. No website/native/schema release or secret
+change occurred. Health checks remain 200 (site/auth), expected 401 (signed-out
+native settings). Tests: **106/106 pass**; API/Functions typechecks pass.
+
+[Issue log](IOS_GAME_REMINDER_INVESTIGATION.md): evidence, rollback, next natural
+3-hour window, and requested test awaiting profile/game confirmation. The
+[notification catalog](NOTIFICATION_CATALOG.md) lists 26 kinds. Do not replay
+the missed 24-hour reminder as a normal late alert. The older November 27 snapshot
+below is historical and does not override this correction or the current release
+procedure in [DEPLOYMENT_WORKFLOW.md](DEPLOYMENT_WORKFLOW.md).
 
 ## Current status — November 27, 2026
 

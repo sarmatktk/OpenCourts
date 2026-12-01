@@ -3,6 +3,36 @@
 See [deployment architecture](DEPLOYMENT_ARCHITECTURE.md) and
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) for current state and procedures.
 
+### 2026-11-30 — Authorized isolated reminder scheduler correction
+
+- Owner authorized the fix, required Production-document review, and requested
+  one missed-reminder test plus a notification catalog. Current workflow and
+  Production rollout/readiness/setup/incident/separation records were reviewed;
+  older Pages/all-migrations commands were treated as historical.
+- Source commit `e7ec1ba4408ca1985e63743e753deecd5a345a2f` adds an explicit
+  scheduler entry and guarded artifact-verifying release path. All 126 existing
+  compiled declarations match the old Production executable exactly; only the
+  generator and entry are added. 106/106 focused tests and API/Functions
+  typechecks pass; the artifact test rejects the broken old bundle.
+- Deployed Preview scheduler `4f7d7a23-7791-4eff-a232-c0d257bed42f`, then after
+  downloaded-artifact, natural-cron and preservation checks, Production scheduler
+  `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa`, from a clean detached checkout of that
+  commit. Both natural minute crons returned `ok`, zero exceptions. Both live
+  downloaded executables passed the offline artifact check.
+- Before/after metadata confirms all variables, binding targets and secret names
+  preserved. Configs define no variables and retain `keep_vars`; no secret values
+  were read/changed/uploaded. Production cron/date/D1/R2 and private endpoints
+  remain unchanged. API stays `144cc518-b575-497b-8f1a-447df4916b32`; APNs stays
+  `5ef2710b-2c8c-48a4-92cc-c198d0f35e67`. Site/auth health 200, signed-out native
+  push settings 401. No Pages, native, API, APNs or media-processor release,
+  migration, fixture game or Git push/merge occurred.
+- Full evidence, bundle hashes, rollback and pending physical receipt are in
+  [IOS-REMINDERS-2026-11-30](IOS_GAME_REMINDER_INVESTIGATION.md). The missed
+  24-hour reminder was not replayed. The requested one-off test awaits exact
+  profile/game confirmation. [All 26 supported notification types](NOTIFICATION_CATALOG.md)
+  are now documented. Do not confuse deployment/cron acceptance with actual
+  24-hour/3-hour phone receipt.
+
 ### 2026-11-29 — Production mobile game maps and compact cards
 
 - Owner accepted Preview and authorized Production. Cherry-picked only the four

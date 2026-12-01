@@ -1,5 +1,33 @@
 # Play Together development handoff
 
+## Website Inbox acceptance checkpoint — December 1, 2026
+
+Read [the current Inbox verification and next-agent checklist](WEB_INBOX_PERFORMANCE_INVESTIGATION.md)
+before continuing. Local website Inbox read-sharing/lifecycle fixes and shared
+Players-style sign-in prompts pass 12 actual-handler/synthetic browser checks;
+five existing mocked Inbox regressions passed previously. Hosted Preview is
+reachable but still serves the older website bundle, including no Inbox sign-in
+button. Provider flags are enabled; real provider login is not yet accepted.
+Frontend-only feature Preview publishing authorization is pending; no new push,
+deployment or data mutation occurred. Repeat signed-in hosted acceptance only
+after verifying the candidate asset/deployment identity. Current deployment
+architecture/workflow overrides all older deployment snapshots below.
+
+## Game reminder scheduler corrected — November 30, 2026
+
+Production scheduler `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa` and Preview `4f7d7a23-7791-4eff-a232-c0d257bed42f`, from source
+`e7ec1ba4408ca1985e63743e753deecd5a345a2f`, restore reminder generation. Downloaded artifacts and natural minute
+crons passed; all existing variables, resources and secret names were preserved.
+Shared compiled declarations remain byte-identical. Tests: 106/106 pass;
+API/Functions typechecks pass. No API, APNs, website, native or schema release.
+
+The [issue log](IOS_GAME_REMINDER_INVESTIGATION.md) records the original missing
+entry call, release/rollback evidence and pending real reminder acceptance.
+[All 26 notification kinds](NOTIFICATION_CATALOG.md) are documented. The owner
+requested one missed-reminder test; target profile/game confirmation is pending,
+and no test or normal late 24-hour replay was sent. Follow the guarded scheduler
+path in [DEPLOYMENT_WORKFLOW.md](DEPLOYMENT_WORKFLOW.md), not old release examples.
+
 ## Current handoff status — November 27, 2026
 
 The current tracked source baseline on Git branch `feature/play-together` is
@@ -3464,3 +3492,76 @@ the four-to-two-place change remains open.
 Owner retried the four-to-two capacity edit and still got “Game needs a refresh.” The code path referenced `game_capacity_fill.party_size`, added by migration 0039, which is not installed in the Preview database. Removed that schema dependency; the atomic batch now moves the newest non-host parties first and checks live remaining attendance plus active reserved offers before committing. `npm run build:dev` passed. Published code-only Preview `07ef021f` at `https://07ef021f.opencourts.pages.dev`; stable feature alias `https://feature-play-together.opencourts.pages.dev` serves `/api/games` with HTTP 200. No migration, Production deployment, Git push, or unrelated source changes. Next: owner device retry of reducing four places/three occupied to two, confirming the displaced party appears on the waitlist and the host/reserved offers remain. Keep acceptance open until confirmed.
 
 Follow-up: the next device retry returned “Game service is unavailable.” Inspection found the old Preview `game_notifications` CHECK constraint also rejects the new `waitlisted` and `confirmed` kinds. The handler now gates these optional inserts on the table schema while keeping the capacity save atomic. A clean base deployment also omitted the uncommitted native provider sign-in implementation; restored `native-auth.ts`, provider verification/Apple exchange helpers and Apple revocation support into the isolated deployment. Latest Preview `88c8dbbf` (`https://88c8dbbf.opencourts.pages.dev`) supersedes `31312983`; stable alias `/api/games` returns HTTP 200 and native authorize returns expected expired-grant HTTP 400 (enabled, no grant supplied). Build passed, no migration or Production deployment. Until migration 0039 is applied, capacity reduction saves without the new capacity-change inbox notice. Owner device sign-in and capacity acceptance remain open.
+
+## December 1, 2026 - Mobile guest-count selection appearance
+
+The owner reported that guest-count buttons could show inconsistent green fills
+after tapping on iPhone. The React selection remained exclusive; the shared
+secondary-button hover rule overrode the selected-state fill on a touch device
+that retained `:hover`. Increased the selected selector specificity, reset the
+retained hover fill on unselected choices for touch-only devices, and removed
+the platform tap highlight for these buttons. No guest count, request or API
+behavior changed.
+
+Final website-only Preview commit `5252f74` is live at
+`https://feature-play-together.opencourts.pages.dev`. Its stylesheet is
+`assets/index-Ds2DKeWZ.css`; the fetched CSS contains both the selected+hover
+override and neutral unselected touch rule. iPhone-emulated checks confirm
+`(hover: none)`, one selected primary fill and two neutral unselected fills;
+request/cancel and appearance checks passed 4/4 across light/dark. Preview build
+passed. Production remains unchanged. Verify the same tap sequence on the
+owner's iPhone; browser emulation does not replace physical Safari acceptance.
+
+## December 1, 2026 website/API Production rollout
+
+Owner authorized the website and API releases separately. The website Preview
+commit series (`fd85531`, `1f61afd`, `5252f74`) was promoted as frontend-only
+main commit `3176cc9`; the guarded static Pages release is
+`03cfb16d-f35c-468d-89bb-676fb62123de` at
+`https://03cfb16d.opencourts.pages.dev`. Rollback Pages deployment:
+`3ee8a86b-7c28-49e6-85b8-935e6c7cb1b0`. API-only commit `38c0eef` is preserved
+on `release/performance-api-20261201`; Production Worker version is
+`ca83b2f3-02a1-407c-a382-bf9894984683`, with rollback target
+`ee2870d7-5dc6-4a0e-bef0-3dad29b6cfa3` (keep `/api/*` routed to the Worker).
+No D1 migration, R2 change, secret/binding change, scheduler/APNs change, or
+native release occurred.
+
+Verification: frontend Release build passed (1,659 modules, existing MapLibre
+chunk warning); focused game/map and group unit checks passed 112/112; touch
+guest-count checks passed 4/4; API typecheck passed; focused backend checks
+passed 282/282; handler-backed local browser compatibility passed 12/12 with
+synthetic data. Production asset hashes matched the build. Website routes and
+read-only API smoke checks returned expected 200/401 statuses. These checks do
+not establish authenticated Production mutation behavior, live D1 races,
+provider/APNs delivery, physical Safari visuals, or native app acceptance.
+Monitor Production latency/errors and use confirmed QA accounts for any scoped
+authenticated acceptance. Detailed deploy IDs, hashes and rollback evidence
+are in `FRONTEND_BACKEND_SEPARATION_LOG.md`.
+
+## December 1, 2026 — Compact mobile court search Preview
+
+The mobile court search page now uses less vertical space below the search box
+and around the “Courts near” heading, filter row, and court cards. The card
+content remains intact. Preview source commit `2f070fa` is live at
+[`https://feature-play-together.opencourts.pages.dev`](https://feature-play-together.opencourts.pages.dev)
+(Pages deployment `6c3366a5-0ff9-4d83-a8e6-9213afd19bec`). The Preview build
+passed with the existing MapLibre chunk advisory. Served CSS
+`index-D6TlQqcy.css` matches the local build hash
+`75a8261bdd371fbb47c8e9ca50b5854a51da8ae163559ecb2e59e571ffa81cfd`; homepage
+and Preview API auth health returned HTTP 200, and the Preview response carries
+`X-Robots-Tag: noindex, nofollow`. Production website and API were not changed.
+Next: owner review on mobile, including light and dark themes.
+
+## December 1, 2026 — Compact court search Production release
+
+After the owner reviewed Preview and authorized Production, the CSS-only change
+was released from clean `main` commit `6cb5905` through the guarded static Pages
+workflow. Production deployment `48801f7c-5588-406f-9541-0697f441a47e` serves
+`https://opencourts.us`; immediate Pages rollback target is
+`03cfb16d-f35c-468d-89bb-676fb62123de`. The Release build passed with the
+existing MapLibre chunk advisory. Production homepage and My Games routes
+returned HTTP 200 and served the Preview-reviewed CSS hash
+`75a8261bdd371fbb47c8e9ca50b5854a51da8ae163559ecb2e59e571ffa81cfd`.
+`/api/auth/me` returned HTTP 200; API Worker version
+`ca83b2f3-02a1-407c-a382-bf9894984683` was unchanged. No backend, database, or
+native release occurred.
