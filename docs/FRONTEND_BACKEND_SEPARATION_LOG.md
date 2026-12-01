@@ -612,8 +612,12 @@ A submodule separates source history, but Cloudflare Pages would still package t
   SUCCEEDED` using the command and isolated DerivedData path recorded in
   `IOS_PERFORMANCE_CURRENT_HANDOFF.md`. The sandbox initially blocked access to
   Swift package caches; retry with package-cache access resolved eight existing
-  packages and compiled successfully. No tests, simulator runtime, archive,
-  TestFlight, App Store, or device acceptance were run.
+  packages and compiled successfully. `zsh ios-app/PerformanceTests/run-account.sh`
+  passed 81/81 focused Swift Testing checks; `zsh
+  ios-app/PerformanceTests/run.sh` passed 7/7 court-loading checks. These use
+  synthetic fixtures. No simulator runtime, signed archive, TestFlight, App
+  Store, or device acceptance was run; no API or website tests were needed for
+  this iOS-only source change.
 - Next: review and retain the dedicated iOS branch. Keep the original local
   web/API edits separate and reconcile their ownership before moving the original
   checkout. Do not publish or deploy from this local reconciliation branch.

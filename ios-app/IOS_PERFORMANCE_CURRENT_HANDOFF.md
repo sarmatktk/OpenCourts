@@ -341,8 +341,16 @@ CODE_SIGNING_ALLOWED=NO build` completed with **BUILD SUCCEEDED**. The first
 sandboxed invocation could not access Xcode's Swift package cache; the retry
 with package-cache access resolved all eight existing packages and compiled
 the app. CoreSimulator was unavailable, but this generic simulator-target
-build does not require booting a simulator. No test suite, signed archive,
-TestFlight upload, App Store submission or physical-device acceptance was run.
+build does not require booting a simulator. No signed archive, TestFlight
+upload, App Store submission or physical-device acceptance was run.
+
+Follow-up focused checks: `zsh ios-app/PerformanceTests/run-account.sh` passed
+**81/81** Swift Testing checks across account/Inbox, actions, chat sending,
+discussion loading and map loading. `zsh ios-app/PerformanceTests/run.sh`
+passed **7/7** court-loading checks. Both use synthetic fixtures and no network
+accounts or Production data. These harnesses do not replace UI/device/provider
+acceptance; no live API or website tests were run because this branch changes
+neither API nor website source.
 
 Next: open this dedicated branch in Xcode for continued native work. Keep the
 original checkout's website/API edits on their documented release branches
