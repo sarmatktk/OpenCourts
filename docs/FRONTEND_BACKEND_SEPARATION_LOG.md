@@ -602,6 +602,9 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Built a separate local iOS branch `feature/ios-performance-reconciled-20261201`
   from `50cd802`, carrying only reviewed iOS performance commit `ec6f0d7` and
   iOS docs/tests. Reconciled commit: `aba25e5fdf369b8191d954e339766b1a0c2046db`.
+  Documentation update commit: `2a2ab2d`. The branch is published to
+  `origin/feature/ios-performance-reconciled-20261201`; no Preview or Production
+  website/API deployment followed.
   The original worktree remains on `50cd802` with 111 staged/unstaged/untracked
   paths intact; safety stash `0c3c069f85e723d40ec06acb95b02b7e088a1c27` remains
   available. No website or API source, migration, secret, or deployment changed.

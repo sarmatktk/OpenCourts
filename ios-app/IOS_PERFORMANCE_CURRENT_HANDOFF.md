@@ -329,7 +329,10 @@ commit's versions of the touched native files and iOS handoff/test files. The
 reconciled source commit is `aba25e5fdf369b8191d954e339766b1a0c2046db`. It
 contains iOS source, iOS tests/fixtures and documentation only; no website
 source, API handler/Worker source, migration, binding or secret was included.
-The pre-existing Xcode checkout and its staged state remain untouched.
+Documentation and separation-log update commit: `2a2ab2d`. The dedicated
+branch was published to `origin/feature/ios-performance-reconciled-20261201`;
+the Preview website branch was not changed. The pre-existing Xcode checkout and
+its staged state remain untouched.
 
 Verification: `xcodebuild -project ios-app/ios-app.xcodeproj -scheme ios-app
 -destination 'generic/platform=iOS Simulator' -derivedDataPath
@@ -341,7 +344,7 @@ the app. CoreSimulator was unavailable, but this generic simulator-target
 build does not require booting a simulator. No test suite, signed archive,
 TestFlight upload, App Store submission or physical-device acceptance was run.
 
-Next: review this isolated branch and its docs, then move the Xcode checkout
-only after separately placing its website/API edits on their documented release
-branches. Do not merge the Preview branch wholesale or treat this local branch
-as a backend or website release.
+Next: open this dedicated branch in Xcode for continued native work. Keep the
+original checkout's website/API edits on their documented release branches
+before considering a checkout switch. Do not merge the Preview branch wholesale
+or treat this iOS branch as a backend or website release.
