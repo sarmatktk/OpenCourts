@@ -4,8 +4,10 @@ export type MapSource = 'search' | 'feed' | 'mine';
 export type MapStatus = {label: string; kind: string};
 export type MapGame = Game & {joined?: boolean; isOrganizer?: boolean; requestStatus?: string | null; mapStatus?: MapStatus};
 type Schedule = {id: string; status: string; joined?: number; isOrganizer: boolean; request_status?: string | null; waitlistStatus?: string; position?: number; left_game?: number; withdrew?: number};
+type SchedulePage = {games: Schedule[]; mapGames?: MapGame[]; nextCursor?: string | null};
 export type MapLocation = {id: string; name: string; lat: number; lon: number; games: MapGame[]};
 export type Participation = {joined: boolean; isGameOrganizer?: boolean; requestStatus?: string | null; waitlist?: {status: string} | null};
+export function shouldLoadMapParticipation(source: MapSource) { return source === 'search'; }
 
 export function participationStatus(game: MapGame, state?: Participation): MapStatus | undefined {
   if (game.status === 'cancelled') return {label: 'Cancelled', kind: 'cancelled'};
@@ -67,12 +69,35 @@ export async function loadMapGames(source: MapSource, query: string, signal: Abo
     signal.throwIfAborted();
     if (cursor) params.set('cursor', cursor);
     if (source === 'mine') {
-      const page = await gameApi<{games: Schedule[]; nextCursor?: string | null}>(`${endpoint}?${params}`, {signal});
-      for (const scheduled of page.games) {
-        signal.throwIfAborted();
-        if (games.has(scheduled.id)) continue;
-        const {game} = await gameApi<{game: Game}>(`games/${encodeURIComponent(scheduled.id)}`, {signal});
-        games.set(game.id, {...game, mapStatus: scheduleStatus(scheduled)});
+      params.set('include', 'map');
+      const page = await gameApi<SchedulePage>(`${endpoint}?${params}`, {signal});
+      if (page.mapGames !== undefined) {
+        if (!Array.isArray(page.mapGames)) throw new Error('Could not load all games. Please try again.');
+        const projected = new Map<string, MapGame>();
+        for (const game of page.mapGames) {
+          if (projected.has(game.id)) throw new Error('Could not load all games. Please try again.');
+          projected.set(game.id, game);
+        }
+        if (projected.size !== page.games.length || page.games.some(item => !projected.has(item.id))) throw new Error('Could not load all games. Please try again.');
+        for (const scheduled of page.games) {
+          signal.throwIfAborted();
+          if (games.has(scheduled.id)) continue;
+          const game = projected.get(scheduled.id)!;
+          games.set(game.id, {...game, mapStatus: scheduleStatus(scheduled)});
+        }
+      } else {
+        // Older API deployments omit the additive map projection. Keep their
+        // complete result contract while overlapping only two detail reads.
+        for (let index = 0; index < page.games.length; index += 2) {
+          signal.throwIfAborted();
+          const batch = page.games.slice(index, index + 2).filter(item => !games.has(item.id));
+          const details = await Promise.all(batch.map(async scheduled => {
+            const {game} = await gameApi<{game: Game}>(`games/${encodeURIComponent(scheduled.id)}`, {signal});
+            if (game.id !== scheduled.id) throw new Error('Could not load all games. Please try again.');
+            return {game, scheduled};
+          }));
+          for (const {game, scheduled} of details) games.set(game.id, {...game, mapStatus: scheduleStatus(scheduled)});
+        }
       }
       cursor = page.nextCursor ?? null;
     } else {

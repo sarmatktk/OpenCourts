@@ -1,3 +1,4 @@
+import {readGameAccount} from './game-api';
 import {useEffect,useRef,useState} from 'react';
 import PhotoUpload from './PhotoUpload';
 import {useTheme} from './useTheme';
@@ -9,7 +10,7 @@ export default function ProfileWelcome(){
  const [account,setAccount]=useState<{player:Profile;csrfToken:string}|null>(null);
  const [name,setName]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const controller=new AbortController();void fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store',signal:controller.signal}).then(async r=>r.ok?r.json():null).then(a=>{if(controller.signal.aborted||!a?.player||a.player.displayName?.trim()||!a.csrfToken)return;try{if(sessionStorage.getItem('opencourts-profile-later')===a.player.id)return;}catch{/* Storage is optional. */}setAccount(a);}).catch(()=>{});return()=>controller.abort();},[]);
+ useEffect(()=>{const controller=new AbortController();void readGameAccount(controller.signal).then(a=>{if(controller.signal.aborted||!a?.player||a.player.displayName?.trim()||!a.csrfToken)return;try{if(sessionStorage.getItem('opencourts-profile-later')===a.player.id)return;}catch{/* Storage is optional. */}setAccount(a as {player:Profile;csrfToken:string});}).catch(()=>{});return()=>controller.abort();},[]);
  useEffect(()=>{if(!account)return;const previous=document.activeElement;const node=dialog.current;node?.showModal();return()=>{node?.close();if(previous instanceof HTMLElement&&previous.isConnected)previous.focus({preventScroll:true});};},[account]);
  function dismiss(){try{sessionStorage.setItem('opencourts-profile-later',account!.player.id);}catch{/* Storage is optional. */}setAccount(null);}
  async function save(e:React.FormEvent){e.preventDefault();if(!account||!name.trim()||busy)return;setBusy(true);setError('');try{const p=account.player;const r=await fetch('/api/auth/me',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':account.csrfToken},body:JSON.stringify({displayName:name.trim(),bio:p.bio??'',generalLocation:p.generalLocation??'',skillLevel:p.skillLevel??'unspecified',discoverable:p.discoverable??false})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Your name could not be saved. Try again.');window.dispatchEvent(new Event('opencourts-profile-changed'));window.dispatchEvent(new Event('focus'));setAccount(null);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}

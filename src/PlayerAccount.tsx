@@ -1,3 +1,4 @@
+import {apiMutation,invalidateAccountRead} from './game-api';
 import ModeratorLink from './ModeratorLink';
 import SiteBrand from './SiteBrand';
 import PushSettings from './PushSettings';
@@ -16,10 +17,14 @@ type Account = { player: Player | null; csrfToken: string | null; providers: Rec
 const providerName = { google: 'Google', apple: 'Apple' };
 const emptyProfile: Omit<Player, 'id'> = { displayName: '', bio: '', generalLocation: '', skillLevel: 'unspecified', discoverable: false };
 async function accountRequest(path: string, options: RequestInit = {}, csrf?: string | null) {
+  const mutation=(options.method??'GET')!=='GET';
+  if(mutation){invalidateAccountRead();apiMutation('start',true);}
+  try{
   const response = await fetch(`/api/auth/${path}`, { ...options, credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRF-Token': csrf } : {}), ...options.headers } });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(response.status === 404 ? 'Player accounts are temporarily unavailable. Please try again later.' : data.error || 'Account service is unavailable. Please try again.');
   return data;
+  }finally{if(mutation){invalidateAccountRead();apiMutation('end',true);}}
 }
 function ProviderIcon({ provider }: { provider: Provider }) {
   // Neutral letter marks use the website's current text color, not a new palette.

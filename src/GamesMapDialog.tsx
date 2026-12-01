@@ -3,16 +3,16 @@ import {Expand, X} from 'lucide-react';
 import type {Map as LibreMap} from 'maplibre-gl';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import {gameApi, gameDate} from './game-api';
-import {groupMapGames, loadMapGames, markerLabel, participationStatus, type MapGame, type MapLocation, type MapSource, type Participation} from './games-map-data';
+import {groupMapGames, loadMapGames, markerLabel, participationStatus, shouldLoadMapParticipation, type MapGame, type MapLocation, type MapSource, type Participation} from './games-map-data';
 
-function MapGameRow({game, viewerId, schedule}: {game: MapGame; viewerId: string | null; schedule: boolean}) {
+function MapGameRow({game, viewerId, source}: {game: MapGame; viewerId: string | null; source: MapSource}) {
   const [state, setState] = useState<Participation>();
   useEffect(() => {
     const controller = new AbortController();
-    if (viewerId && !schedule) void gameApi<Participation>(`games/${encodeURIComponent(game.id)}/participation`, {signal: controller.signal}).then(result => {if (!controller.signal.aborted) setState(result);}).catch(() => {});
+    if (viewerId && shouldLoadMapParticipation(source)) void gameApi<Participation>(`games/${encodeURIComponent(game.id)}/participation`, {signal: controller.signal}).then(result => {if (!controller.signal.aborted) setState(result);}).catch(() => {});
     return () => controller.abort();
-  }, [game.id, viewerId, schedule]);
-  const status = schedule ? game.mapStatus : participationStatus(game, state);
+  }, [game.id, viewerId, source]);
+  const status = source === 'mine' ? game.mapStatus : participationStatus(game, state);
   return <a className="pt-games-map-game" href={`/play-together/game?id=${encodeURIComponent(game.id)}`}>
     {status && <span className={`pt-feed-status pt-feed-status-${status.kind}`}>{status.label}</span>}
     <strong>{game.title}</strong><span>{gameDate(game)}</span><span>{game.playerCount}/{game.capacity} places · {game.format === 'singles' ? 'Singles' : 'Doubles'}</span>
@@ -107,6 +107,6 @@ export default function GamesMapDialog({source, query, label, onClose}: {source:
     {mapError && <p className="pt-games-map-notice" role="status">{mapError}</p>}
     <div ref={container} className="pt-games-map-canvas" aria-label="Game locations"/>
     {!!locations.length && <div className="pt-games-map-courts"><label>Court<select value={selected ?? ''} onChange={event => setSelected(event.target.value || null)}><option value="">Choose a court</option>{locations.map(location => <option key={location.id} value={location.id}>{location.name} · {markerLabel(location.games)}</option>)}</select></label></div>}
-    {location && <section className="pt-games-map-details" aria-label={`Games at ${location.name}`}><div className="pt-games-map-details-title"><h3>{location.name}</h3><button aria-label="Close court details" onClick={() => setSelected(null)}><X size={20}/></button></div>{location.games.map(game => <MapGameRow key={game.id} game={game} viewerId={viewerId} schedule={source === 'mine'}/>)}</section>}
+    {location && <section className="pt-games-map-details" aria-label={`Games at ${location.name}`}><div className="pt-games-map-details-title"><h3>{location.name}</h3><button aria-label="Close court details" onClick={() => setSelected(null)}><X size={20}/></button></div>{location.games.map(game => <MapGameRow key={game.id} game={game} viewerId={viewerId} source={source}/>)}</section>}
   </dialog>;
 }
