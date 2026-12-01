@@ -210,7 +210,7 @@ dialog.pt-confirmation p{margin:0 0 18px;line-height:1.6;overflow-wrap:anywhere}
 .pt-notification-destination:focus-visible{outline-offset:3px}
 .pt-notification-meta{row-gap:6px;padding:4px 0}
 
-.pt-guest-count{margin:0;padding:0;border:0;min-width:0}.pt-guest-count legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}.pt-guest-count>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pt-guest-count button{min-width:0;padding:10px 8px;touch-action:manipulation}.pt-guest-count button[aria-pressed=true]{background:var(--action-bg);border-color:var(--action-bg);color:var(--action-text)}
+.pt-guest-count{margin:0;padding:0;border:0;min-width:0}.pt-guest-count legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}.pt-guest-count>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pt-guest-count button{min-width:0;padding:10px 8px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.pt-page .pt-guest-count button[aria-pressed="true"]:not(:disabled),.pt-page .pt-guest-count button[aria-pressed="true"]:not(:disabled):hover{background:var(--action-bg);border-color:var(--action-bg);color:var(--action-text)}
 
 
 
