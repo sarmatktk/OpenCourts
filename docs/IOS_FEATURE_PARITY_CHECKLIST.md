@@ -3,7 +3,7 @@
 ## Native source publication — December 1, 2026
 
 The iOS performance source, focused fixtures and handoff documents are published
-on `feature/ios-performance-20261201` (Git source only). This does not establish a
+on `feature/ios-performance-20261201` at source commit `ec6f0d792d20a9a6fe4d6914c9c5840f53b32e11` (Git source only). This does not establish a
 signed archive, TestFlight upload, App Store approval, or device/accessibility
 acceptance. The separately released Production API is Worker version
 `ca83b2f3-02a1-407c-a382-bf9894984683`; the website/API separation and release

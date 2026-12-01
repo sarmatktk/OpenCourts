@@ -124,8 +124,8 @@ reports zero warnings/errors. No screenshot-mode behavior or release code change
 
 **Git publication is authorized; native store release is separate.** The iOS
 source, focused performance fixtures and native acceptance documents are being
-published on the dedicated branch `feature/ios-performance-20261201`. This Git
-push does not upload to TestFlight, submit to App Store review, or establish signed
+published on the dedicated branch `feature/ios-performance-20261201` at source
+commit `ec6f0d792d20a9a6fe4d6914c9c5840f53b32e11`. This Git push does not upload to TestFlight, submit to App Store review, or establish signed
 archive/device acceptance. The independently released Production website and API
 remain separate from this native source handoff. Preserve unrelated staged and
 unstaged work in the original worktree.

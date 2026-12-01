@@ -5,7 +5,8 @@ version `ca83b2f3-02a1-407c-a382-bf9894984683` from source `38c0eef`; no D1
 migration was required or applied. The compact mobile court-search website update
 was separately released to Production Pages deployment
 `48801f7c-5588-406f-9541-0697f441a47e`. The iOS source and supporting performance
-fixtures are being pushed on `feature/ios-performance-20261201`. Git publication
+fixtures are published on `feature/ios-performance-20261201` at source commit
+`ec6f0d792d20a9a6fe4d6914c9c5840f53b32e11`. Git publication
 is not a native binary release: signed archive validation, TestFlight/App Store
 status, real-device and broader accessibility acceptance remain unverified/open.
 See the [current handoff](IOS_PERFORMANCE_CURRENT_HANDOFF.md) and
