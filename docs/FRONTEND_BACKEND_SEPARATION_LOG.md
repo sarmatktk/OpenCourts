@@ -621,3 +621,39 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Next: review and retain the dedicated iOS branch. Keep the original local
   web/API edits separate and reconcile their ownership before moving the original
   checkout. Do not publish or deploy from this local reconciliation branch.
+
+### 2026-12-01 — verify isolated web/API candidates and preserve Xcode checkout
+
+- Rechecked the original `/Users/bigdataanalalytica/Documents/OpenCourts`
+  checkout: branch `feature/play-together`, base `50cd802fc5c52be3ceb140ae85e09b9ca7e518a9`,
+  with 111 staged, unstaged, or untracked paths. No files were staged, reset,
+  discarded, or moved. The complete safety snapshot
+  `0c3c069f85e723d40ec06acb95b02b7e088a1c27` remains in the stash list.
+- Confirmed the separate API candidate worktree
+  `/private/tmp/opencourts-perf-api-production` is clean at
+  `38c0eefe1c23d3c746a77575fb2c124e32d6db13` on
+  `release/performance-api-20261201`. All 15 changed `functions/lib/` files
+  compare byte-for-byte with the preserved checkout, including both projection
+  modules. This confirms file identity only; it does not replace the API
+  typecheck/test evidence or live acceptance recorded in the API handoff.
+- Confirmed the separate website release worktree
+  `/private/tmp/opencourts-perf-web-production` is clean at
+  `3176cc9b9bece758f01c7e0752776a5f812f5dd8` on
+  `release/performance-web-20261201`. The original checkout's changed website
+  source and tests mostly match the published `origin/feature/play-together`
+  Preview source; `src/button-system.css`, `tests/games.test.ts`,
+  `tests/groups.test.ts`, and `tests/support/web-backend-compatibility.ts`
+  differ and need to remain in the preserved original changes until their
+  specific ownership is reviewed. The release worktree is one commit behind
+  `origin/main`; do not assume it is the complete Preview branch or merge it
+  wholesale.
+- The clean Xcode checkout remains available at
+  `/Users/bigdataanalalytica/Documents/OpenCourts-ios-performance-20261201`
+  on `feature/ios-performance-reconciled-20261201` at
+  `f1d624014a9cfc9aabd3f0183af8e06ca0f9067d`. It is separate from both the
+  Preview website and API Worker release candidates. The original checkout was
+  intentionally left untouched so its staged and unstaged user state remains
+  recoverable; no checkout switch, deployment, or additional test run occurred.
+- Next: review the four differing website/test files and remaining docs against
+  the established Preview and API branches. Keep the original checkout intact
+  until every remaining change has a named branch/worktree and verified owner.
