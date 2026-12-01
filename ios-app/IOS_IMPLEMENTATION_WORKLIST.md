@@ -1,5 +1,50 @@
 # iOS implementation worklist
 
+Current step-by-step plans and status: [implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md).
+
+## Performance analysis and plan — November 30, 2026
+
+- [x] Review launch, community, maps, private content and image loading sequentially.
+- [x] Record controlled simulator request baselines and measurement gaps.
+- [x] Produce the [prioritized performance plan](IOS_PERFORMANCE_FINDINGS_AND_PLAN.md).
+- [x] Owner authorized improvements; Stage 1 court-first native loading implemented locally.
+- [x] Seven loading checks and targeted simulator/error/light/dark checks pass.
+- [x] Stage 2A selected-tab discovery loading; public simulator checks and final build pass.
+- [x] Stage 2B same-session account refresh coalescing; 15 synthetic checks and native build pass.
+- [ ] Stage 2B real sign-in/biometric/session and physical-device acceptance.
+- [x] Stage 2C shared Inbox/badge reads and coordinated polling implemented; 35 account/notification synthetic checks pass, including session-pinned read batches and uncertainty fixes.
+- [x] Stage 2C synthetic signed-in Inbox lifecycle, light/dark, read-one/bulk uncertainty, hide interruption, expired history and access-revocation runtime gates.
+- [x] Stage 3 bounded My Games map detail scheduling; 47 focused checks, native build and synthetic signed-in before/after/guard checks pass.
+- [x] Stage 4 cover preparation, owner-avatar in-flight sharing and session guards; 57 checks, normal build and scoped light/dark simulator checks pass. Owner accepted; broader live/device acceptance stays open.
+- [x] Stage 5A group-request pending feedback/session guards: matched baseline/candidate and scoped simulator gates pass.
+- [ ] Stage 5A game action candidate: row progress, pinned requests and validated readiness; simulator checks in progress.
+- [x] Owner confirms photo uploading is working (November 30); other media safety/performance checks remain open.
+- [ ] Stage 5C group discussion loading: measure first visible posts, duplicate requests, pagination, refresh and foreground behavior; preserve membership/access and private-content clearing.
+- [ ] Physical/real-account auth, biometric and APNs acceptance remains separate.
+- [ ] Stage 2A signed-in/private Feed and autocomplete runtime acceptance.
+- [ ] Complete physical-device, signed-in, frame/CPU/memory baseline and regressions.
+
+[Per-step findings and status](IOS_PERFORMANCE_ANALYSIS_HANDOFF.md). Native stages 1, 2A, 2B, 2C and 3
+source changed locally; no release changed. Real-device speedup acceptance remains open.
+
+## Game reminder correction — November 30, 2026
+
+**IOS-REMINDERS-2026-11-30:** Production scheduler `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa` now generates
+reminders. Source `e7ec1ba4408ca1985e63743e753deecd5a345a2f` preserves the existing sender/maintenance behavior;
+Preview, downloaded-bundle and natural minute-cron checks passed. All variables,
+resources and secret names were preserved. API/APNs/website/native releases and
+schema were untouched. Tests: 106/106 pass; API/Functions typechecks pass.
+
+- [x] Attribute missing generator in deployed scheduler; read Production guides.
+- [x] Commit, inspect and validate isolated scheduler; release Preview then Production.
+- [x] Verify downloaded executables, live crons and unchanged settings/bindings.
+- [x] Publish the [26-kind notification catalog](../docs/NOTIFICATION_CATALOG.md).
+- [ ] Confirm profile/game for the requested one-off test; record provider and receipt.
+- [ ] Verify natural reminders for both lead times, Inbox, receipt and authorized tap.
+
+[Full issue log and rollback](../docs/IOS_GAME_REMINDER_INVESTIGATION.md).
+No native implementation/rebuild is needed solely for this scheduler fix.
+
 ## App Store release handoff — November 29, 2026
 
 Owner accepted the final Find Games spacing and indicated readiness for App Store
@@ -1545,3 +1590,216 @@ The earlier notes that Production auth was unchanged/local-only are historical a
 - [ ] Roll back by disabling Worker `APNS_SENDER_ENABLED` and `NATIVE_PUSH_PRODUCTION_READY` first; turn off the Pages registration gate too if registration must stop. Leave browser Web Push/VAPID and website auth untouched.
 
 No gate, migration, or secret was changed by this documentation update.
+
+### Stage 4 private-photo session guard — November 30
+
+Found and reproduced a transport safety gap: a photo read started before
+same-token lock/unlock accepted an obsolete 404; an obsolete 401 cleared the
+restored session and synthetic credential vault. Both regression checks failed
+before the fix (three issues total). `playerPhoto` now checks cancellation before
+dispatch and pins response handling to the starting account epoch, unlocked state,
+unexpired session and credential before any HTTP status side effects. Current
+session 401 behavior remains unchanged. No private cache, request coalescing,
+automatic mutation retry or photoRevision suppression was added.
+
+The account harness now compiles production photo transport and redirect guard,
+using an identity thumbnail transform to exclude UIKit decoding. Final 52/52 Swift
+Testing checks pass, including five new media checks: obsolete 401/404, actor-change
+bytes, current 401 and repeated fresh reads with gameId/auth/cache policy preserved.
+The repeated-read synthetic transport check dispatches two reads for two completed
+loads; it is not a simulator navigation or image-decode benchmark. Full normal
+Xcode build passed in 5.656 s, zero errors,
+`BuildProject-Log-20261130-184548.txt`. Test log:
+`/private/tmp/opencourts-stage4-session-checks-final.log`.
+
+Stage 4 remains in progress. Private simulator navigation/counts/bytes, media
+removal/sharing/revocation and physical CPU/frame/memory acceptance remain open;
+no network or device speedup claimed. Stages 5A–5C have not advanced.
+
+### Stage 4 owner-avatar overlap candidate — November 30
+
+Measured private-photo overlap using the actual simulator Account views and a
+loopback fixture returning a 379216-byte WebP after100ms. Before owner-avatar
+coalescing: Account18:47:59 and photo→Back18:48:10 each dispatched three overlapping
+GETs,1137648 bytes per window. An earlier entry18:47:09 dispatched two, so this is
+not a universal three-request baseline. Profile settings separately loads one image.
+
+Implemented a dedicated owner-avatar in-flight coordinator keyed by session epoch,
+credential fingerprint, player target and account.photoRevision. Toolbar and own
+non-game avatar use it. Other-player/game-context avatars and profile-editor reads
+remain independent. It retains no completed response, preserves account-driven
+freshness invalidation, and isolates cancellation per waiter.
+
+57/57 focused Swift Testing checks pass (five new overlap checks): three identical
+callers use one transport; completed reads stay fresh; target/revision boundaries
+remain independent; cancellation does not cancel another consumer; lock/unlock
+rejects old401 without clearing the new session; failure needs explicit fresh read.
+An initial test compilation failed due to argument order; corrected before the
+passing run. Log:`/private/tmp/opencourts-stage4-owner-coalescing.log`. Identity
+thumbnail fixture means no UIKit decoding/CPU claim follows.
+
+Candidate simulator entry18:50:56 and photo→Back18:51:07 each dispatch two image
+GETs,758432 bytes per window; settings still dispatches one. These exact windows
+use379216 fewer bytes than the recorded three-request windows. Different photo
+revisions deliberately stay separate; request logs do not expose key revisions,
+so no claim that all neighboring requests should collapse to one. This is a
+synthetic request/byte result, not measured physical latency or frame performance.
+
+Synthetic settings guard: dismiss during15s visibility read (18:48:04→19);
+no dependent image request followed the obsolete response. Sharing off retained
+the owner's image after readback. DELETE cleared preview, disabled sharing and
+removed the removal control; logout displayed signed-out UI. These are fixture
+UI checks, not validation of server-side revocation or actual media processing.
+Dark-mode switching was blocked by sandbox CoreSimulator connection failure;
+existing public-cover dark acceptance remains separate.
+
+Additional candidate acceptance: non-owner Find Players avatar rendered200 at
+18:52:03 (379216 bytes); refreshed403 at18:52:14 (40 bytes) cleared it to initials,
+without old-photo display. Screenshots use `Shared Private Photo Verification`
+18:52:03/18:52:15. This tests server-denial handling, not live block/sharing rules.
+Root independently checked request windows from the raw log. Candidate source
+restored exactly to SHA256
+`f205bcbc069265a75249e269bc705caa90b3379910828aaa2dc53e3ab15ba644`, fixture hooks
+absent, app/session/server closed. Normal native BuildProject passed5.497s with
+zero errors,`BuildProject-Log-20261130-185246.txt`; scoped whitespace check passed.
+A Settings-UI dark-mode fallback is being attempted separately before closing
+local appearance acceptance.
+
+### Stage 4 final local checkpoint — November 30,18:55
+
+Dark appearance fallback succeeded through Settings UI: image18:53:51, sharing
+off18:54:01, removal18:54:13 and503 clear/error/retry18:54:25 all rendered
+correctly. Artifacts:`Dark Private Photo Verification`. Light restored and
+confirmed selected18:54:39. This supersedes the earlier blocked dark-switch
+checkpoint; no appearance/source/fixture session is left active.
+
+Final restored-source checks:57/57 Swift Testing checks pass in
+`/private/tmp/opencourts-stage4-final-normal-checks.log`; normal BuildProject
+passes5.472s with zero errors,`BuildProject-Log-20261130-185519.txt`. Source hash
+remains`f205bcbc069265a75249e269bc705caa90b3379910828aaa2dc53e3ab15ba644`; temporary
+credential adapter absent. Scoped diff whitespace check passes. No commit, push,
+deployment, store upload, real account or remote mutation occurred.
+
+Implemented locally: bounded cover preparation, owner-avatar in-flight sharing,
+photo response session guard and visibility→image lifecycle guard. Synthetic
+light/dark navigation, sharing/removal, denied shared image, error and logout
+checks pass. Stage4's remaining acceptance is real media replacement/processing,
+live sharing/block/member revocation, actual biometric/account-switch flows and
+physical CPU/frame/peak-memory/energy measurements. A physical iPhone17 Pro Max
+is listed by Xcode; it was not used. Instruments template discovery still fails
+from cache permissions, so no physical performance claim is made.
+
+Stage4 remains in progress against its full acceptance gates. Stages5A/5B/5C
+remain unimplemented; discussion-loading measurements are still required before
+selecting a Stage5C fix. Preserve the new owner-photo scope rather than extending
+it to shared-player/game images without separate access-context evidence.
+
+## Owner acceptance and next step — November 30
+
+Owner reports the app is much better and explicitly asks to cross Stage4 off and
+move on. Stage4 is complete locally and owner-accepted for the implemented scope.
+The documented physical profiling, real media processing/replacement, live
+sharing/block/member revocation and actual biometric/account-switch checks remain
+open in broader acceptance; this acceptance does not claim those measurements.
+
+Stage5A is now in progress: measure action→pending feedback, mutation ack and
+authoritative readback separately using synthetic simulator fixtures. Inspect
+game participation and group membership decisions, preserve initial/final
+authority checks, request versions, capacity/waitlist and uncertain-write rules.
+Choose a bounded native change from the measurements, verify it and update these
+documents. No automatic retries, backend/database changes or release authorized.
+
+### Stage5A group-request verification passed; game candidate under test
+
+Group approve/reject preserve exact1POST+3GET shape,48-byte bodies including
+requestUpdatedAt and2857/2759 response bytes in matched fixtures. First capture
+(<1s tool interval) exposes selected-row progress; stable screenshots confirm
+rendered spinner/text and disabled actions. Baseline footer was offscreen.
+No network latency reduction is claimed: ~5s POST+.5s validation is unchanged.
+
+Synthetic UI gates pass: duplicate taps; malformed{} and negativeok ack (error +
+fresh readback, no false success/replay); authority revoked after write (names/
+actions clear); queue503 + explicit refresh; dismiss/reopen during5s write (no
+stale pending/success); light/dark appearance. Baseline raw log retained separately
+at`/private/tmp/opencourts-actions-ui/baseline-requests.jsonl`; candidate log and
+summaries in the same directory. Actual provider/session/device acceptance remains
+separate. No new unit tests mirror row presentation; existing57 focused checks
+cover the generic pinned transport, while these simulator cases exercise the
+changed UI/control flow.
+
+Game candidate now adds row-local player/guest pending progress and session-pinned
+preflight/write/readback, validatesok acknowledgement and returns safe readiness
+only after successful current readback. Serial read count/order and capacity-error
+behavior are preserved. Normal BuildProject passes7.436s with zero errors,
+`BuildProject-Log-20261130-191049.txt`; game file diagnostics zero. Candidate game
+UI gates and final source-restoration checks are in progress.
+
+### Stage5A lifetime fix — focused verification
+
+The disappearing guest error was caused by a List Section appearance restart
+clearing the active operation during readback. Temporary probes are removed.
+Initial participation loading now belongs to the detail screen's lifetime;
+transient Section rebuilds retain action feedback, while screen/account/scene
+changes invalidate the context and cancel owned loading. Session-pinned transport
+and operation identities reject obsolete responses. Three production-lifetime
+checks cover active cancellation, replacement and cancellation before task start.
+The focused harness passes **60/60** in
+`/private/tmp/opencourts-stage5a-final-checks.log`.
+
+Simulator retest confirms the guest negative/malformed acknowledgement error
+survives settled readback, with exactly one preflight, one POST and seven reads;
+no write replay or duplicate lifecycle load. Final genuine navigation/foreground
+and leave-sheet handoff checks are still running. Do not interpret this checkpoint
+as physical-device performance or broader real-role/capacity acceptance.
+
+### Stage5A final action comparison and navigation checks
+
+Matched game fixture: baseline6.3125/6.2780s versus candidate6.3086s;
+candidate preflight0.1558s, POST5.0069s, readback1.1430s. Both use one
+preflight GET, one POST and seven serial readback GETs,1591response bytes and
+29POST-body bytes. Differences are fixture noise; the improvement is visible
+pending feedback and safer completion. Reads remain serial because participation
+and waitlist reads can perform waitlist maintenance. No network/backend speedup
+is claimed.
+
+Latest simulator checks pass: cold participation entry, row-local pending,
+duplicate taps, guest capacity409, permission loss before dispatch (zero POST),
+negative/malformed guest acknowledgement with retained error, and leave-sheet
+success versus failed-readback readiness. Back during a five-second POST allows
+the dispatched write to finish but sends zero obsolete follow-up reads. Light/dark
+pending presentation is clean. Full foreground return is awaiting a narrow retest:
+a system StoreKit rating prompt obscured the first capture; it was not an app
+failure and no rating/review was submitted.
+
+Fixture adapter restored to NativeAccount SHA256
+`f205bcbc069265a75249e269bc705caa90b3379910828aaa2dc53e3ab15ba644`;
+no adapter/probe hooks remain. Normal Xcode build passes6.412s,zero errors,
+`BuildProject-Log-20261130-192924.txt`. A final foreground fixture run will
+restore the same source again. Final matched summary:
+`/private/tmp/opencourts-actions-ui/final-game-candidate-summary.json`.
+Broader real-account role/join/leave/waitlist/capacity races and physical-device
+CPU/frame/memory acceptance remain open; synthetic responses do not prove those
+backend rules. Group role/member-management screens were not changed.
+
+
+### Stage5B complete locally — November30,20:59
+
+Finalcandidate:69/69focused Swift Testing checks pass and59/59existing backendchat tests pass. Simulator pendingSending→validatedSent→authoritativehistory works; rapidtap1POST;422retainseditabletext; lost503ack+explicitretry keepidenticalclientId/body andone savedmessage; malformedack neverconfirms; history503 clears privatecontent without resend;403 clears andexplicitrefresh recovers. Close during15sPOST and Home during15sPOST each allow only alreadydispatchedwrite andzeroobsoleteackfollowupGET; foreground conservative explicitretry uses sameid. No automaticwrites.
+
+Closure24-hour/cancelled notices rendercorrectly light/dark, cancellationpriority confirmed, activechat removesnotice. Finalpreflightread-only scenario20:58:26blocksPOSTwith onlymainerror/noattempt;20:58:38freshclosednotice hasnoredfooter;20:58:46activechat restorescomposer withoutstalenotice/error. Genericreadonlydoesnotinventcancellation; seriesdeadlineisnot24-hourrule. These are native displaynotices, no persistedservermessage.
+
+Normal NativeAccount restoredexactly SHA256f205bcbc069265a75249e269bc705caa90b3379910828aaa2dc53e3ab15ba644; BuildProject5.546s/zeroerrors, BuildProject-Log-20261130-205925.txt. Fixtureadapterreapplied onlyfor nextStage5C UI baseline.69testlog `/private/tmp/opencourts-stage5b-checks-final.log`; conversationrawlog `/private/tmp/opencourts-conversations-ui/requests.jsonl`. Match claim limitedtopreflightpayload/noaddedrequests forsendablechat; moderationlatencyunchanged. Broaderliveprovider/account/device acceptance remainsopen. Stage5C startsbaseline now. No remotechange/commit/push/release.
+
+
+## December 1 final continuation checkpoint
+
+The concise current record is [IOS_PERFORMANCE_CURRENT_HANDOFF.md](IOS_PERFORMANCE_CURRENT_HANDOFF.md). Stages 5A–5C are complete locally, including owner-requested closure notices and compact replies. Initial discussion avatar requests fell from 51 to 5 in the matched synthetic entry window. A lazy-row Like reappearance regression was reproduced and fixed. Final normal source build passes in 6.601 seconds with zero errors (BuildProject-Log-20261201-074121.txt); 79 focused and 7 court Swift checks pass; existing chat/discussion backend checks passed 59/37 locally. NativeAccount is restored exactly to f205bcbc069265a75249e269bc705caa90b3379910828aaa2dc53e3ab15ba644.
+
+A final unit-tested guard prevents one cancelled occurrence from implying that shared series chat is closed; no explanatory game lookup is added for series. That specific UI edge case is not yet reinstalled/retested. Maximum accessibility text testing was interrupted after preferences changed, so cleanup must be confirmed separately. Spoken VoiceOver, real accounts/providers/privacy rules, physical profiling and an unclassified process exit during text-size changes remain open. Do not turn local completion into a claim of full acceptance. No commit, push, remote change or release occurred.
+
+
+## December 1 final continuation checkpoint
+
+The concise current record is [IOS_PERFORMANCE_CURRENT_HANDOFF.md](IOS_PERFORMANCE_CURRENT_HANDOFF.md). Stages 5A–5C are complete locally, including owner-requested closure notices and compact replies. Initial discussion avatar requests fell from 51 to 5 in the matched synthetic entry window. A lazy-row Like reappearance regression was reproduced and fixed. Final normal source build passes in 6.601 seconds with zero errors (BuildProject-Log-20261201-074121.txt); 79 focused and 7 court Swift checks pass; existing chat/discussion backend checks passed 59/37 locally. NativeAccount is restored exactly to f205bcbc069265a75249e269bc705caa90b3379910828aaa2dc53e3ab15ba644.
+
+A final unit-tested guard prevents one cancelled occurrence from implying that shared series chat is closed; no explanatory game lookup is added for series. That specific UI edge case is not yet reinstalled/retested. Maximum accessibility text testing was interrupted after preferences changed, so cleanup must be confirmed separately. Spoken VoiceOver, real accounts/providers/privacy rules, physical profiling and an unclassified process exit during text-size changes remain open. Do not turn local completion into a claim of full acceptance. No commit, push, remote change or release occurred.

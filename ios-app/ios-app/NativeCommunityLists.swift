@@ -403,15 +403,19 @@ struct NativeGroupMembershipView: View {
         let token = UUID(); generation = token; detail = nil; discussionCount = nil; unreadDiscussionNotificationIDs = []; error = nil; pendingGroupAction = nil
         guard let actor = account.player?.id, phase == .active else { return }
         do {
-            let response: NativeGroupDetail = try await NativeCommunityAPI.shared.request("groups/\(groupID)")
+            let session = try await NativeCommunityAPI.shared.authenticatedReadSession()
+            let response: NativeGroupDetail = try await NativeCommunityAPI.shared.request("groups/\(groupID)",
+                expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
             guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }; detail = response; discussionCount = response.discussionCount
             hasDiscussionAccess = !response.archived && response.content != nil && response.membership?.status == "active"
-            if hasDiscussionAccess { await loadUnreadDiscussionAnnouncements(actor: actor, generation: token) }
+            if hasDiscussionAccess { await loadUnreadDiscussionAnnouncements(actor: actor, generation: token, session: session) }
         } catch { if generation == token && account.player?.id == actor && phase == .active && !Task.isCancelled { hasDiscussionAccess = false; self.error = error.localizedDescription } }
     }
-    @MainActor private func loadUnreadDiscussionAnnouncements(actor: String, generation token: UUID) async {
+    @MainActor private func loadUnreadDiscussionAnnouncements(actor: String, generation token: UUID,
+                                                            session: NativeSessionReadKey) async {
         do {
-            let response: NativeNotificationInbox = try await NativeCommunityAPI.shared.request("games/notifications")
+            let response: NativeNotificationInbox = try await NativeCommunityAPI.shared.request("games/notifications",
+                expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
             guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }
             unreadDiscussionNotificationIDs = response.notifications
                 .filter { $0.kind == "discussion_post" && $0.groupId == groupID && $0.isUnread }
@@ -732,7 +736,17 @@ struct NativeScheduledGameStatus: View {
             .background(tint.opacity(colorScheme == .dark ? 0.17 : 0.10), in: Capsule())
     }
 }
-nonisolated struct NativeSchedulePage: Decodable, Sendable { let games: [NativeScheduledGame]; let nextCursor: String? }
+nonisolated struct NativeSchedulePage: Decodable, Sendable {
+    let games: [NativeScheduledGame]
+    let nextCursor: String?
+    let mapGames: [CommunityGame]?
+
+    init(games: [NativeScheduledGame], nextCursor: String?, mapGames: [CommunityGame]? = nil) {
+        self.games = games
+        self.nextCursor = nextCursor
+        self.mapGames = mapGames
+    }
+}
 
 struct NativeMyGamesView: View {
     @Environment(NativeAccountStore.self) private var account

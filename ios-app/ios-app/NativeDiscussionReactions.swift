@@ -81,12 +81,16 @@ struct NativeDiscussionReactions: View {
         }
         .onChange(of: account.player?.id) { _, _ in invalidate() }
         .onChange(of: phase) { _, value in if value != .active { invalidate() } }
-        .onDisappear { invalidate() }
+        .onDisappear {
+            // List may remove an idle row from the viewport. Only an interrupted
+            // or uncertain mutation needs reconciliation; every new tap still preflights.
+            invalidate(requireRefresh: busy || needsRefresh)
+        }
     }
 
-    private func invalidate() {
+    private func invalidate(requireRefresh: Bool = true) {
         generation = UUID()
-        busy = false; needsRefresh = true; feedback = nil
+        busy = false; needsRefresh = requireRefresh; feedback = nil
     }
 
     @MainActor private func update(follow: Bool, desired: Bool) async {

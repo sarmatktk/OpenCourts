@@ -82,6 +82,43 @@ nonisolated private enum NativeKeychain {
     }
 }
 
+// Only identical authenticated reads in the same local session epoch may join.
+// Completed responses are never retained as an account cache.
+nonisolated struct NativeSessionReadKey: Hashable, Sendable {
+    let epoch: UUID
+    let fingerprint: String
+    var revision: UUID? = nil
+    var scope: UUID? = nil
+    var target: String? = nil
+}
+
+actor NativeSessionReadCoalescer<Response: Sendable> {
+    private struct Flight {
+        let id: UUID
+        let task: Task<Response, Error>
+    }
+    private var flights: [NativeSessionReadKey: Flight] = [:]
+
+    func value(for key: NativeSessionReadKey,
+               fetch: @escaping @Sendable () async throws -> Response) async throws -> Response {
+        try Task.checkCancellation()
+        let flight: Flight
+        if let existing = flights[key] {
+            flight = existing
+        } else {
+            flight = Flight(id: UUID(), task: Task { try await fetch() })
+            flights[key] = flight
+        }
+        defer {
+            if flights[key]?.id == flight.id { flights[key] = nil }
+        }
+        // Canceling a view's waiter must not cancel another view's shared read.
+        let response = try await flight.task.value
+        try Task.checkCancellation()
+        return response
+    }
+}
+
 actor NativeCommunityAPI {
     static let shared = NativeCommunityAPI()
     static let origin: URL = {
@@ -104,14 +141,24 @@ actor NativeCommunityAPI {
     }()
     private let session: URLSession
     private var credential: NativeCredential?
+    private var accountReadEpoch = UUID()
+    private let accountReads = NativeSessionReadCoalescer<NativeAccountResponse>()
+    private let notificationReads = NativeSessionReadCoalescer<NativeNotificationInbox>()
+    private let ownPhotoReads = NativeSessionReadCoalescer<Data?>()
+    private var notificationReadRevision = UUID()
     private var sessionLocked = UserDefaults.standard.bool(forKey: "OpenCourts.biometricSessionUnlock")
-    init() {
+    init(session: URLSession? = nil) {
+        if let session { self.session = session; return }
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieStorage = nil; config.httpShouldSetCookies = false; config.urlCache = nil
         config.timeoutIntervalForRequest = 20
-        session = URLSession(configuration: config)
+        self.session = URLSession(configuration: config)
     }
     func restore() throws {
+        let previousToken = credential?.token
+        defer {
+            if credential?.token != previousToken { accountReadEpoch = UUID() }
+        }
         guard !sessionLocked else { throw NativeAccountError.signedOut }
         credential = nil
         credential = try NativeKeychain.read()
@@ -121,10 +168,14 @@ actor NativeCommunityAPI {
         }
     }
     func lockSession() {
+        accountReadEpoch = UUID()
         sessionLocked = true
         credential = nil
     }
-    func unlockSession() { sessionLocked = false }
+    func unlockSession() {
+        if sessionLocked { accountReadEpoch = UUID() }
+        sessionLocked = false
+    }
     func hasStoredSession() -> Bool {
         guard let stored = try? NativeKeychain.read() else { return false }
         if stored.expiresAt <= Date().timeIntervalSince1970 * 1000 {
@@ -144,13 +195,14 @@ actor NativeCommunityAPI {
         guard hasSession, let credential else { return nil }
         return SHA256.hash(data: Data(credential.token.utf8)).map { String(format: "%02x", $0) }.joined()
     }
-    func invalidate() { credential = nil; NativeKeychain.clear() }
+    func invalidate() { accountReadEpoch = UUID(); credential = nil; NativeKeychain.clear() }
     func exchange(code: String, verifier: String) async throws {
         let body = try JSONSerialization.data(withJSONObject: ["code": code, "verifier": verifier])
         let value: NativeCredential = try await request("auth/native/exchange", method: "POST", body: body, needsSession: false)
         guard value.expiresAt > Date().timeIntervalSince1970 * 1000 else { throw NativeAccountError.callback }
         try NativeKeychain.save(value)
         credential = value
+        accountReadEpoch = UUID()
     }
     func providerChallenge(_ provider: String, linking: Bool = false) async throws -> NativeProviderChallenge {
         let payload: [String: Any] = linking
@@ -165,29 +217,103 @@ actor NativeCommunityAPI {
         let body = try JSONSerialization.data(withJSONObject: payload)
         if linking {
             let _: Empty = try await request("auth/native/provider/exchange", method: "POST", body: body, needsSession: true)
+            accountReadEpoch = UUID()
             return
         }
         let value: NativeCredential = try await request("auth/native/provider/exchange", method: "POST", body: body, needsSession: false)
         guard value.expiresAt > Date().timeIntervalSince1970 * 1000 else { throw NativeAccountError.callback }
         try NativeKeychain.save(value)
         credential = value
+        accountReadEpoch = UUID()
     }
     func logout(all: Bool = false) async throws {
+        accountReadEpoch = UUID()
+        defer { accountReadEpoch = UUID() }
         let _: Empty = try await request(all ? "auth/logout-all" : "auth/logout", method: "POST", body: Data("{}".utf8))
         credential = nil; NativeKeychain.clear()
     }
+    func account() async throws -> NativeAccountResponse {
+        guard !sessionLocked, let fingerprint = sessionFingerprint() else { throw NativeAccountError.signedOut }
+        let key = NativeSessionReadKey(epoch: accountReadEpoch, fingerprint: fingerprint)
+        let response = try await accountReads.value(for: key) {
+            try await self.fetchAccount(for: key)
+        }
+        try Task.checkCancellation()
+        guard !sessionLocked, accountReadEpoch == key.epoch,
+              sessionFingerprint() == key.fingerprint else { throw NativeAccountError.signedOut }
+        return response
+    }
+
+    private func fetchAccount(for key: NativeSessionReadKey) async throws -> NativeAccountResponse {
+        guard !sessionLocked, accountReadEpoch == key.epoch else { throw NativeAccountError.signedOut }
+        return try await request("auth/me", expectedSessionFingerprint: key.fingerprint, expectedAccountReadEpoch: key.epoch)
+    }
+
+    func authenticatedReadSession() throws -> NativeSessionReadKey {
+        guard !sessionLocked, let fingerprint = sessionFingerprint() else { throw NativeAccountError.signedOut }
+        return NativeSessionReadKey(epoch: accountReadEpoch, fingerprint: fingerprint)
+    }
+
+    func markNotificationRead(_ id: String, session key: NativeSessionReadKey) async throws {
+        struct ReadRequest: Encodable { let id: String }
+        struct ReadResponse: Decodable, Sendable { let ok: Bool }
+        let response: ReadResponse = try await request(
+            "games/notifications/read", method: "POST",
+            body: try JSONEncoder().encode(ReadRequest(id: id)),
+            expectedSessionFingerprint: key.fingerprint, expectedAccountReadEpoch: key.epoch)
+        guard response.ok else { throw CommunityError.invalidResponse }
+    }
+
+    func notifications(scope: UUID) async throws -> NativeNotificationInbox {
+        guard !sessionLocked, let fingerprint = sessionFingerprint() else { throw NativeAccountError.signedOut }
+        let key = NativeSessionReadKey(epoch: accountReadEpoch, fingerprint: fingerprint,
+                                       revision: notificationReadRevision, scope: scope)
+        let response = try await notificationReads.value(for: key) {
+            try await self.fetchNotifications(for: key)
+        }
+        try Task.checkCancellation()
+        guard notificationKeyIsCurrent(key) else { throw NativeAccountError.signedOut }
+        return response
+    }
+
+    private func notificationKeyIsCurrent(_ key: NativeSessionReadKey) -> Bool {
+        !sessionLocked && accountReadEpoch == key.epoch &&
+            notificationReadRevision == key.revision && sessionFingerprint() == key.fingerprint
+    }
+
+    private func fetchNotifications(for key: NativeSessionReadKey) async throws -> NativeNotificationInbox {
+        guard notificationKeyIsCurrent(key) else { throw NativeAccountError.signedOut }
+        return try await request("games/notifications", expectedSessionFingerprint: key.fingerprint,
+                                 expectedNotificationReadKey: key)
+    }
+
     func request<T: Decodable & Sendable>(_ path: String, query: [URLQueryItem] = [], method: String = "GET",
                                          body: Data? = nil, needsSession: Bool = true, timeout: TimeInterval = 20,
-                                         contentType: String = "application/json", expectedSessionFingerprint: String? = nil) async throws -> T {
+                                         contentType: String = "application/json", expectedSessionFingerprint: String? = nil,
+                                         expectedAccountReadEpoch: UUID? = nil,
+                                         expectedNotificationReadKey: NativeSessionReadKey? = nil) async throws -> T {
         #if DEBUG
         if ScreenshotMockContent.isEnabled && method != "GET" {
             throw CommunityError.unavailable
         }
         #endif
+        try Task.checkCancellation()
+        if let expectedAccountReadEpoch, accountReadEpoch != expectedAccountReadEpoch {
+            throw NativeAccountError.signedOut
+        }
         if needsSession && (sessionLocked || !hasSession) { throw NativeAccountError.signedOut }
         if let expectedSessionFingerprint, sessionFingerprint() != expectedSessionFingerprint {
             throw NativeAccountError.signedOut
         }
+        // A read started before/during a profile mutation cannot satisfy its
+        // post-mutation refresh, even when the credential itself is unchanged.
+        let changesAccount = path == "auth/me" && method != "GET"
+        let changesNotifications = method != "GET" && (path == "games/notifications/read" ||
+            (path.hasPrefix("games/") && path.hasSuffix("/chat/read")))
+        if changesNotifications { notificationReadRevision = UUID() }
+        defer { if changesNotifications { notificationReadRevision = UUID() } }
+        if changesAccount { accountReadEpoch = UUID() }
+        defer { if changesAccount { accountReadEpoch = UUID() } }
         let requestToken = credential?.token
         var parts = URLComponents(url: Self.origin.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false)!
         parts.queryItems = query.isEmpty ? nil : query
@@ -207,6 +333,13 @@ actor NativeCommunityAPI {
         let data = receivedData
         #endif
         try Task.checkCancellation()
+        // Reject obsolete account responses before a late 401 can clear a newer session.
+        if let expectedAccountReadEpoch, accountReadEpoch != expectedAccountReadEpoch {
+            throw NativeAccountError.signedOut
+        }
+        if let expectedNotificationReadKey, !notificationKeyIsCurrent(expectedNotificationReadKey) {
+            throw NativeAccountError.signedOut
+        }
         if needsSession && credential?.token != requestToken { throw NativeAccountError.signedOut }
         guard let response = response as? HTTPURLResponse else { throw CommunityError.invalidResponse }
         #if DEBUG
@@ -226,12 +359,33 @@ actor NativeCommunityAPI {
         }
         return try JSONDecoder().decode(T.self, from: data)
     }
+    // Share only overlapping owner-avatar reads for one explicit photo revision.
+    // Shared-player/game-context reads and profile-editor refreshes stay independent.
+    func ownPlayerPhoto(_ playerID: String, revision: UUID) async throws -> Data? {
+        let session = try authenticatedReadSession()
+        let key = NativeSessionReadKey(epoch: session.epoch, fingerprint: session.fingerprint,
+                                       revision: revision, target: playerID)
+        let data = try await ownPhotoReads.value(for: key) {
+            try await self.fetchOwnPlayerPhoto(playerID, session: session)
+        }
+        try Task.checkCancellation()
+        guard try authenticatedReadSession() == session else { throw NativeAccountError.signedOut }
+        return data
+    }
+
+    private func fetchOwnPlayerPhoto(_ playerID: String, session: NativeSessionReadKey) async throws -> Data? {
+        guard try authenticatedReadSession() == session else { throw NativeAccountError.signedOut }
+        return try await playerPhoto(playerID)
+    }
+
     // Private media never uses AsyncImage or the public group-cover transport.
     func playerPhoto(_ playerID: String, gameID: String? = nil) async throws -> Data? {
         #if DEBUG
         if ScreenshotMockContent.isEnabled { return nil }
         #endif
+        try Task.checkCancellation()
         guard !sessionLocked, hasSession, let token = credential?.token else { throw NativeAccountError.signedOut }
+        let epoch = accountReadEpoch
         guard playerID.range(of: "^[A-Za-z0-9_-]{1,100}$", options: .regularExpression) != nil else {
             throw CommunityError.invalidResponse
         }
@@ -246,7 +400,10 @@ actor NativeCommunityAPI {
         request.setValue("image/webp", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request, delegate: NativePhotoRedirectGuard())
         try Task.checkCancellation()
-        guard credential?.token == token else { throw NativeAccountError.signedOut }
+        // A restored session may use the same token. Reject old media responses
+        // before handling HTTP errors so a late 401 cannot clear that session.
+        guard !sessionLocked, accountReadEpoch == epoch, hasSession,
+              credential?.token == token else { throw NativeAccountError.signedOut }
         guard let response = response as? HTTPURLResponse, response.url == url else {
             throw CommunityError.invalidResponse
         }
@@ -280,13 +437,15 @@ actor NativeCommunityAPI {
     var sessionUnlockError: String?
     let biometricName: String
     let biometricAvailable: Bool
+    private let api: NativeCommunityAPI
     private var unlockTask: Task<Bool, Never>?
     private var refreshGeneration = 0
     private(set) var providerAuthorizationInProgress = false
     private(set) var pendingAppleChallenge: NativeProviderChallenge?
     private var lockAfterProviderAuthorization = false
 
-    init() {
+    init(api: NativeCommunityAPI = .shared) {
+        self.api = api
         let context = LAContext()
         var error: NSError?
         biometricAvailable = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
@@ -303,36 +462,39 @@ actor NativeCommunityAPI {
         let generation = refreshGeneration
         do {
             if biometricUnlockEnabled {
-                if await NativeCommunityAPI.shared.hasStoredSession() {
+                if await api.hasStoredSession() {
                     guard await unlockSession() else { return }
                 } else {
                     isSessionLocked = false
-                    await NativeCommunityAPI.shared.unlockSession()
+                    await api.unlockSession()
                 }
             }
-            try await NativeCommunityAPI.shared.restore()
-            guard generation == refreshGeneration,
+            try await api.restore()
+            guard generation == refreshGeneration, !Task.isCancelled, !isSessionLocked,
                   allowDuringProviderAuthorization || !providerAuthorizationInProgress else { return }
-            let hasSession = await NativeCommunityAPI.shared.hasSession
-            guard generation == refreshGeneration,
+            let hasSession = await api.hasSession
+            guard generation == refreshGeneration, !Task.isCancelled, !isSessionLocked,
                   allowDuringProviderAuthorization || !providerAuthorizationInProgress else { return }
             guard hasSession else { player = nil; connectedProviders = []; return }
-            let account: NativeAccountResponse = try await NativeCommunityAPI.shared.request("auth/me")
-            guard generation == refreshGeneration,
+            let account = try await api.account()
+            guard generation == refreshGeneration, !Task.isCancelled, !isSessionLocked,
                   allowDuringProviderAuthorization || !providerAuthorizationInProgress else { return }
-            if account.player == nil { await NativeCommunityAPI.shared.invalidate() }
-            guard generation == refreshGeneration,
+            if account.player == nil { await api.invalidate() }
+            guard generation == refreshGeneration, !Task.isCancelled, !isSessionLocked,
                   allowDuringProviderAuthorization || !providerAuthorizationInProgress else { return }
             player = account.player; connectedProviders = account.connectedProviders; error = nil
         } catch {
-            guard generation == refreshGeneration,
+            guard generation == refreshGeneration, !Task.isCancelled, !isSessionLocked,
                   allowDuringProviderAuthorization || !providerAuthorizationInProgress else { return }
             if error is CancellationError || (error as? URLError)?.code == .cancelled {
                 return
             }
 
             self.error = error.localizedDescription
-            guard await NativeCommunityAPI.shared.hasSession else {
+            let hasSession = await api.hasSession
+            guard generation == refreshGeneration, !Task.isCancelled, !isSessionLocked,
+                  allowDuringProviderAuthorization || !providerAuthorizationInProgress else { return }
+            guard hasSession else {
                 player = nil
                 connectedProviders = []
                 return
@@ -346,7 +508,7 @@ actor NativeCommunityAPI {
             UserDefaults.standard.set(false, forKey: "OpenCourts.biometricSessionUnlock")
             biometricUnlockEnabled = false
             isSessionLocked = false
-            await NativeCommunityAPI.shared.unlockSession()
+            await api.unlockSession()
             return
         }
         guard biometricAvailable else {
@@ -359,10 +521,14 @@ actor NativeCommunityAPI {
             UserDefaults.standard.set(true, forKey: "OpenCourts.biometricSessionUnlock")
             biometricUnlockEnabled = true
             isSessionLocked = false
-            await NativeCommunityAPI.shared.unlockSession()
+            await api.unlockSession()
         } catch {
             sessionUnlockError = error.localizedDescription
         }
+    }
+
+    func invalidateRefresh() {
+        refreshGeneration += 1
     }
 
     func beginProviderAuthorization() {
@@ -391,9 +557,10 @@ actor NativeCommunityAPI {
             return
         }
         guard !isSessionLocked else { return }
+        refreshGeneration += 1
         isSessionLocked = true
         sessionUnlockError = nil
-        Task { await NativeCommunityAPI.shared.lockSession() }
+        Task { await api.lockSession() }
     }
 
     @discardableResult
@@ -415,9 +582,9 @@ actor NativeCommunityAPI {
             sessionUnlockError = "Unlock to continue. You can use your device passcode if Face ID or Touch ID is unavailable."
             return false
         }
-        await NativeCommunityAPI.shared.unlockSession()
+        await api.unlockSession()
         do {
-            try await NativeCommunityAPI.shared.restore()
+            try await api.restore()
             isSessionLocked = false
             return true
         } catch {
@@ -852,11 +1019,13 @@ struct NativeAccountView: View {
     }
     @MainActor private func signOut(all: Bool = false) async {
         account.busy = true; defer { account.busy = false }
+        account.invalidateRefresh()
         do { try await NativeCommunityAPI.shared.logout(all: all); account.player = nil; account.connectedProviders = []; account.error = nil }
         catch { account.error = error.localizedDescription; await account.refresh() }
     }
     @MainActor private func deleteAccount() async {
         guard deleteText == "DELETE" else { return }
+        account.invalidateRefresh()
         account.busy = true; defer { account.busy = false; deleteText = "" }
         do {
             let _: NativeCommunityAPI.Empty = try await NativeCommunityAPI.shared.request("auth/me", method: "DELETE", body: Data("{\"confirm\":\"DELETE\"}".utf8))
@@ -1021,6 +1190,7 @@ private struct NativeProfileEditor: View {
             let data = try JSONSerialization.data(withJSONObject: ["displayName": player.displayName,
                 "generalLocation": player.generalLocation, "bio": player.bio,
                 "skillLevel": player.skillLevel, "discoverable": player.discoverable])
+            account.invalidateRefresh()
             let _: NativeCommunityAPI.Empty = try await NativeCommunityAPI.shared.request("auth/me", method: "PATCH", body: data)
             await account.refresh(); dismiss()
         } catch { self.error = error.localizedDescription }

@@ -12,6 +12,7 @@ struct PlayTogetherView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab: CommunityTab = .feed
+    @State private var hasResolvedInitialTab = false
     @State private var communityDockHeight: CGFloat = 0
     @State private var chatIsOpen = false
     @State private var inboxPresented = false
@@ -38,10 +39,10 @@ struct PlayTogetherView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            CommunityExploreView(place: place, section: .feed, account: account, close: closeToMap, openInbox: { inboxPresented = true }, showGroups: { selectedTab = .groups })
+            CommunityExploreView(place: place, section: .feed, isSelected: (hasResolvedInitialTab || account.player != nil) && selectedTab == .feed && !inboxPresented, account: account, close: closeToMap, openInbox: { inboxPresented = true }, showGroups: { selectedTab = .groups })
             .toolbar(.hidden, for: .tabBar)
                 .tabItem { Label("Feed", systemImage: "house") }.tag(CommunityTab.feed)
-            CommunityExploreView(place: place, section: .games, account: account, close: closeToMap, openInbox: { inboxPresented = true })
+            CommunityExploreView(place: place, section: .games, isSelected: (hasResolvedInitialTab || account.player != nil) && selectedTab == .games && !inboxPresented, account: account, close: closeToMap, openInbox: { inboxPresented = true })
                 .toolbar(.hidden, for: .tabBar)
                 .tabItem { Label("Find Games", systemImage: "magnifyingglass") }.tag(CommunityTab.games)
             NavigationStack {
@@ -53,7 +54,7 @@ struct PlayTogetherView: View {
             }
             .toolbar(.hidden, for: .tabBar)
                 .tabItem { Label("My Games", systemImage: "calendar") }.tag(CommunityTab.myGames)
-            CommunityExploreView(place: place, section: .groups, account: account, close: closeToMap, openInbox: { inboxPresented = true })
+            CommunityExploreView(place: place, section: .groups, isSelected: (hasResolvedInitialTab || account.player != nil) && selectedTab == .groups && !inboxPresented, account: account, close: closeToMap, openInbox: { inboxPresented = true })
                 .toolbar(.hidden, for: .tabBar)
                 .tabItem { Label("Groups", systemImage: "person.3") }.tag(CommunityTab.groups)
             NavigationStack {
@@ -110,21 +111,27 @@ struct PlayTogetherView: View {
         }
         .task {
             await account.refresh()
-            if account.player == nil { selectedTab = .games }
+            guard !Task.isCancelled else { return }
+            if !hasResolvedInitialTab {
+                if account.player == nil { selectedTab = .games }
+                hasResolvedInitialTab = true
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await account.refresh() } }
             else { notificationSummary.clear() }
         }
         .onChange(of: account.player?.id) { _, _ in notificationSummary.clear() }
-        .task(id: "\(account.player?.id ?? "signed-out")-\(scenePhase)") {
-            guard scenePhase == .active, account.player != nil else {
-                notificationSummary.clear()
+        .task(id: "\(account.player?.id ?? "signed-out")-\(scenePhase)-\(notificationSummary.inboxIsVisible)-\(account.isSessionLocked)") {
+            guard scenePhase == .active, !notificationSummary.inboxIsVisible,
+                  !account.isSessionLocked, account.player != nil else {
+                if scenePhase != .active || account.player == nil || account.isSessionLocked { notificationSummary.clear() }
                 return
             }
             await notificationSummary.refresh(account: account)
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(30)) } catch { return }
+                guard !notificationSummary.inboxIsVisible, !account.isSessionLocked else { return }
                 await notificationSummary.refresh(account: account)
             }
         }
@@ -276,6 +283,7 @@ private extension View {
 private struct CommunityExploreView: View {
     let place: Place
     let section: CommunitySection
+    let isSelected: Bool
     let account: NativeAccountStore
     let close: () -> Void
     let openInbox: () -> Void
@@ -436,7 +444,8 @@ private struct CommunityExploreView: View {
                                             useSelectedLocation = false
                                         }
                                     }
-                                    .task(id: cityQuery) {
+                                    .task(id: "\(isSelected)-\(scenePhase)-\(cityQuery)") {
+                                        guard isSelected, scenePhase == .active else { return }
                                         try? await Task.sleep(for: .milliseconds(350))
                                         guard !Task.isCancelled else { return }
                                         await updateLocationSuggestions(cityQuery, forGroups: false)
@@ -544,7 +553,8 @@ private struct CommunityExploreView: View {
                                         if value != selectedGroupLocationQuery { selectedGroupLocationQuery = "" }
                                         groupLocationSuggestions = []
                                     }
-                                    .task(id: query) {
+                                    .task(id: "\(isSelected)-\(scenePhase)-\(query)") {
+                                        guard isSelected, scenePhase == .active else { return }
                                         try? await Task.sleep(for: .milliseconds(350))
                                         guard !Task.isCancelled else { return }
                                         await updateLocationSuggestions(query, forGroups: true)
@@ -762,9 +772,20 @@ private struct CommunityExploreView: View {
                 await load()
                 if section == .feed { await loadMyGroups() }
             }
-            .task(id: "\(section.rawValue)-\(reloadID)") { await load() }
-            .task(id: "\(account.player?.id ?? "signed-out")-\(reloadID)") {
-                if section == .feed { await loadMyGroups() }
+            // TabView can instantiate offscreen tabs. Selection, rather than
+            // construction/onAppear, owns their discovery requests.
+            .task(id: "\(section.rawValue)-\(reloadID)-\(account.player?.id ?? "signed-out")-\(isSelected)-\(scenePhase)") {
+                guard isSelected, scenePhase == .active else { return }
+                async let listLoad: Void = load()
+                async let groupLoad: Void = loadMyGroupsIfNeeded()
+                _ = await (listLoad, groupLoad)
+            }
+            .onChange(of: isSelected) { _, selected in
+                if !selected {
+                    generation = UUID(); loading = false; games = []; groups = []; next = nil; error = nil
+                    myGroupsGeneration = UUID(); myGroups = []; myGroupsError = nil; myGroupsLoading = false
+                    searchGeneration = UUID(); searching = false
+                }
             }
             .onChange(of: account.player?.id) { _, _ in
                 myGroupsGeneration = UUID(); myGroups = []; myGroupsError = nil; myGroupsLoading = false
@@ -784,12 +805,16 @@ private struct CommunityExploreView: View {
         }
     }
 
+    @MainActor private func loadMyGroupsIfNeeded() async {
+        if section == .feed { await loadMyGroups() }
+    }
+
     @MainActor private func loadMyGroups() async {
         let token = UUID()
         myGroupsGeneration = token
         myGroups = []
         myGroupsError = nil
-        guard let playerID = account.player?.id, scenePhase == .active else {
+        guard isSelected, !Task.isCancelled, let playerID = account.player?.id, scenePhase == .active else {
             myGroupsLoading = false
             return
         }
@@ -810,6 +835,7 @@ private struct CommunityExploreView: View {
     }
 
     @MainActor private func load(more: Bool = false) async {
+        guard isSelected, scenePhase == .active, !Task.isCancelled else { return }
         if more && loading { return }
         if section == .groups && appliedGroupQuery.count > 120 { return }
         #if DEBUG
@@ -1259,6 +1285,7 @@ struct CommunityDetailView: View {
     @State private var chatUnreadCount: Int?
     @State private var hostAction: NativeGameHostAction?
     @State private var gameDecision: NativeGameDecision?
+    @State private var participationLifetime = NativeGameParticipationLifetime()
 
     private var hasUnreadChat: Bool { (chatUnreadCount ?? 0) > 0 }
 
@@ -1336,9 +1363,10 @@ struct CommunityDetailView: View {
                     }
                 }
                 if signedIn {
-                    NativeGameParticipationView(game: game, updated: { updated in
+                    NativeGameParticipationView(game: game, lifetime: participationLifetime, updated: { updated in
                         if self.game?.id == updated.id { self.game = updated }
                     }, accessChanged: {
+                        participationLifetime.invalidate()
                         generation = UUID()
                         self.game = nil
                         error = CommunityError.accessChanged.localizedDescription
@@ -1437,13 +1465,15 @@ struct CommunityDetailView: View {
             .presentationDetents([.large])
         }
         .task(id: "\(reloadID)-\(account.player?.id ?? "signed-out")") { await load() }
-        // Child navigation and sheets must not remove their own presenting content.
-        .onDisappear { generation = UUID() }
+        // Preserve presenting content, but stop old participation work on screen changes.
+        .onDisappear { generation = UUID(); participationLifetime.invalidate() }
         .onChange(of: account.player?.id) { _, _ in
+            participationLifetime.invalidate()
             generation = UUID(); game = nil; group = nil; signedIn = false; hostAction = nil; gameDecision = nil
         }
         .refreshable { await load() }
         .onChange(of: scenePhase) { _, phase in
+            participationLifetime.invalidate()
             generation = UUID()
             game = nil; group = nil
             hostAction = nil; gameDecision = nil
@@ -1475,6 +1505,7 @@ struct CommunityDetailView: View {
     }
 
     @MainActor private func load() async {
+        participationLifetime.invalidate()
         let token = UUID()
         generation = token
         game = nil; group = nil; error = nil

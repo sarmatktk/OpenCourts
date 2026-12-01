@@ -100,8 +100,52 @@ enum NativeGameHostAction: Identifiable {
     }
 }
 
+// The screen owns loading, because List can restart a Section's appearance
+// lifecycle while its rows change. Actual screen changes cancel this owner.
+@MainActor final class NativeGameParticipationLifetime {
+    private(set) var revision = UUID()
+    private var loadingTask: Task<Void, Never>?
+
+    func startLoading(_ operation: @escaping @MainActor () async -> Void) {
+        loadingTask?.cancel()
+        loadingTask = Task {
+            guard !Task.isCancelled else { return }
+            await operation()
+        }
+    }
+
+    func invalidate() {
+        revision = UUID()
+        loadingTask?.cancel()
+        loadingTask = nil
+    }
+}
+
+nonisolated private struct NativeGameMutationAcknowledgement: Decodable, Sendable {
+    let ok: Bool
+}
+
+private struct NativeGamePendingAction {
+    let id = UUID()
+    let route: String
+    let playerID: String?
+
+    var label: LocalizedStringResource {
+        switch route {
+        case "approve": "Approving request…"
+        case "reject": "Rejecting request…"
+        case "approve-guests": "Approving guest request…"
+        case "reject-guests": "Rejecting guest request…"
+        case "remove": "Removing player…"
+        case "leave": "Updating your place…"
+        default: "Updating participation…"
+        }
+    }
+}
+
 struct NativeGameParticipationView: View {
     let game: CommunityGame
+    let lifetime: NativeGameParticipationLifetime
     let updated: (CommunityGame) -> Void
     let accessChanged: () -> Void
     let presentHostAction: (NativeGameHostAction) -> Void
@@ -117,9 +161,16 @@ struct NativeGameParticipationView: View {
     @State private var queue: [ParticipationQueue.Player] = []
     @State private var generation = UUID()
     @State private var loading = false
-    @State private var busy = false
+    @State private var activeTaskKey: String?
+    @State private var activeLifetimeRevision: UUID?
+    @State private var pendingAction: NativeGamePendingAction?
+    private var busy: Bool { pendingAction != nil }
     @State private var error: String?
     @State private var actionError: String?
+
+    private var taskKey: String {
+        "\(game.id)-\(account.player?.id ?? "signed-out")-\(scenePhase)-\(lifetime.revision)"
+    }
 
     private var isOpen: Bool {
         game.status == "scheduled" && (game.startDate.map { $0 > Date() } ?? false)
@@ -179,7 +230,7 @@ struct NativeGameParticipationView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     if let actionError { Text(actionError).font(.footnote).foregroundStyle(.red) }
-                    if busy { ProgressView("Updating…") }
+                    if let pendingAction { ProgressView { Text(pendingAction.label) } }
 
                     if isOpen, let guests {
                         DisclosureGroup {
@@ -283,12 +334,17 @@ struct NativeGameParticipationView: View {
             }
         }
         .disabled(busy || loading)
-        .task(id: "\(game.id)-\(account.player?.id ?? "signed-out")-\(scenePhase)") {
+        .task(id: taskKey) {
+            guard !Task.isCancelled else { return }
+            // A changing Section can disappear/reappear during readback. Only a
+            // changed screen/account/scene context starts a new owned load.
+            guard activeTaskKey != taskKey else { return }
             clear()
-            if account.player != nil && scenePhase == .active { await load() }
+            activeTaskKey = taskKey
+            if account.player != nil && scenePhase == .active {
+                lifetime.startLoading { await load() }
+            }
         }
-        // A presented editor covers this view; keep its presentation and access snapshot alive.
-        .onDisappear { generation = UUID(); loading = false }
     }
 
     private func confirm(_ confirmation: ParticipationConfirmation) {
@@ -393,6 +449,10 @@ struct NativeGameParticipationView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(request.displayName).font(.headline)
+                        if let pendingAction, pendingAction.playerID == request.playerId,
+                           ["approve-guests", "reject-guests"].contains(pendingAction.route) {
+                            ProgressView { Text(pendingAction.label) }
+                        }
                         Text("\(request.guestCount) requested guest place(s)")
                             .font(.caption).foregroundStyle(.secondary)
                         if let requestedAt = request.requestedAt {
@@ -422,6 +482,10 @@ struct NativeGameParticipationView: View {
             NativePlayerAvatar(playerID: player.id, displayName: player.displayName, gameID: game.id, refreshID: generation)
             VStack(alignment: .leading, spacing: 4) {
                 Text(player.displayName).font(.headline)
+                if let pendingAction, pendingAction.playerID == player.id,
+                   ["approve", "reject", "remove"].contains(pendingAction.route) {
+                    ProgressView { Text(pendingAction.label) }
+                }
                 if let guests = player.guestCount, guests > 0 {
                     Text("\(guests) approved guest(s)").font(.caption).foregroundStyle(.secondary)
                 }
@@ -439,42 +503,66 @@ struct NativeGameParticipationView: View {
         }
     }
 
+    private func isCurrent(_ token: UUID, actor: String) -> Bool {
+        generation == token && activeLifetimeRevision == lifetime.revision &&
+            account.player?.id == actor && scenePhase == .active &&
+            !account.isSessionLocked && !Task.isCancelled
+    }
+
+    @MainActor private func requestGame<T: Decodable & Sendable>(
+        _ suffix: String, session: NativeSessionReadKey, token: UUID, actor: String,
+        method: String = "GET", body: Data? = nil
+    ) async throws -> T {
+        guard isCurrent(token, actor: actor) else { throw CancellationError() }
+        let response: T = try await NativeCommunityAPI.shared.request(
+            "games/\(game.id)" + suffix, method: method, body: body,
+            expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
+        guard isCurrent(token, actor: actor) else { throw CancellationError() }
+        return response
+    }
+
     private func clear() {
         generation = UUID()
         queue = []
         participation = nil; players = []; requests = []; guests = nil
         loading = false; error = nil; actionError = nil
-        guestCount = 1
+        guestCount = 1; pendingAction = nil; activeLifetimeRevision = nil
     }
 
-    @MainActor private func load() async {
-        guard let playerID = account.player?.id, scenePhase == .active else { clear(); return }
+    @discardableResult
+    @MainActor private func load(session expectedSession: NativeSessionReadKey? = nil) async -> Bool {
+        guard !Task.isCancelled else { return false }
+        guard let playerID = account.player?.id, scenePhase == .active else { clear(); return false }
         let token = UUID()
+        activeLifetimeRevision = lifetime.revision
         generation = token; loading = true; error = nil; queue = []
         participation = nil; players = []; requests = []; guests = nil
         defer { if generation == token { loading = false } }
         do {
-            let state: NativeGameParticipation = try await NativeCommunityAPI.shared.request("games/\(game.id)/participation")
+            let session: NativeSessionReadKey
+            if let expectedSession { session = expectedSession }
+            else { session = try await NativeCommunityAPI.shared.authenticatedReadSession() }
+            let state: NativeGameParticipation = try await requestGame("/participation", session: session, token: token, actor: playerID)
             var roster: [ParticipationPlayer] = []
             var pending: [ParticipationPlayer] = []
             if state.isOrganizer || state.isGroupMember {
-                let response: ParticipationPlayers = try await NativeCommunityAPI.shared.request("games/\(game.id)/participants")
+                let response: ParticipationPlayers = try await requestGame("/participants", session: session, token: token, actor: playerID)
                 roster = response.players
             }
             if state.isOrganizer {
-                let response: ParticipationPlayers = try await NativeCommunityAPI.shared.request("games/\(game.id)/requests")
+                let response: ParticipationPlayers = try await requestGame("/requests", session: session, token: token, actor: playerID)
                 pending = response.players
             }
             var waiting: [ParticipationQueue.Player] = []
             if state.isGroupMember {
-                let response: ParticipationQueue = try await NativeCommunityAPI.shared.request("games/\(game.id)/waitlist")
+                let response: ParticipationQueue = try await requestGame("/waitlist", session: session, token: token, actor: playerID)
                 waiting = response.players
             }
-            let guestState: ParticipationGuests = try await NativeCommunityAPI.shared.request("games/\(game.id)/guests")
-            let detail: CommunityGameDetail = try await NativeCommunityAPI.shared.request("games/\(game.id)")
+            let guestState: ParticipationGuests = try await requestGame("/guests", session: session, token: token, actor: playerID)
+            let detail: CommunityGameDetail = try await requestGame("", session: session, token: token, actor: playerID)
             // Permissions can change while the roster and requests are loading.
-            let current: NativeGameParticipation = try await NativeCommunityAPI.shared.request("games/\(game.id)/participation")
-            guard generation == token, account.player?.id == playerID, scenePhase == .active, !Task.isCancelled else { return }
+            let current: NativeGameParticipation = try await requestGame("/participation", session: session, token: token, actor: playerID)
+            guard isCurrent(token, actor: playerID) else { return false }
             participation = current
             queue = current.isGroupMember ? waiting : []
             // Do not retain a management queue if authority changed during loading.
@@ -484,8 +572,9 @@ struct NativeGameParticipationView: View {
             players = current.isOrganizer || current.isGroupMember ? roster : []
             requests = current.isOrganizer ? pending : []
             updated(detail.game)
+            return true
         } catch {
-            guard generation == token, account.player?.id == playerID, scenePhase == .active, !Task.isCancelled else { return }
+            guard isCurrent(token, actor: playerID) else { return false }
             participation = nil; players = []; requests = []; guests = nil
             self.error = error.localizedDescription
             let response = error as NSError
@@ -494,26 +583,38 @@ struct NativeGameParticipationView: View {
             } else if let accountError = error as? NativeAccountError, case .signedOut = accountError {
                 accessChanged()
             }
+            return false
         }
     }
 
     @MainActor private func perform(_ route: String, playerID: String? = nil, reason: String? = nil, guestCount: Int? = nil) async -> Bool {
-        guard !busy, let actorID = account.player?.id, participation != nil, scenePhase == .active else { return false }
+        guard !busy, !Task.isCancelled, let actorID = account.player?.id,
+              participation != nil, scenePhase == .active,
+              route == "leave" || activeLifetimeRevision == lifetime.revision else { return false }
         let token = generation
-        busy = true; actionError = nil
+        // A leave sheet may invoke this after covering the screen. Capture its
+        // current lifetime; management preflight and all server checks still run.
+        activeLifetimeRevision = lifetime.revision
+        activeTaskKey = taskKey
+        let operation = NativeGamePendingAction(route: route, playerID: playerID)
+        pendingAction = operation; actionError = nil
         let preservesRequestSections = ["approve", "reject", "approve-guests", "reject-guests"].contains(route)
         if NativeGameParticipation.requiresManagement(route) && !preservesRequestSections {
             participation = nil; players = []; requests = []; queue = []; guests = nil
         }
-        defer { busy = false }
+        defer { if pendingAction?.id == operation.id { pendingAction = nil } }
+        var session: NativeSessionReadKey?
         var body: [String: Any] = [:]
         if let playerID { body["playerId"] = playerID }
         if let reason { body["reason"] = reason }
         if let guestCount { body["guestCount"] = guestCount }
         do {
+            let captured = try await NativeCommunityAPI.shared.authenticatedReadSession()
+            guard isCurrent(token, actor: actorID), pendingAction?.id == operation.id else { return false }
+            session = captured
             if NativeGameParticipation.requiresManagement(route) {
-                let current: NativeGameParticipation = try await NativeCommunityAPI.shared.request("games/\(game.id)/participation")
-                guard generation == token, account.player?.id == actorID, scenePhase == .active, !Task.isCancelled else { return false }
+                let current: NativeGameParticipation = try await requestGame("/participation", session: captured, token: token, actor: actorID)
+                guard isCurrent(token, actor: actorID), pendingAction?.id == operation.id else { return false }
                 let authorized = (route == "approve-guests" || route == "reject-guests")
                     ? current.isOrganizer || current.canManageGuests == true
                     : current.isOrganizer
@@ -522,14 +623,18 @@ struct NativeGameParticipationView: View {
                 }
             }
             let data = try JSONSerialization.data(withJSONObject: body)
-            let _: NativeCommunityAPI.Empty = try await NativeCommunityAPI.shared.request("games/\(game.id)/\(route)", method: "POST", body: data)
-            guard generation == token, account.player?.id == actorID, scenePhase == .active else { return false }
-            await load()
-            let succeeded = account.player?.id == actorID && scenePhase == .active
+            let acknowledgement: NativeGameMutationAcknowledgement = try await requestGame(
+                "/\(route)", session: captured, token: token, actor: actorID, method: "POST", body: data)
+            guard acknowledgement.ok else { throw CommunityError.invalidResponse }
+            guard isCurrent(token, actor: actorID), pendingAction?.id == operation.id else { return false }
+            let revalidated = await load(session: captured)
+            let succeeded = revalidated && pendingAction?.id == operation.id &&
+                account.player?.id == actorID && scenePhase == .active &&
+                !account.isSessionLocked && !Task.isCancelled
             if succeeded { store.recordValueUse() }
             return succeeded
         } catch {
-            guard generation == token, account.player?.id == actorID, scenePhase == .active else { return false }
+            guard isCurrent(token, actor: actorID), pendingAction?.id == operation.id else { return false }
             let capacityError = error.localizedDescription.localizedCaseInsensitiveContains("not enough")
                 && error.localizedDescription.localizedCaseInsensitiveContains("places")
             let fullCapacityError = capacityError
@@ -545,9 +650,15 @@ struct NativeGameParticipationView: View {
                 presentCapacityAlert(for: route)
                 return false
             }
+            guard let session else {
+                clear()
+                actionError = error.localizedDescription
+                return false
+            }
             // Mutations may have succeeded despite a lost response. Refresh before another action.
-            await load()
-            guard account.player?.id == actorID, scenePhase == .active else { return false }
+            await load(session: session)
+            guard pendingAction?.id == operation.id, account.player?.id == actorID,
+                  scenePhase == .active, !account.isSessionLocked, !Task.isCancelled else { return false }
             actionError = "\(error.localizedDescription) Refresh and check the current state before trying again."
             return false
         }

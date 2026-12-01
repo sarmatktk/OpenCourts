@@ -72,6 +72,29 @@ nonisolated struct NativeChatPage: Decodable, Sendable {
     }
 }
 
+nonisolated enum NativeChatClosure: Equatable {
+    case cancelled
+    case replyWindowEnded
+    case readOnly
+
+    static func reason(for page: NativeChatPage, gameStatus: String?, now: Double) -> Self? {
+        guard page.available, page.expired != true, page.canSend == false else { return nil }
+        if page.series != true, gameStatus == "cancelled" { return .cancelled }
+        if page.series != true, let closesAt = page.closesAt, closesAt.isFinite, now >= closesAt {
+            return .replyWindowEnded
+        }
+        return .readOnly
+    }
+
+    var message: LocalizedStringResource {
+        switch self {
+        case .cancelled: "Game cancelled. This chat is now closed. You can still read earlier messages."
+        case .replyWindowEnded: "Chat closed 24 hours after the game ended. You can still read earlier messages."
+        case .readOnly: "This chat is read-only. You can still read earlier messages."
+        }
+    }
+}
+
 nonisolated enum NativeChatHistory {
     static func prepend(_ earlier: [NativeChatPage.Message], to current: [NativeChatPage.Message],
                         before cursor: Int) throws -> [NativeChatPage.Message] {
@@ -118,9 +141,67 @@ nonisolated struct NativeChatSendAttempt: Sendable {
     }
 }
 
-nonisolated private struct NativeChatSent: Decodable, Sendable {
+nonisolated struct NativeChatSent: Decodable, Sendable {
     let id: String
     let seq: Int
+
+    func validated() throws -> Self {
+        guard UUID(uuidString: id) != nil, seq > 0 else { throw CommunityError.invalidResponse }
+        return self
+    }
+}
+
+// Both the initial send and an explicit uncertain retry use the same immutable
+// attempt. Authorization is checked again before any write; nothing replays itself.
+@MainActor enum NativeChatSendFlow {
+    static func send(
+        _ attempt: NativeChatSendAttempt,
+        state: () async throws -> NativeChatPage,
+        post: (Data) async throws -> NativeChatSent,
+        isCurrent: () -> Bool
+    ) async throws -> NativeChatSent {
+        try Task.checkCancellation()
+        guard isCurrent() else { throw CancellationError() }
+        let current = try await state().validated(for: attempt.actorID)
+        try Task.checkCancellation()
+        guard isCurrent() else { throw CancellationError() }
+        guard current.available, current.expired != true, current.canSend == true,
+              current.roomId == attempt.roomID,
+              let expiry = current.expiresAt, expiry > Date().timeIntervalSince1970 * 1000 else {
+            throw CommunityError.accessChanged
+        }
+        let acknowledgement = try await post(attempt.data).validated()
+        try Task.checkCancellation()
+        guard isCurrent() else { throw CancellationError() }
+        return acknowledgement
+    }
+}
+
+nonisolated struct NativeChatReceipt {
+    let attempt: NativeChatSendAttempt
+    let acknowledgement: NativeChatSent
+}
+
+private struct NativeChatPendingRow: View {
+    let bodyText: String
+    let confirmed: Bool
+
+    var body: some View {
+        HStack {
+            Spacer(minLength: 36)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("You").font(.caption.weight(.semibold))
+                Text(bodyText).font(.body)
+                HStack(spacing: 6) {
+                    if !confirmed { ProgressView().controlSize(.small) }
+                    Text(confirmed ? "Sent" : "Sending…").font(.caption)
+                }
+            }
+            .padding(12)
+            .background(Brand.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .accessibilityElement(children: .combine)
+    }
 }
 
 private struct NativeChatComposer: View {
@@ -224,6 +305,9 @@ struct NativeGameChatView: View {
     @State private var hasOlder = false
     @State private var draft = ""
     @State private var attempt: NativeChatSendAttempt?
+    @State private var closure: NativeChatClosure?
+    @State private var receipt: NativeChatReceipt?
+    @State private var sendOperation: UUID?
     @State private var sending = false
     @State private var sendError: String?
     @State private var confirmClose = false
@@ -316,7 +400,7 @@ struct NativeGameChatView: View {
                                         .frame(maxWidth: .infinity, minHeight: 44)
                                         .disabled(loading)
                                     }
-                                    if messages.isEmpty {
+                                    if messages.isEmpty, attempt == nil, receipt == nil, closure == nil {
                                         ContentUnavailableView("No messages yet", systemImage: "bubble.left",
                                             description: Text("Use this conversation to coordinate with your players."))
                                     }
@@ -328,6 +412,26 @@ struct NativeGameChatView: View {
                                         reportTarget = NativeChatReportTarget(messageID: message.id, sequence: message.seq,
                                                                             actorID: actor, roomID: room)
                                     } : nil)
+                                    }
+                                    if let attempt, sending, attempt.actorID == page.viewerId,
+                                       attempt.roomID == page.roomId {
+                                        NativeChatPendingRow(bodyText: attempt.body, confirmed: false)
+                                            .id("chat-pending-\(attempt.clientID)")
+                                    }
+                                    if let receipt, receipt.attempt.actorID == page.viewerId,
+                                       receipt.attempt.roomID == page.roomId,
+                                       !messages.contains(where: { $0.id == receipt.acknowledgement.id }) {
+                                        NativeChatPendingRow(bodyText: receipt.attempt.body, confirmed: true)
+                                            .id(receipt.acknowledgement.id)
+                                    }
+                                    if let closure {
+                                        Text(closure.message)
+                                            .font(.footnote)
+                                            .foregroundStyle(.secondary)
+                                            .multilineTextAlignment(.center)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 8)
+                                            .id("chat-closed")
                                     }
                                     if let last = messages.last {
                                         Color.clear.frame(height: 1)
@@ -389,10 +493,10 @@ struct NativeGameChatView: View {
             .safeAreaInset(edge: .bottom) {
                 if scenePhase == .active, account.player != nil {
                     VStack(spacing: 0) {
-                        if let attempt, attempt.actorID == account.player?.id {
+                        if let attempt, !sending, attempt.actorID == account.player?.id {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(attempt.body).font(.subheadline).lineLimit(3)
-                                Text(sending ? "Sending your message…" : "Your message may have been sent. Retry uses the same message request.")
+                                Text("Your message may have been sent. Retry uses the same message request.")
                                     .font(.footnote)
                                 if !sending {
                                     Button("Retry same message") { Task { await send() } }.frame(minHeight: 44)
@@ -425,7 +529,7 @@ struct NativeGameChatView: View {
                 }
             } message: { Text("This does not remove a message already sent. Check the conversation before writing it again.") }
         }
-        .task(id: "\(account.player?.id ?? "")-\(scenePhase)-\(refreshID)") {
+        .task(id: "\(gameID)-\(account.player?.id ?? "")-\(scenePhase)-\(refreshID)") {
             clear()
             guard scenePhase == .active, account.player != nil else { return }
             while !Task.isCancelled {
@@ -446,6 +550,7 @@ struct NativeGameChatView: View {
             do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
             clear(); error = "This conversation has expired. Refresh to check current access."
         }
+        .onChange(of: gameID) { _, _ in clear(); attempt = nil; sendError = nil }
         .onChange(of: account.player?.id) { _, _ in clear(); attempt = nil; sendError = nil }
         .onChange(of: scenePhase) { _, phase in if phase != .active { clear() } }
         .onAppear { communityChatOpen.wrappedValue = true }
@@ -457,6 +562,7 @@ struct NativeGameChatView: View {
 
     private func clear() {
         generation = UUID(); page = nil; error = nil; loading = false; visibleID = nil
+        sendOperation = nil; sending = false; receipt = nil; closure = nil
         messages = []; historyFloor = nil; hasOlder = false; draft = ""
         visibleLatestSeq = nil; readThrough = 0; readFailed = false
         updatingPreference = false; preferenceError = nil; reportTarget = nil
@@ -473,7 +579,9 @@ struct NativeGameChatView: View {
         updatingPreference = true; preferenceError = nil
         defer { if ticket == generation { updatingPreference = false } }
         do {
-            let response: NativeChatPage = try await NativeCommunityAPI.shared.request("games/\(gameID)/chat")
+            let session = try await NativeCommunityAPI.shared.authenticatedReadSession()
+            let response: NativeChatPage = try await NativeCommunityAPI.shared.request("games/\(gameID)/chat",
+                expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
             let current = try response.validated(for: actor)
             guard !Task.isCancelled, ticket == generation, account.player?.id == actor,
                   scenePhase == .active else { return }
@@ -484,7 +592,8 @@ struct NativeGameChatView: View {
                 guard visibleLatestSeq == sequence, messages.last?.seq == sequence else { return }
             }
             let ack: NativeChatPreferenceAck = try await NativeCommunityAPI.shared.request(
-                "games/\(gameID)/chat/\(preference.action)", method: "POST", body: try preference.encoded())
+                "games/\(gameID)/chat/\(preference.action)", method: "POST", body: try preference.encoded(),
+                expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
             guard ack.ok else { throw CommunityError.invalidResponse }
             guard ticket == generation, account.player?.id == actor, scenePhase == .active else { return }
             if case .read(let sequence) = preference { readThrough = max(readThrough, sequence) }
@@ -509,52 +618,72 @@ struct NativeGameChatView: View {
     }
 
     @MainActor private func send() async {
-        guard !sending, !loading, !updatingPreference, scenePhase == .active, let actor = account.player?.id else { return }
+        guard !sending, !loading, !updatingPreference, scenePhase == .active,
+              let actor = account.player?.id else { return }
         let ticket = generation
+        let operation = UUID()
+        let isRetry = attempt != nil
+        var dispatched = false
+        sendOperation = operation
         sending = true; sendError = nil
-        defer { sending = false }
+        defer { if sendOperation == operation { sending = false; sendOperation = nil } }
         do {
-            let response: NativeChatPage = try await NativeCommunityAPI.shared.request("games/\(gameID)/chat")
-            let current = try response.validated(for: actor)
-            guard !Task.isCancelled, ticket == generation, account.player?.id == actor, scenePhase == .active else { return }
-            guard current.available, current.expired != true, current.canSend == true, let room = current.roomId else {
-                page = current; messages = []; historyFloor = nil; hasOlder = false; draft = ""
-                throw NSError(domain: "OpenCourts", code: 403,
-                              userInfo: [NSLocalizedDescriptionKey: "You can no longer send to this conversation. Refresh to check current access."])
-            }
+            let api = NativeCommunityAPI.shared
+            let session = try await api.authenticatedReadSession()
             let pending: NativeChatSendAttempt
             if let attempt {
-                guard attempt.actorID == actor, attempt.roomID == room else { throw CommunityError.invalidResponse }
+                guard attempt.actorID == actor else { throw CommunityError.accessChanged }
                 pending = attempt
             } else {
+                guard let room = page?.roomId, page?.viewerId == actor,
+                      page?.available == true, page?.canSend == true else { throw CommunityError.accessChanged }
                 pending = try NativeChatSendAttempt(actorID: actor, roomID: room, text: draft)
                 attempt = pending
             }
-            let acknowledgement: NativeChatSent = try await NativeCommunityAPI.shared.request(
-                "games/\(gameID)/chat", method: "POST", body: pending.data)
-            guard !acknowledgement.id.isEmpty, acknowledgement.seq > 0 else { throw CommunityError.invalidResponse }
-            guard ticket == generation, account.player?.id == actor, scenePhase == .active else { return }
+            visibleID = "chat-pending-\(pending.clientID)"
+            let acknowledgement = try await NativeChatSendFlow.send(pending) {
+                try await api.request("games/\(gameID)/chat",
+                    query: [URLQueryItem(name: "state", value: "1")],
+                    expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
+            } post: { data in
+                dispatched = true
+                return try await api.request("games/\(gameID)/chat", method: "POST", body: data,
+                    expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
+            } isCurrent: {
+                ticket == generation && sendOperation == operation && account.player?.id == actor &&
+                    scenePhase == .active
+            }
             store.recordValueUse()
+            receipt = NativeChatReceipt(attempt: pending, acknowledgement: acknowledgement)
             attempt = nil; draft = ""; sendError = nil
             sending = false
+            visibleID = acknowledgement.id
             await load()
             if account.player?.id == actor, ticket == generation {
-                visibleID = acknowledgement.id
+                visibleID = messages.last.map { "chat-end-\($0.id)" }
             }
         } catch {
-            guard ticket == generation, account.player?.id == actor, scenePhase == .active else { return }
+            guard ticket == generation, sendOperation == operation,
+                  account.player?.id == actor, scenePhase == .active else { return }
+            if !dispatched, !isRetry {
+                draft = attempt?.body ?? draft
+                attempt = nil; sendError = nil; receipt = nil; closure = nil
+                page = nil; messages = []; historyFloor = nil; hasOlder = false
+                self.error = error.localizedDescription
+                return
+            }
             let failure = error as NSError
             if failure.domain == "OpenCourts", failure.code == 422, let attempt {
-                // A moderation rejection confirms the server did not save the message.
-                // Release the retry lock and keep its text available for editing.
+                // Moderation rejection confirms no save; preserve editable text.
                 draft = attempt.body
                 self.attempt = nil
                 sendError = error.localizedDescription
                 return
             }
             sendError = error.localizedDescription
-            // Hide old messages after an uncertain write/access failure; never replay automatically.
-            page = nil; messages = []; historyFloor = nil; hasOlder = false
+            // Keep only the stable explicit retry; never replay an uncertain write.
+            page = nil; messages = []; historyFloor = nil; hasOlder = false; receipt = nil
+            self.error = sendError
         }
     }
 
@@ -565,7 +694,10 @@ struct NativeGameChatView: View {
         loading = true
         defer { if generation == ticket { loading = false } }
         do {
-            let value: NativeChatPage = try await NativeCommunityAPI.shared.request("games/\(gameID)/chat")
+            let session = try await NativeCommunityAPI.shared.authenticatedReadSession()
+            let value: NativeChatPage = try await NativeCommunityAPI.shared.request("games/\(gameID)/chat",
+                expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
+            guard !Task.isCancelled, generation == ticket, account.player?.id == actor, scenePhase == .active else { return }
             var checked = try value.validated(for: actor)
             let anchor = visibleID ?? messages.first?.id
             let sameRoom = page?.roomId == checked.roomId
@@ -581,7 +713,8 @@ struct NativeGameChatView: View {
                 guard generation == ticket, account.player?.id == actor, scenePhase == .active else { return }
                 let rebuilding = floor.map { first.seq > $0 } ?? false
                 let response: NativeChatPage = try await NativeCommunityAPI.shared.request(
-                    "games/\(gameID)/chat", query: [URLQueryItem(name: "before", value: String(first.seq))])
+                    "games/\(gameID)/chat", query: [URLQueryItem(name: "before", value: String(first.seq))],
+                    expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
                 let earlier = try response.validated(for: actor)
                 guard earlier.available, earlier.expired != true else {
                     checked = earlier; fresh = []; more = false; break
@@ -595,9 +728,11 @@ struct NativeGameChatView: View {
                 more = earlier.hasOlder == true
                 if !rebuilding { extend = false }
             }
+            guard !Task.isCancelled, generation == ticket, account.player?.id == actor, scenePhase == .active else { return }
             if fresh.count > 50 {
                 // Fetch full metadata: state=1 deliberately omits the audience.
-                let response: NativeChatPage = try await NativeCommunityAPI.shared.request("games/\(gameID)/chat")
+                let response: NativeChatPage = try await NativeCommunityAPI.shared.request("games/\(gameID)/chat",
+                expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
                 let current = try response.validated(for: actor)
                 guard current.available, current.expired != true else {
                     guard generation == ticket, account.player?.id == actor, scenePhase == .active else { return }
@@ -622,15 +757,40 @@ struct NativeGameChatView: View {
                     visibleID = "chat-end-\(last.id)"
                 }
             }
+            let previousClosure = closure
+            closure = NativeChatClosure.reason(for: checked, gameStatus: nil,
+                                               now: Date().timeIntervalSince1970 * 1000)
+            if let attempt, attempt.roomID != checked.roomId {
+                self.attempt = nil; sendError = nil
+            }
             page = checked; messages = fresh; hasOlder = more
+            if closure != nil, attempt == nil { sendError = nil }
+            receipt = nil
+            if closure != nil, previousClosure == nil { visibleID = "chat-closed" }
             if !checked.available || checked.expired == true || checked.canSend != true { draft = "" }
             historyFloor = fresh.count > 50 ? fresh.first?.seq : nil
             error = nil
             if !sameRoom { avatarRevision = UUID() }
             if older { visibleID = anchor } else if !sameRoom { visibleID = nil }
+            // Publish authorized history before looking up the explanatory reason.
+            // Missing game status must not block reading or imply cancellation.
+            if closure != nil, checked.series != true {
+                let detail: CommunityGameDetail? = try? await NativeCommunityAPI.shared.request("games/\(gameID)",
+                    timeout: 5, expectedSessionFingerprint: session.fingerprint,
+                    expectedAccountReadEpoch: session.epoch)
+                guard !Task.isCancelled, generation == ticket, account.player?.id == actor,
+                      scenePhase == .active else { return }
+                guard (try? await NativeCommunityAPI.shared.authenticatedReadSession()) == session else {
+                    throw NativeAccountError.signedOut
+                }
+                closure = NativeChatClosure.reason(for: checked,
+                    gameStatus: detail?.game.id == gameID ? detail?.game.status : nil,
+                    now: Date().timeIntervalSince1970 * 1000)
+            }
         } catch {
             guard !Task.isCancelled, generation == ticket, account.player?.id == actor,
                   scenePhase == .active else { return }
+            receipt = nil; closure = nil
             let requestError = error as NSError
             if requestError.domain == "OpenCourts", requestError.code == 404 {
                 page = nil; messages = []; historyFloor = nil; hasOlder = false

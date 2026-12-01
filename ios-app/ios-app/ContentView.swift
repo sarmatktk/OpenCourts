@@ -122,15 +122,15 @@ struct ContentView: View {
         .environment(notificationSummary)
         .tint(Brand.accent)
         .overlay { NativeSessionUnlockOverlay(account: account) }
-        .toolbar(hasCompletedInitialLoad ? .visible : .hidden, for: .navigationBar)
+        .toolbar(isCourtContentReady ? .visible : .hidden, for: .navigationBar)
         .overlay {
-            if !hasCompletedInitialLoad {
+            if !isCourtContentReady {
                 SplashView()
                     .transition(.opacity)
                     .zIndex(1)
             }
         }
-        .animation(.easeOut(duration: 0.35), value: hasCompletedInitialLoad)
+        .animation(.easeOut(duration: 0.35), value: isCourtContentReady)
         .fullScreenCover(isPresented: $playTogetherPresented, onDismiss: presentPendingPush) {
             PlayTogetherView(place: store.place, account: account, onReturnToMap: returnToMap)
                 .environment(store)
@@ -161,9 +161,10 @@ struct ContentView: View {
             .overlay { NativeSessionUnlockOverlay(account: account) }
         }
         .task { await account.refresh(); presentPendingPush() }
-        .task(id: "\(account.player?.id ?? "signed-out")-\(scenePhase)-\(playTogetherPresented)") {
-            guard scenePhase == .active, !playTogetherPresented, account.player != nil else {
-                if scenePhase != .active || account.player == nil {
+        .task(id: "\(account.player?.id ?? "signed-out")-\(scenePhase)-\(playTogetherPresented)-\(notificationSummary.inboxIsVisible)-\(account.isSessionLocked)") {
+            guard scenePhase == .active, !playTogetherPresented, !notificationSummary.inboxIsVisible,
+                  !account.isSessionLocked, account.player != nil else {
+                if scenePhase != .active || account.player == nil || account.isSessionLocked {
                     notificationSummary.clear(resetBadge: account.player == nil)
                 }
                 return
@@ -171,6 +172,7 @@ struct ContentView: View {
             await notificationSummary.refresh(account: account)
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(30)) } catch { return }
+                guard !notificationSummary.inboxIsVisible, !account.isSessionLocked else { return }
                 await notificationSummary.refresh(account: account)
             }
         }
@@ -183,6 +185,10 @@ struct ContentView: View {
             }
             presentPendingPush()
         }
+    }
+
+    private var isCourtContentReady: Bool {
+        hasCompletedInitialLoad || store.hasResolvedCourts
     }
 
     private func returnToMap() {
@@ -1330,7 +1336,7 @@ private struct ExploreSection: View {
                         .frame(minHeight: 44)
                         .background(Brand.background, in: Capsule())
                     }
-                    if store.isLoading && store.courts.isEmpty {
+                    if store.isLoadingCourts && store.courts.isEmpty {
                         ProgressView("Finding nearby courts…")
                             .frame(maxWidth: .infinity)
                             .padding()
@@ -1463,7 +1469,7 @@ private struct ExploreMapView: View {
             .padding(.bottom, 10)
         }
         .overlay {
-            if store.isLoading {
+            if store.isLoadingCourts {
                 ProgressView("Searching for courts…")
                     .padding(.horizontal, 18)
                     .padding(.vertical, 14)
@@ -2148,7 +2154,7 @@ private struct RainPlannerSection: View {
 
             if store.rainRecommendations.isEmpty {
                 WeatherEmptyCard(
-                    isLoading: store.isLoading,
+                    isLoading: store.isLoadingRain,
                     loadingText: isInternational ? "Checking the area rain forecast…" : "Checking recent rainfall near public courts…",
                     emptyText: isInternational ? "A complete six-hour forecast is unavailable right now." : "No consistent radar readings are available right now."
                 )
@@ -2468,7 +2474,7 @@ private struct WeatherSection: View {
                 }
             } else {
                 WeatherEmptyCard(
-                    isLoading: store.isLoading,
+                    isLoading: store.isLoadingWeather,
                     loadingText: "Loading the local forecast…",
                     emptyText: "Forecast data is unavailable right now."
                 )

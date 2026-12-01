@@ -1,6 +1,101 @@
 import SwiftUI
 import MapKit
 
+nonisolated struct NativeGamesMapSnapshot: Sendable {
+    let games: [CommunityGame]
+    let schedules: [String: NativeScheduledGame]
+}
+
+@MainActor
+enum NativeGamesMapLoader {
+    static func schedule(
+        view: String,
+        fetchPage: @Sendable (String?) async throws -> NativeSchedulePage,
+        fetchDetail: @escaping @Sendable (String) async throws -> CommunityGame,
+        isCurrent: () -> Bool
+    ) async throws -> NativeGamesMapSnapshot {
+        guard ["upcoming", "requests", "waitlisted"].contains(view) else {
+            throw CommunityError.invalidResponse
+        }
+        var games: [CommunityGame] = []
+        var schedules: [String: NativeScheduledGame] = [:]
+        var cursor: String?
+        var seenCursors = Set<String>()
+        repeat {
+            try Task.checkCancellation()
+            guard isCurrent() else { throw CancellationError() }
+            let page = try await fetchPage(cursor)
+            try Task.checkCancellation()
+            guard isCurrent() else { throw CancellationError() }
+            var seenIDs = Set(schedules.keys)
+            let pending = page.games.filter { seenIDs.insert($0.id).inserted }
+            let details: [CommunityGame]
+            if let projected = page.mapGames {
+                var byID: [String: CommunityGame] = [:]
+                for game in projected {
+                    guard byID.updateValue(game, forKey: game.id) == nil else {
+                        throw CommunityError.invalidResponse
+                    }
+                }
+                guard Set(byID.keys) == Set(page.games.map(\.id)) else {
+                    throw CommunityError.invalidResponse
+                }
+                details = try pending.map { scheduled in
+                    guard let game = byID[scheduled.id] else { throw CommunityError.invalidResponse }
+                    return game
+                }
+            } else {
+                // Older API versions omit mapGames; retain bounded detail fallback.
+                details = try await withThrowingTaskGroup(of: (Int, CommunityGame).self) { group in
+                    var ordered = [CommunityGame?](repeating: nil, count: pending.count)
+                    var next = 0
+                    // Keep at most two independent details in flight. Pages stay serial.
+                    for _ in 0..<min(2, pending.count) {
+                        let index = next
+                        let id = pending[index].id
+                        guard group.addTaskUnlessCancelled(operation: {
+                            try Task.checkCancellation()
+                            let detail = try await fetchDetail(id)
+                            guard detail.id == id else { throw CommunityError.invalidResponse }
+                            return (index, detail)
+                        }) else { throw CancellationError() }
+                        next += 1
+                    }
+                    while let (index, detail) = try await group.next() {
+                        try Task.checkCancellation()
+                        guard isCurrent() else { throw CancellationError() }
+                        ordered[index] = detail
+                        if next < pending.count {
+                            let index = next
+                            let id = pending[index].id
+                            guard group.addTaskUnlessCancelled(operation: {
+                                try Task.checkCancellation()
+                                let detail = try await fetchDetail(id)
+                                guard detail.id == id else { throw CommunityError.invalidResponse }
+                                return (index, detail)
+                            }) else { throw CancellationError() }
+                            next += 1
+                        }
+                    }
+                    return try ordered.map { detail in
+                        guard let detail else { throw CommunityError.invalidResponse }
+                        return detail
+                    }
+                }
+            }
+            try Task.checkCancellation()
+            guard isCurrent() else { throw CancellationError() }
+            games += details
+            for game in pending { schedules[game.id] = game }
+            cursor = page.nextCursor
+            if let cursor, !seenCursors.insert(cursor).inserted {
+                throw CommunityError.invalidResponse
+            }
+        } while cursor != nil
+        return NativeGamesMapSnapshot(games: games, schedules: schedules)
+    }
+}
+
 /// One marker per location keeps games sharing a court individually reachable.
 private struct GameMapLocation: Identifiable {
     let id: String
@@ -148,13 +243,15 @@ struct NativeGamesMapView: View {
         .tint(Brand.accent)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .task(id: "\(account.player?.id ?? "signed-out")-\(scenePhase)-\(reloadID)") {
+        .task(id: "\(account.player?.id ?? "signed-out")-\(account.isSessionLocked)-\(scenePhase)-\(reloadID)") {
             await loadGames()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { clear() }
         }
         .onChange(of: account.player?.id) { _, _ in clear() }
+        .onChange(of: account.isSessionLocked) { _, locked in if locked { clear() } }
+        .onDisappear { clear() }
     }
 
     private func clear() {
@@ -170,7 +267,7 @@ struct NativeGamesMapView: View {
         clear()
         error = nil
         loading = true
-        guard scenePhase == .active else { return }
+        guard scenePhase == .active, !account.isSessionLocked else { return }
         let token = generation
         let playerID = account.player?.id
         defer { if generation == token { loading = false } }
@@ -194,25 +291,32 @@ struct NativeGamesMapView: View {
                     guard playerID != nil, ["upcoming", "requests", "waitlisted"].contains(view) else {
                         throw CommunityError.invalidResponse
                     }
-                    var query = [URLQueryItem(name: "view", value: view)]
-                    if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
-                    let schedule: NativeSchedulePage = try await NativeCommunityAPI.shared.request(
-                        "games/mine", query: query
-                    )
-                    var details: [CommunityGame] = []
-                    for game in schedule.games where schedules[game.id] == nil {
-                        try Task.checkCancellation()
-                        guard generation == token, account.player?.id == playerID,
-                              scenePhase == .active else { return }
-                        let detail: CommunityGameDetail = try await NativeCommunityAPI.shared.request(
-                            "games/\(game.id)"
-                        )
-                        details.append(detail.game)
-                        schedules[game.id] = game
-                    }
-                    page = CommunityGamePage(games: details, nextCursor: schedule.nextCursor)
+                    let api = NativeCommunityAPI.shared
+                    let session = try await api.authenticatedReadSession()
+                    let snapshot = try await NativeGamesMapLoader.schedule(
+                        view: view,
+                        fetchPage: { cursor in
+                            var query = [URLQueryItem(name: "view", value: view),
+                                         URLQueryItem(name: "include", value: "map")]
+                            if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
+                            return try await api.request("games/mine", query: query,
+                                expectedSessionFingerprint: session.fingerprint,
+                                expectedAccountReadEpoch: session.epoch)
+                        },
+                        fetchDetail: { id in
+                            let detail: CommunityGameDetail = try await api.request("games/\(id)",
+                                expectedSessionFingerprint: session.fingerprint,
+                                expectedAccountReadEpoch: session.epoch)
+                            return detail.game
+                        },
+                        isCurrent: {
+                            generation == token && account.player?.id == playerID &&
+                                scenePhase == .active && !account.isSessionLocked
+                        })
+                    schedules = snapshot.schedules
+                    page = CommunityGamePage(games: snapshot.games, nextCursor: nil)
                 }
-                guard generation == token, scenePhase == .active,
+                guard generation == token, scenePhase == .active, !account.isSessionLocked,
                       account.player?.id == playerID, !Task.isCancelled else { return }
                 games += page.games.filter { seenIDs.insert($0.id).inserted }
                 cursor = page.nextCursor
@@ -252,7 +356,8 @@ struct NativeGamesMapView: View {
             unmappedCount = missing
             camera = fittedCamera
         } catch {
-            guard generation == token, !Task.isCancelled else { return }
+            guard generation == token, scenePhase == .active, !account.isSessionLocked,
+                  account.player?.id == playerID, !Task.isCancelled else { return }
             self.error = CommunityError.unavailable.localizedDescription
         }
     }

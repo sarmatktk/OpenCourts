@@ -1,5 +1,31 @@
 # Website to native iOS feature checklist
 
+## Native source publication — December 1, 2026
+
+The iOS performance source, focused fixtures and handoff documents are published
+on `feature/ios-performance-20261201` (Git source only). This does not establish a
+signed archive, TestFlight upload, App Store approval, or device/accessibility
+acceptance. The separately released Production API is Worker version
+`ca83b2f3-02a1-407c-a382-bf9894984683`; the website/API separation and release
+records remain in [deployment architecture](DEPLOYMENT_ARCHITECTURE.md).
+
+## Game reminder correction acceptance — November 30, 2026
+
+**IOS-REMINDERS-2026-11-30:** Production scheduler `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa`, source
+`e7ec1ba4408ca1985e63743e753deecd5a345a2f`, restores generation. Preview and downloaded-bundle checks passed;
+natural minute crons returned `ok`; settings/resources/secret names were preserved.
+The API, separate APNs sender, website, native build and schema were unchanged.
+Tests: **106/106 pass**, API/Functions typechecks pass.
+
+- [x] Confirm primary cause and review Production guides/isolated source.
+- [x] Validate emitted/live executables, Preview/Production cron and preservation.
+- [x] Document [all 26 notification kinds](NOTIFICATION_CATALOG.md).
+- [ ] Target and send the owner-requested test after profile/game confirmation.
+- [ ] Confirm real 24-hour/3-hour Inbox entries, physical receipt and tap.
+
+[Issue log and rollback](IOS_GAME_REMINDER_INVESTIGATION.md). Cron success and
+fixture generation do not establish physical delivery. No normal late replay.
+
 ## Git handoff — November 29, 2026
 
 Owner authorized committing and pushing the native map and compact-card work.

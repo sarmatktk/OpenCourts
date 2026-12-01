@@ -112,11 +112,14 @@ private struct NativeCoverArtwork: View {
     var unavailable = false
     var aspectRatio: CGFloat = 2
     var compact = false
+    @State private var preparedImage: UIImage?
+    @State private var preparedData: Data?
+
     var body: some View {
         ZStack {
             LinearGradient(colors: [Brand.accent.opacity(0.14), Brand.accent.opacity(0.04)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
-            if let imageData, let image = UIImage(data: imageData) {
+            if let imageData, preparedData == imageData, let image = preparedImage {
                 GeometryReader { proxy in
                     Image(uiImage: image).resizable().scaledToFill()
                         .frame(width: proxy.size.width, height: proxy.size.height).clipped()
@@ -139,6 +142,21 @@ private struct NativeCoverArtwork: View {
         }
         .aspectRatio(aspectRatio, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 16))
+        .task(id: imageData) {
+            preparedImage = nil
+            preparedData = nil
+            guard let imageData, let source = UIImage(data: imageData) else { return }
+            // UIKit prepares the bounded thumbnail away from rendering. Keep it only
+            // for this visible source; changing data cancels the previous assignment.
+            let image = await source.byPreparingForDisplay()
+            guard !Task.isCancelled else { return }
+            preparedImage = image
+            preparedData = imageData
+        }
+        .onDisappear {
+            preparedImage = nil
+            preparedData = nil
+        }
     }
 }
 

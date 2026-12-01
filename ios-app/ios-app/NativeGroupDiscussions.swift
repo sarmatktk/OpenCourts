@@ -77,6 +77,64 @@ nonisolated enum NativeDiscussionHistory {
     }
 }
 
+nonisolated struct NativeDiscussionSnapshot: Sendable {
+    let page: NativeDiscussionPage
+    let rows: [NativeDiscussionContent]
+    let next: String?
+    let loadedPages: Int
+}
+
+// Every retained page is read fresh. Context checks between awaits prevent a
+// dismissed screen from continuing pagination or issuing a membership read.
+@MainActor enum NativeDiscussionLoader {
+    static func load(
+        actor: String, postID: String?, desiredPages: Int,
+        fetch: (String?) async throws -> NativeDiscussionPage,
+        validateMembership: () async throws -> Void,
+        isCurrent: () -> Bool
+    ) async throws -> NativeDiscussionSnapshot {
+        func check() throws {
+            try Task.checkCancellation()
+            guard isCurrent() else { throw CancellationError() }
+        }
+        try check()
+        guard desiredPages > 0 else { throw CommunityError.invalidResponse }
+        var current = try await fetch(nil).validated(for: actor, postID: postID)
+        try check()
+        var fresh = current.available ? (postID == nil ? current.posts ?? [] : current.comments ?? []) : []
+        var cursor = current.available ? current.next : nil
+        var seen = Set<String>()
+        var loaded = 1
+        while current.available, loaded < desiredPages, let before = cursor {
+            try check()
+            guard seen.insert(before).inserted else { throw CommunityError.invalidResponse }
+            let older = try await fetch(before).validated(for: actor, postID: postID)
+            try check()
+            guard older.available else { current = older; fresh = []; cursor = nil; break }
+            let olderRows = postID == nil ? older.posts ?? [] : older.comments ?? []
+            if olderRows.isEmpty {
+                guard older.next == nil else { throw CommunityError.invalidResponse }
+                cursor = nil; break
+            }
+            fresh = try NativeDiscussionHistory.combine(olderRows, with: fresh, replies: postID != nil)
+            cursor = older.next
+            if let cursor, seen.contains(cursor) { throw CommunityError.invalidResponse }
+            loaded += 1
+        }
+        try check()
+        // Keep final live membership/archive validation after all private pages.
+        try await validateMembership()
+        try check()
+        if loaded > 1, postID != nil {
+            let latest = try await fetch(nil).validated(for: actor, postID: postID)
+            try check()
+            guard latest.available else { throw CommunityError.accessChanged }
+            current = latest
+        }
+        return NativeDiscussionSnapshot(page: current, rows: fresh, next: cursor, loadedPages: loaded)
+    }
+}
+
 nonisolated struct NativeDiscussionDestination: Identifiable, Hashable {
     let id: String
 }
@@ -95,6 +153,7 @@ struct NativeGroupDiscussionsView: View {
     @State private var rows: [NativeDiscussionContent] = []
     @State private var next: String?
     @State private var retainedPages = 1
+    @State private var isVisible = false
     @State private var loading = false
     @State private var error: String?
     @State private var generation = UUID()
@@ -180,36 +239,37 @@ struct NativeGroupDiscussionsView: View {
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     }
                     Section {
-                        VStack(alignment: .leading, spacing: 8) {
-                            if next != nil {
-                                Button("Earlier replies", systemImage: "clock.arrow.circlepath") {
-                                    Task { await load(more: true) }
-                                }.frame(minHeight: 44).disabled(loading)
-                            }
-                            if rows.isEmpty {
-                                Text("No replies yet.")
-                                    .foregroundStyle(.secondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.vertical, 4)
-                            }
-                            ForEach(rows) { reply in
-                                VStack(alignment: .leading, spacing: 8) {
-                                    NativeDiscussionRow(content: reply, revision: avatarRevision, fullText: true)
-                                    NativeDiscussionReactions(groupID: groupID, postID: post.id, content: reply,
-                                        reply: true, locked: post.locked != 0, revision: avatarRevision) { await load() }
-                                        .disabled(loading)
-                                    if page.viewerId != nil {
-                                        NativeDiscussionOwnActions(reply: true, canEdit: reply.authorId == page.viewerId && post.locked == 0,
+                        if next != nil {
+                            Button("Earlier replies", systemImage: "clock.arrow.circlepath") {
+                                Task { await load(more: true) }
+                            }.frame(minHeight: 44).disabled(loading)
+                        }
+                        if rows.isEmpty {
+                            Text("No replies yet.")
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 4)
+                        }
+                        ForEach(rows) { reply in
+                            VStack(alignment: .leading, spacing: 4) {
+                                NativeDiscussionRow(content: reply, revision: avatarRevision, fullText: true,
+                                    compact: true,
+                                    trailing: page.viewerId == nil ? nil : AnyView(
+                                        NativeDiscussionOwnActions(reply: true,
+                                            canEdit: reply.authorId == page.viewerId && post.locked == 0,
                                             own: reply.authorId == page.viewerId,
                                             canDelete: reply.authorId == page.viewerId || page.canManage == true,
                                             report: reply.authorId != page.viewerId ? { openReport(reply, reply: true) } : nil) { operation in
-                                            openChange(reply, reply: true, operation: operation)
-                                        }.disabled(loading)
-                                    }
-                                }
+                                                openChange(reply, reply: true, operation: operation)
+                                            }.disabled(loading)
+                                    ))
+                                NativeDiscussionReactions(groupID: groupID, postID: post.id, content: reply,
+                                    reply: true, locked: post.locked != 0, revision: avatarRevision) { await load() }
+                                    .disabled(loading)
                             }
+                            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                            .listRowSeparator(.hidden)
                         }
-                        .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
                     } header: {
                         Text("Replies (\(post.commentCount ?? 0))")
                     }
@@ -299,17 +359,23 @@ struct NativeGroupDiscussionsView: View {
             }
         }
         .refreshable { await load() }
-        .task(id: "\(account.player?.id ?? "")-\(phase)-\(refreshID)") {
+        .task(id: "\(groupID)-\(postID ?? "")-\(account.player?.id ?? "")-\(phase)-\(refreshID)-\(isVisible)") {
             clear()
-            guard account.player != nil, phase == .active else { return }
+            guard isVisible, account.player != nil, phase == .active else { return }
             while !Task.isCancelled {
                 await load()
                 do { try await Task.sleep(for: .seconds(30)) } catch { return }
             }
         }
         .onChange(of: account.player?.id) { _, _ in clear(); selectedPost = nil; composeTarget = nil; publishedPostID = nil; changeTarget = nil; deletedCurrentPost = false; reportTarget = nil }
+        .onChange(of: groupID) { _, _ in
+            clear(); selectedPost = nil; composeTarget = nil; changeTarget = nil; reportTarget = nil
+            inlineReplyComposer = false; publishedPostID = nil; deletedCurrentPost = false
+        }
+        .onChange(of: postID) { _, _ in clear(); inlineReplyComposer = false }
         .onChange(of: phase) { _, value in if value != .active { clear() } }
-        .onDisappear { clear() }
+        .onAppear { isVisible = true }
+        .onDisappear { isVisible = false; clear() }
     }
 
     private func openChange(_ content: NativeDiscussionContent, reply: Bool, operation: NativeDiscussionOperation) {
@@ -345,59 +411,49 @@ struct NativeGroupDiscussionsView: View {
     }
 
     @MainActor private func load(more: Bool = false) async {
-        guard !loading, phase == .active, let actor = account.player?.id,
+        guard isVisible, !loading, phase == .active, let actor = account.player?.id,
               UUID(uuidString: groupID) != nil else { return }
         let ticket = generation
         let desired = retainedPages + (more ? 1 : 0)
         loading = true
         defer { if ticket == generation { loading = false } }
+        let api = NativeCommunityAPI.shared
+        let session = try? await api.authenticatedReadSession()
         do {
+            guard let session else { throw NativeAccountError.signedOut }
             let path = "discussions/\(groupID)" + (postID.map { "/\($0)" } ?? "")
-            let response: NativeDiscussionPage = try await NativeCommunityAPI.shared.request(path)
-            var current = try response.validated(for: actor, postID: postID)
-            var fresh = postID == nil ? current.posts ?? [] : current.comments ?? []
-            var cursor = current.next
-            var seen = Set<String>()
-            var loaded = 1
-            while current.available, loaded < desired, let before = cursor {
-                guard seen.insert(before).inserted else { throw CommunityError.invalidResponse }
-                try Task.checkCancellation()
-                let response: NativeDiscussionPage = try await NativeCommunityAPI.shared.request(
-                    path, query: [URLQueryItem(name: "before", value: before)])
-                let older = try response.validated(for: actor, postID: postID)
-                guard older.available else { current = older; fresh = []; cursor = nil; break }
-                let olderRows = postID == nil ? older.posts ?? [] : older.comments ?? []
-                if olderRows.isEmpty {
-                    guard older.next == nil else { throw CommunityError.invalidResponse }
-                    cursor = nil; break
+            let snapshot = try await NativeDiscussionLoader.load(actor: actor, postID: postID,
+                desiredPages: desired) { before in
+                    try await api.request(path,
+                        query: before.map { [URLQueryItem(name: "before", value: $0)] } ?? [],
+                        expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
+                } validateMembership: {
+                    let membership: NativeGroupDetail = try await api.request("groups/\(groupID)",
+                        expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
+                    guard !membership.archived, membership.membership?.status == "active",
+                          membership.content != nil else { throw CommunityError.accessChanged }
+                } isCurrent: {
+                    isVisible && generation == ticket && phase == .active && account.player?.id == actor
                 }
-                fresh = try NativeDiscussionHistory.combine(olderRows, with: fresh, replies: postID != nil)
-                cursor = older.next; loaded += 1
-            }
-            // Recheck live membership/archive state after rebuilding all retained pages.
-            let membership: NativeGroupDetail = try await NativeCommunityAPI.shared.request("groups/\(groupID)")
-            guard !membership.archived, membership.membership?.status == "active", membership.content != nil else {
-                throw CommunityError.accessChanged
-            }
-            if loaded > 1, postID != nil {
-                let response: NativeDiscussionPage = try await NativeCommunityAPI.shared.request(path)
-                let latest = try response.validated(for: actor, postID: postID)
-                guard latest.available else { throw CommunityError.accessChanged }
-                current = latest
-            }
-            guard !Task.isCancelled, generation == ticket, phase == .active, account.player?.id == actor else { return }
-            page = current; rows = fresh; next = cursor; retainedPages = loaded
+            guard !Task.isCancelled, isVisible, generation == ticket,
+                  phase == .active, account.player?.id == actor else { return }
+            page = snapshot.page; rows = snapshot.rows; next = snapshot.next
+            retainedPages = snapshot.loadedPages
             error = nil; avatarRevision = UUID()
-            if let total = current.total { countChanged(total) }
+            if let total = snapshot.page.total { countChanged(total) }
         } catch {
-            guard !Task.isCancelled, generation == ticket, phase == .active, account.player?.id == actor else { return }
+            guard !Task.isCancelled, isVisible, generation == ticket,
+                  phase == .active, account.player?.id == actor else { return }
             page = nil; rows = []; next = nil; self.error = error.localizedDescription
             countChanged(nil)
             let responseError = error as NSError
-            if responseError.domain == "OpenCourts", [401, 403, 404, 410].contains(responseError.code) {
+            if responseError.domain == "OpenCourts", [401, 403, 404, 410].contains(responseError.code),
+               let session {
                 // A missing/blocked post is different from losing group membership.
-                let membership: NativeGroupDetail? = try? await NativeCommunityAPI.shared.request("groups/\(groupID)")
-                guard !Task.isCancelled, generation == ticket, phase == .active, account.player?.id == actor else { return }
+                let membership: NativeGroupDetail? = try? await api.request("groups/\(groupID)",
+                    expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
+                guard !Task.isCancelled, isVisible, generation == ticket,
+                      phase == .active, account.player?.id == actor else { return }
                 if membership?.archived != false || membership?.membership?.status != "active" || membership?.content == nil {
                     accessRevoked()
                 }
@@ -412,6 +468,7 @@ struct NativeDiscussionRow: View {
     let content: NativeDiscussionContent
     let revision: UUID
     let fullText: Bool
+    var compact = false
     @Environment(\.colorScheme) private var colorScheme
     var openAction: (() -> Void)? = nil
     var trailing: AnyView? = nil
@@ -423,9 +480,10 @@ struct NativeDiscussionRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: compact ? 4 : 8) {
             HStack(alignment: .top, spacing: 10) {
-                NativePlayerAvatar(playerID: content.authorId, displayName: content.displayName, refreshID: revision)
+                NativePlayerAvatar(playerID: content.authorId, displayName: content.displayName,
+                                   size: compact ? 32 : 40, refreshID: revision)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(content.displayName).font(.subheadline.weight(.semibold))
                     if let role = content.roleLabel {
@@ -447,7 +505,7 @@ struct NativeDiscussionRow: View {
                 discussionText
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, compact ? 0 : 4)
     }
 
     @ViewBuilder

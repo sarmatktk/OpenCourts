@@ -3,6 +3,11 @@ import UserNotifications
 
 nonisolated struct NativeNotificationInbox: Decodable, Sendable {
     let notifications: [NativeInboxNotification]
+
+    var uniqueNotifications: [NativeInboxNotification] {
+        var seen = Set<String>()
+        return notifications.filter { seen.insert($0.id).inserted }
+    }
 }
 
 nonisolated struct NativeInboxNotification: Decodable, Identifiable, Sendable {
@@ -57,16 +62,66 @@ nonisolated struct NativeInboxNotification: Decodable, Identifiable, Sendable {
     }
 }
 
+nonisolated struct NativeNotificationReadFailure: Error {
+    let confirmed: Int
+    let underlying: any Error
+
+    // Keep this existential cast out of the async UI function. Swift 6.4.2's
+    // Release CopyPropagation pass otherwise crashes on the nested Error value.
+    @inline(never)
+    static func confirmedCount(in error: any Error) -> Int {
+        (error as? Self)?.confirmed ?? 0
+    }
+}
+
+@MainActor
+enum NativeNotificationReadBatch {
+    static func mark(_ ids: [String], api: NativeCommunityAPI,
+                     canContinue: @MainActor () -> Bool) async throws {
+        var confirmed = 0
+        do {
+            try Task.checkCancellation()
+            guard canContinue() else { throw CancellationError() }
+            let session = try await api.authenticatedReadSession()
+            for id in ids {
+                try Task.checkCancellation()
+                guard canContinue() else { throw CancellationError() }
+                // Every POST belongs to the original session, including same-token unlocks.
+                try await api.markNotificationRead(id, session: session)
+                confirmed += 1
+            }
+        } catch {
+            // Never replay an uncertain POST or continue with the remaining IDs.
+            throw NativeNotificationReadFailure(confirmed: confirmed, underlying: error)
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class NativeNotificationSummary {
     private(set) var unreadCount: Int?
     private(set) var actorID: String?
+    private(set) var readScope = UUID()
+    private var inboxOwners: Set<UUID> = []
+    var inboxIsVisible: Bool { !inboxOwners.isEmpty }
+
+    func setInboxVisible(_ visible: Bool, owner: UUID) {
+        if visible { inboxOwners.insert(owner) } else { inboxOwners.remove(owner) }
+    }
+
+    private let api: NativeCommunityAPI
+
+    init(api: NativeCommunityAPI = .shared) {
+        self.api = api
+    }
+
     private var generation = UUID()
     private var pendingBadgeCount: Int?
     private var badgeUpdateTask: Task<Void, Never>?
 
-    func clear(resetBadge: Bool = false) {
+    func clear(resetBadge: Bool = false, invalidateReads: Bool = true) {
+        if invalidateReads { readScope = UUID() }
         generation = UUID()
         actorID = nil
         unreadCount = nil
@@ -81,7 +136,8 @@ final class NativeNotificationSummary {
     }
 
     func refresh(account: NativeAccountStore) async {
-        guard let actor = account.player?.id else { clear(resetBadge: true); return }
+        guard !inboxIsVisible else { return }
+        guard let actor = account.player?.id, !account.isSessionLocked else { clear(resetBadge: account.player == nil); return }
         let ticket = UUID()
         generation = ticket
         if actorID != actor {
@@ -90,11 +146,11 @@ final class NativeNotificationSummary {
             updateAppIconBadge(0)
         }
         do {
-            let response: NativeNotificationInbox = try await NativeCommunityAPI.shared.request("games/notifications")
-            guard generation == ticket, account.player?.id == actor, !Task.isCancelled else { return }
-            apply(response.notifications, actor: actor)
+            let response: NativeNotificationInbox = try await api.notifications(scope: readScope)
+            guard generation == ticket, account.player?.id == actor, !account.isSessionLocked, !Task.isCancelled else { return }
+            apply(response.uniqueNotifications, actor: actor)
         } catch {
-            guard generation == ticket, account.player?.id == actor, !Task.isCancelled else { return }
+            guard generation == ticket, account.player?.id == actor, !account.isSessionLocked, !Task.isCancelled else { return }
             unreadCount = nil
         }
     }
@@ -129,15 +185,62 @@ struct NativeInboxToolbarLabel: View {
                 if let count, count > 0 {
                     Text(count > 99 ? "99+" : "\(count)")
                         .font(.caption2.bold())
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
                         .foregroundStyle(colorScheme == .dark ? Brand.green : .white)
                         .padding(.horizontal, 4)
+                        .padding(.vertical, 2)
                         .background(colorScheme == .dark ? Brand.lime : Brand.accent, in: Capsule())
+                        // Keep glyphs inside the toolbar's top edge and near the bell.
+                        .padding(.top, 4)
                         .accessibilityHidden(true)
                 }
             }
             .accessibilityLabel(count.map { "Inbox, \($0) unread in recent notifications" } ?? "Inbox")
     }
 }
+
+#if DEBUG
+// Real toolbar constraints with synthetic counts; no account or notification writes.
+private struct NativeInboxBadgePreview: View {
+    let count: Int
+
+    var body: some View {
+        NavigationStack {
+            Text("\(count) unread notifications")
+                .navigationTitle("Feed")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        HStack(spacing: 4) {
+                            Button {} label: { NativeInboxToolbarLabel(count: count) }
+                                .buttonStyle(.plain)
+                            Button {} label: { AppToolbarIcon(title: "Account", icon: "person.crop.circle") }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                }
+        }
+    }
+}
+
+#Preview("Inbox badge · 7") {
+    NativeInboxBadgePreview(count: 7)
+}
+
+#Preview("Inbox badge · 100") {
+    NativeInboxBadgePreview(count: 100)
+}
+
+#Preview("Inbox badge · 100 dark") {
+    NativeInboxBadgePreview(count: 100).preferredColorScheme(.dark)
+}
+
+#Preview("Inbox badge · 100 large text") {
+    NativeInboxBadgePreview(count: 100).environment(\.dynamicTypeSize, .xxxLarge)
+}
+#endif
 
 private struct NativeNotificationDestinationView: View {
     let notification: NativeInboxNotification
@@ -165,6 +268,8 @@ struct NativeNotificationsView: View {
     @Environment(NativeNotificationSummary.self) private var summary
     @Environment(\.scenePhase) private var phase
     @Environment(\.communityDockHeight) private var dockHeight
+    @State private var isVisible = false
+    @State private var pollOwner = UUID()
     @State private var notifications: [NativeInboxNotification] = []
     @State private var filter = InboxFilter.active
     @State private var loading = false
@@ -224,7 +329,8 @@ struct NativeNotificationsView: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 12) {
-                        Text("\(notifications.filter(\.isUnread).count) unread")
+                        Text(error != nil ? "Unread count unavailable" : loading && notifications.isEmpty
+                             ? "Checking unread…" : "\(notifications.filter(\.isUnread).count) unread")
                             .font(.footnote).foregroundStyle(.secondary)
                         Spacer(minLength: 4)
                         Button("Mark all read") {
@@ -324,9 +430,9 @@ struct NativeNotificationsView: View {
                 .disabled(loading || busy)
             }
         }
-        .task(id: "\(account.player?.id ?? "signed-out")-\(phase)") {
+        .task(id: "\(account.player?.id ?? "signed-out")-\(account.isSessionLocked)-\(phase)-\(isVisible)-\(summary.readScope)") {
             clear()
-            guard account.player != nil, phase == .active else { return }
+            guard account.player != nil, !account.isSessionLocked, phase == .active, isVisible else { return }
             await load()
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(30)) } catch { return }
@@ -340,7 +446,15 @@ struct NativeNotificationsView: View {
             clear()
         }
         .onChange(of: phase) { _, value in if value != .active { clear() } }
-        .onDisappear { clear() }
+        .onAppear {
+            isVisible = true
+            summary.setInboxVisible(true, owner: pollOwner)
+        }
+        .onDisappear {
+            isVisible = false
+            summary.setInboxVisible(false, owner: pollOwner)
+            clear()
+        }
     }
 
     @MainActor private func clear() {
@@ -355,78 +469,84 @@ struct NativeNotificationsView: View {
     }
 
     @MainActor private func load() async {
+        guard !busy else { return }
         let token = UUID()
         generation = token
-        guard phase == .active else { clear(); return }
+        guard phase == .active, isVisible, !account.isSessionLocked else { clear(); return }
         error = nil
         loading = true
         defer { if generation == token { loading = false } }
 
         guard let actor = account.player?.id else { clear(); return }
+        let scope = summary.readScope
         do {
-            let response: NativeNotificationInbox = try await NativeCommunityAPI.shared.request("games/notifications")
-            guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }
-            var seen = Set<String>()
-            notifications = response.notifications.filter { seen.insert($0.id).inserted }
+            let response = try await NativeCommunityAPI.shared.notifications(scope: scope)
+            guard generation == token, account.player?.id == actor, phase == .active, isVisible, !account.isSessionLocked,
+                  summary.readScope == scope, !Task.isCancelled else { return }
+            notifications = response.uniqueNotifications
             summary.apply(notifications, actor: actor)
             error = nil
         } catch {
-            guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }
+            guard generation == token, account.player?.id == actor, phase == .active, isVisible, !account.isSessionLocked,
+                  summary.readScope == scope, !Task.isCancelled else { return }
             notifications = []
-            summary.clear()
+            summary.clear(invalidateReads: false)
             self.error = error.localizedDescription
         }
     }
 
     @MainActor private func markRead(_ id: String) async {
-        guard !busy, let actor = account.player?.id, phase == .active else { return }
+        guard !busy, !loading, isVisible, !account.isSessionLocked,
+              let actor = account.player?.id, phase == .active else { return }
         let token = generation
         busy = true
         defer { if generation == token { busy = false } }
         do {
-            let body = try JSONEncoder().encode(ReadRequest(id: id))
-            let result: ReadResponse = try await NativeCommunityAPI.shared.request(
-                "games/notifications/read", method: "POST", body: body)
-            guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }
-            guard result.ok else { throw CommunityError.invalidResponse }
+            try await NativeNotificationReadBatch.mark([id], api: .shared) {
+                generation == token && account.player?.id == actor && phase == .active &&
+                    isVisible && !account.isSessionLocked
+            }
+            guard generation == token, account.player?.id == actor, phase == .active,
+                  isVisible, !account.isSessionLocked, !Task.isCancelled else { return }
             busy = false
             await load()
         } catch {
-            guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }
+            guard generation == token, account.player?.id == actor, phase == .active,
+                  isVisible, !account.isSessionLocked, !Task.isCancelled else { return }
+            notifications = []
+            summary.clear(invalidateReads: false)
             self.error = "Read status could not be confirmed. Refresh the inbox before trying again."
         }
     }
 
     @MainActor private func markUpdatesRead(_ ids: [String]) async {
-        guard !busy, !ids.isEmpty, let actor = account.player?.id, phase == .active else { return }
+        guard !busy, !loading, !ids.isEmpty, isVisible, !account.isSessionLocked,
+              let actor = account.player?.id, phase == .active else { return }
         let token = generation
         busy = true
-        var confirmed = 0
+        defer { if generation == token { busy = false } }
         do {
-            // There is no atomic read-all API. Apply only this explicit snapshot and stop on uncertainty.
-            for id in ids {
-                guard generation == token, account.player?.id == actor, phase == .active,
-                      !Task.isCancelled else { return }
-                let result: ReadResponse = try await NativeCommunityAPI.shared.request(
-                    "games/notifications/read", method: "POST",
-                    body: try JSONEncoder().encode(ReadRequest(id: id)))
-                guard result.ok else { throw CommunityError.invalidResponse }
-                confirmed += 1
+            // There is no atomic read-all API. Apply only this explicit snapshot.
+            try await NativeNotificationReadBatch.mark(ids, api: .shared) {
+                generation == token && account.player?.id == actor && phase == .active &&
+                    isVisible && !account.isSessionLocked
             }
-            guard generation == token, account.player?.id == actor, phase == .active else { return }
+            guard generation == token, account.player?.id == actor, phase == .active,
+                  isVisible, !account.isSessionLocked, !Task.isCancelled else { return }
             busy = false
             await load()
         } catch {
-            guard generation == token, account.player?.id == actor, phase == .active else { return }
-            busy = false
+            guard generation == token, account.player?.id == actor, phase == .active,
+                  isVisible, !account.isSessionLocked, !Task.isCancelled else { return }
             notifications = []
-            summary.clear()
-            self.error = "\(confirmed) updates confirmed read. The remaining read status could not be confirmed. Refresh before trying again."
+            summary.clear(invalidateReads: false)
+            let confirmed = NativeNotificationReadFailure.confirmedCount(in: error)
+            self.error = confirmed == 1
+                ? "1 update confirmed read. The remaining read status could not be confirmed. Refresh before trying again."
+                : "\(confirmed) updates confirmed read. The remaining read status could not be confirmed. Refresh before trying again."
         }
     }
 
-    nonisolated private struct ReadRequest: Encodable { let id: String }
-    nonisolated private struct ReadResponse: Decodable, Sendable { let ok: Bool }
 }
 
 private struct NativeNotificationRow: View {

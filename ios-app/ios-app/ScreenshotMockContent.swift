@@ -3,11 +3,12 @@ import Foundation
 
 /// Debug-only privacy fixture for capturing the real app screens without showing backend content.
 enum ScreenshotMockContent {
-    static var isEnabled: Bool {
+    // Launch arguments are immutable and safe to read from background actors.
+    nonisolated static var isEnabled: Bool {
         ProcessInfo.processInfo.arguments.contains("--app-store-screenshots")
     }
 
-    static func sanitized(_ data: Data) -> Data {
+    nonisolated static func sanitized(_ data: Data) -> Data {
         guard isEnabled,
               let json = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]),
               let safe = transform(json, key: "", parent: "") as? NSObject,
@@ -60,7 +61,7 @@ enum ScreenshotMockContent {
                        generalLocation: "Bethesda, MD", visibility: "public", membershipStatus: nil, role: nil, status: "active")
     ]
 
-    private static func transform(_ value: Any, key: String, parent: String) -> Any {
+    nonisolated private static func transform(_ value: Any, key: String, parent: String) -> Any {
         if let dictionary = value as? [String: Any] {
             let identifier = dictionary["id"] as? String ?? ""
             let name = sampleName(for: identifier)
@@ -81,7 +82,7 @@ enum ScreenshotMockContent {
         return value
     }
 
-    private static func replacement(for original: String, field: String, parent: String, objectName: String) -> Any {
+    nonisolated private static func replacement(for original: String, field: String, parent: String, objectName: String) -> Any {
         switch field.lowercased() {
         case "displayname", "authorname", "hostname", "hostdisplayname", "playername", "createdbyname":
             return objectName
@@ -107,12 +108,12 @@ enum ScreenshotMockContent {
         }
     }
 
-    private static func isPrivateImageField(_ field: String) -> Bool {
+    nonisolated private static func isPrivateImageField(_ field: String) -> Bool {
         let name = field.lowercased()
         return name.contains("photo") || name.contains("avatar") || name.contains("image") || name.contains("cover")
     }
 
-    private static func sampleName(for id: String) -> String {
+    nonisolated private static func sampleName(for id: String) -> String {
         let people = ["Jordan Lee", "Taylor Morgan", "Alex Rivera", "Casey Brooks"]
         let index = id.utf8.reduce(0) { ($0 + Int($1)) % people.count }
         return people[index]

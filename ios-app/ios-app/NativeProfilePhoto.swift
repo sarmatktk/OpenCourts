@@ -207,7 +207,11 @@ struct NativeProfilePhotoView: View {
         busy = true
         defer { if ticket == generation { busy = false } }
         do {
-            let settings: NativePhotoVisibility = try await NativeCommunityAPI.shared.request(path + "/visibility")
+            let session = try await NativeCommunityAPI.shared.authenticatedReadSession()
+            let settings: NativePhotoVisibility = try await NativeCommunityAPI.shared.request(
+                path + "/visibility", expectedSessionFingerprint: session.fingerprint,
+                expectedAccountReadEpoch: session.epoch)
+            guard active, ticket == generation, !Task.isCancelled else { return }
             let data = settings.hasPhoto ? try await NativeCommunityAPI.shared.playerPhoto(playerID) : nil
             guard active, ticket == generation, !Task.isCancelled else { return }
             saved = data.flatMap { UIImage(data: $0) }
@@ -300,7 +304,7 @@ struct NativeAccountToolbarAvatar: View {
         let ticket = generation
         let key = requestKey
         do {
-            let data = try await NativeCommunityAPI.shared.playerPhoto(playerID)
+            let data = try await NativeCommunityAPI.shared.ownPlayerPhoto(playerID, revision: account.photoRevision)
             guard !Task.isCancelled, generation == ticket, requestKey == key,
                   scenePhase == .active, account.player?.id == playerID else { return }
             image = data.flatMap { UIImage(data: $0) }
@@ -352,7 +356,12 @@ struct NativePlayerAvatar: View {
         let ticket = generation
         let requestedKey = key
         do {
-            let data = try await NativeCommunityAPI.shared.playerPhoto(playerID, gameID: gameID)
+            let data: Data?
+            if playerID == account.player?.id, gameID == nil {
+                data = try await NativeCommunityAPI.shared.ownPlayerPhoto(playerID, revision: account.photoRevision)
+            } else {
+                data = try await NativeCommunityAPI.shared.playerPhoto(playerID, gameID: gameID)
+            }
             guard !Task.isCancelled, generation == ticket, key == requestedKey,
                   scenePhase == .active, account.player != nil else { return }
             image = data.flatMap { UIImage(data: $0) }; loadedKey = requestedKey
