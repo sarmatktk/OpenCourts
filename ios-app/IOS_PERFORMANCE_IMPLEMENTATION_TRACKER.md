@@ -1,26 +1,13 @@
-## Current release status — December 1, 2026
-
-The backend performance candidate was separately released to Production Worker
-version `ca83b2f3-02a1-407c-a382-bf9894984683` from source `38c0eef`; no D1
-migration was required or applied. The compact mobile court-search website update
-was separately released to Production Pages deployment
-`48801f7c-5588-406f-9541-0697f441a47e`. The iOS source and supporting performance
-fixtures are being pushed on `feature/ios-performance-20261201`. Git publication
-is not a native binary release: signed archive validation, TestFlight/App Store
-status, real-device and broader accessibility acceptance remain unverified/open.
-See the [current handoff](IOS_PERFORMANCE_CURRENT_HANDOFF.md) and
-[deployment architecture](../docs/DEPLOYMENT_ARCHITECTURE.md).
-
 # iOS performance implementation tracker
 
-## December 1 backend implementation checkpoint — Preview (historical)
+## December 1 backend implementation checkpoint
 
 Status update: the API candidate is deployed to isolated Preview Worker version
 `c7e76fd8-af63-4f8e-82d3-46bfff80193e` (rollback target
 `561597dc-5d1b-424b-96ad-b9ee02f1c7c0`). Typecheck passes and the focused
-seven-file backend suite passes 282/282. At that Preview checkpoint, authenticated Preview acceptance and Production
-authorization remained open. The subsequent Production API release is recorded in
-the current release status above; authenticated Preview acceptance remains open.
+seven-file backend suite passes 282/282. Authenticated Preview acceptance and
+Production authorization remain open; see the current handoff and backend
+compatibility report.
 
 Website compatibility continuation: current frontend and recorded Production
 source each pass five synthetic handler-backed browser checks; 279 combined
@@ -57,15 +44,13 @@ The owner authorized improvements, one step at a time, without questions between
 steps, and requested a written plan/status for every step. Current implementation
 scope now includes the four specifically authorized Stage 6 local API/native
 changes above. Preserve features, permissions, moderation, light/dark appearance,
-navigation, errors and retry behavior. No website source or database operation is included in the native source push.
-The API and website releases recorded above are separate; this branch push does
-not redeploy either service or release a native binary.
+navigation, errors and retry behavior. No website change, remote database operation
+or release is included; API and native releases must be reviewed separately.
 
 Read ../AGENTS.md and the current deployment architecture/workflow before changing
 or building. Worktree contains unrelated user documentation changes; inspect it,
-preserve those changes, and do not stage/commit/push them. The performance candidate is published on the
-dedicated iOS branch listed above; no TestFlight upload or App Store release is
-claimed.
+preserve those changes, and do not stage/commit/push them. No performance stage
+has been committed, pushed, uploaded to TestFlight or released to the App Store.
 
 For EACH numbered step below:
 
@@ -605,7 +590,7 @@ No migration is assumed necessary or approved.
 
 ## Next-agent handoff
 
-Read [IOS_PERFORMANCE_CURRENT_HANDOFF.md](IOS_PERFORMANCE_CURRENT_HANDOFF.md). Stages 1–5C are complete locally for their implemented scope, including closed-chat notices and compact replies. The latest Xcode build passed December 1; previously recorded focused suites and unsigned optimized Release build are summarized in the handoff. Remaining work includes maximum accessibility text, spoken VoiceOver, the unclassified font-change/process-exit observation, real-account/privacy/provider acceptance and physical Release profiling. Stage 6 backend implementation is deployed to Production Worker version `ca83b2f3-02a1-407c-a382-bf9894984683`; authenticated Preview acceptance and live/provider/device acceptance remain. Verify the cleanup record before assuming simulator preferences are restored.
+Read [IOS_PERFORMANCE_CURRENT_HANDOFF.md](IOS_PERFORMANCE_CURRENT_HANDOFF.md). Stages 1–5C are complete locally for their implemented scope, including closed-chat notices and compact replies. Final normal build passes and 79 focused plus 7 court checks pass. Remaining work is explicitly listed there: maximum accessibility text, spoken VoiceOver, an unclassified font-change/process-exit observation, real-account/privacy/provider acceptance and physical Release profiling. Stage 6 backend implementation is in Preview; authenticated Preview acceptance and a separate Production API authorization remain. Verify the cleanup record before assuming simulator preferences are restored.
 
 ## Owner acceptance and next step — November 30
 

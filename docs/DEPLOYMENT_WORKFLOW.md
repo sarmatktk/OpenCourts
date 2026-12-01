@@ -8,6 +8,10 @@ their own readiness and rollback process in
 the [deployment architecture handoff](DEPLOYMENT_ARCHITECTURE.md) and
 [separation log](FRONTEND_BACKEND_SEPARATION_LOG.md).
 
+For moderator additions/removals and read-only account lookup queries, use the
+[site moderator access SOP](MODERATOR_ACCESS_SOP.md). Moderator access lives on
+the API Worker; changing the Pages project setting does not grant access.
+
 ## Production frontend asset release
 
 The supported manual Production release builds only Vite frontend assets and
@@ -122,6 +126,59 @@ do not update screenshots merely to conceal test failures.
 Website changes appear in the Android TWA after refresh/reopen. Native wrapper
 changes require a signed bundle for the existing `us.opencourts.app` and existing
 upload key. Google Play uploads require explicit owner approval.
+
+## Reminder scheduler release (separate Worker)
+
+The existing `opencourts-push-production` Worker owns reminder generation, Web
+Push draining and maintenance. The separate `opencourts-apns-production` Worker
+continues to drain APNs. A scheduler release does not publish website/API/native
+code or apply a migration. Current source entry:
+`functions/reminder-scheduler-worker.ts`. Do not deploy the disabled legacy
+`release/wrangler.push-production.example.json` as a routine release config.
+
+1. Read this workflow and `DEPLOYMENT_ARCHITECTURE.md`; inspect the worktree and
+   [reminder issue/release record](IOS_GAME_REMINDER_INVESTIGATION.md). Keep the
+   candidate scheduler-only, committed and separate from unrelated changes. Use
+   a clean checkout of that reviewed revision for live releases; `main` is not
+   required for this separate Worker release. No Git push/Pages publish follows.
+2. Record current active scheduler/APNs/API versions and rollback target. Confirm
+   the existing target Worker, cron, compatibility date, correct D1/R2 resources,
+   live non-secret variables and secret names through metadata only. Never copy
+   encrypted/redacted secret fields back into config. The new scheduler configs
+   deliberately contain no vars and use `keep_vars` to preserve live values.
+3. Run `npm run typecheck:api`, the Functions typecheck and focused notification
+   tests. Prepare a bundle with
+   `node scripts/deploy-reminder-scheduler.mjs preview` (no upload). The verifier
+   executes that exact artifact against in-memory SQLite to check both lead
+   times, Inbox, deduplication, APNs fanout and environment gates without sends.
+4. After authorization for the separate Preview operation, run
+   `node scripts/deploy-reminder-scheduler.mjs preview --deploy` from the clean
+   checkout. Verify active version, downloaded executable, natural cron and
+   unchanged Preview variables/resources/secret names. Its config targets only
+   `opencourts-dev`; no Production data or test accounts are copied.
+5. After Preview review and explicit Production scheduler authorization, run:
+
+   ```sh
+   ALLOW_PRODUCTION_REMINDER_DEPLOY=opencourts-push-production node scripts/deploy-reminder-scheduler.mjs production --deploy
+   ```
+
+   This builds/tests then uploads the verified executable with `--no-bundle`
+   and `--keep-vars`; it does not rebuild from a different entry after review.
+   Never add a secret upload or copy Preview settings into Production.
+6. Download/execute-check the live bundle; compare variable/binding/secret-name
+   metadata before/after, confirm the natural minute cron, API/site health and
+   unchanged separate APNs/API versions. Verify eligible reminder events, Inbox,
+   provider acceptance and physical receipt independently; a cron `ok` or release
+   annotation is insufficient. Do not replay an old reminder outside its timing
+   window. An explicitly requested test requires a confirmed target and truthful
+   test wording; it is not blanket permission to notify other participants.
+7. Record source commit, active versions, artifact hash, outcomes and remaining
+   device acceptance in the issue log, notification architecture and Production
+   handover. Roll back code only to the recorded scheduler version if necessary:
+   `npx wrangler rollback <previous-version-id> --config release/wrangler.reminder-scheduler-production.json`.
+   Do not restore D1/R2, change API routing, or disable unrelated senders. The
+   November 30 pre-fix rollback target lacks generation; see the issue log before
+   selecting it for a future incident.
 
 ## Historical release record — November 20, 2026
 

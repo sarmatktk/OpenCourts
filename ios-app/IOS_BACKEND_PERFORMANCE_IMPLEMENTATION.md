@@ -1,15 +1,3 @@
-## Current release status — December 1, 2026
-
-This handoff records the local implementation evidence below; its original
-“no deployment” statements describe the state when those checks were run. The
-reviewed Worker candidate was subsequently deployed to Production as version
-`ca83b2f3-02a1-407c-a382-bf9894984683`, source `38c0eef` on
-`release/performance-api-20261201`. No D1 migration, secret, binding, route,
-Pages asset, APNs/reminder Worker, or native binary was part of that API release.
-The rollback target is Worker version `ee2870d7-5dc6-4a0e-bef0-3dad29b6cfa3`;
-keep the API route attached for a code rollback. Production live D1/provider/APNs
-and old-client acceptance remains limited to the separately recorded smoke checks.
-
 # Backend performance implementation — December 1, 2026
 
 ## Current status and boundaries
@@ -23,11 +11,11 @@ No website application source change or remote release was required. Other
 browser test limitations and remaining live acceptance are recorded in the report.
 
 Owner authorized fixing the four investigated areas one by one, emphasizing speed
-and lower cost. All four implementation steps were complete at the original local
-checkpoint; no deployment, remote migration, real provider experiment, store
-upload, commit or push had occurred at that time. API, APNs sender and native
-releases remain separate. There is no schema migration, new index, scheduled job
-or new binding. Existing dirty/staged work was preserved during implementation.
+and lower cost. All four local implementation steps are complete. No deployment,
+remote migration, real provider experiment, store upload, commit or push occurred.
+API, APNs sender and native releases remain separate; reread deployment architecture/workflow
+before any release. There is no schema migration, new index, scheduled job or new
+binding. Existing dirty/staged work was preserved.
 
 The [investigation](IOS_BACKEND_PERFORMANCE_INVESTIGATION.md) retains the original
 baseline and design constraints. This document supersedes its proposal-only status.
@@ -43,8 +31,7 @@ Counts/bytes are synthetic local evidence, not remote D1 billed rows or device
 milliseconds. The map's four executions are the domain helper's two queries/page;
 HTTP authentication/activity work is additional. Baseline request arithmetic was
 two schedule pages plus 100 details (102); the new contract permits two requests.
-Production now runs the reviewed Worker candidate above; local synthetic counts
-remain evidence of code-path work, not live D1 billed-row or user-latency results.
+Production behavior cannot improve until separately reviewed releases occur.
 
 ## Step 1: waitlist maintenance
 

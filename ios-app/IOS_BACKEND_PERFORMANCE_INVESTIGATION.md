@@ -3,9 +3,7 @@
 **Later implementation checkpoint:** the owner authorized fixes after this
 investigation. All four local steps and their measured cost/compatibility limits
 are recorded in [the implementation handoff](IOS_BACKEND_PERFORMANCE_IMPLEMENTATION.md).
-The baseline/proposal record below describes the state at investigation time;
-the later Production API release is recorded in the implementation handoff and
-current deployment architecture.
+The baseline/proposal record below is historical; no release has occurred.
 
 ## Scope and result
 

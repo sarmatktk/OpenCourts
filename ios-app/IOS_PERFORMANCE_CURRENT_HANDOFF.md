@@ -8,18 +8,13 @@ Latest website compatibility checkpoint: see
 [the website/API compatibility report](../docs/WEB_BACKEND_PERFORMANCE_COMPATIBILITY.md).
 Website Preview is deployed at
 `https://feature-play-together.opencourts.pages.dev` (Pages deployment
-`6c3366a5-0ff9-4d83-a8e6-9213afd19bec`, source `2f070fa`, stylesheet
-`index-D6TlQqcy.css`). The separate
+`45f04849-3925-46e0-9af2-9df5168fb369`, asset `index-Cg1CaqRI.js`). The separate
 Preview API Worker is deployed as version `c7e76fd8-af63-4f8e-82d3-46bfff80193e`
 (rollback `561597dc-5d1b-424b-96ad-b9ee02f1c7c0`). API typecheck passes and the
-focused seven-file backend suite passed 282/282 at the Preview checkpoint; see
-backend implementation handoff for evidence. The API was subsequently released to
-Production as Worker version `ca83b2f3-02a1-407c-a382-bf9894984683` from
-`release/performance-api-20261201` source `38c0eef`; no D1 migration was applied.
-The website compact-court change was separately released to Production Pages
-`48801f7c-5588-406f-9541-0697f441a47e` from `main` source `6cb5905`. Authenticated
-Preview waitlist, Inbox, map, chat, provider and old-client acceptance remains
-open. These web/API releases do not publish or replace the iOS app.
+focused seven-file backend suite now passes 282/282; see the backend implementation
+handoff for exact evidence. Authenticated Preview waitlist, Inbox, map, chat,
+provider and old-client acceptance remains open. No Production website, API or
+database release is authorized by this Preview checkpoint.
 
 ## Release boundary
 
@@ -61,16 +56,9 @@ candidate and complete a real-device/TestFlight smoke pass: Apple/Google sign-in
 session lock/logout/account switching, Inbox/read counts, game actions, chat and
 closed/series-chat behavior, discussions and notifications. Verify the installed
 native map against the deployed Preview API and the legacy response contract;
-Production API is Worker version `ca83b2f3-02a1-407c-a382-bf9894984683`; verify
-compatibility against that release while retaining the legacy response fallback.
+Production API remains on its existing version until separately authorized.
 Confirm version/build, signing, Production configuration and absence of test
 adapters in the archived candidate. Backend and website releases remain separate.
-
-A fresh Xcode build of the current worktree passed December 1 in 1.263 seconds,
-zero errors, log `BuildProject-Log-20261201-125722.txt`. The previously recorded
-81 focused checks and unsigned optimized arm64 Release build remain the latest
-focused-suite and optimized-build evidence; no new test suite was run for Git
-publication.
 
 The detailed open acceptance items below remain open: maximum accessibility text,
 spoken VoiceOver, the unclassified text-size/process-exit observation, live
@@ -122,13 +110,10 @@ UI sample-model properties retain their existing isolation. Final normal build
 passed in 6.432 seconds (`BuildProject-Log-20261201-082857.txt`); Issue Navigator
 reports zero warnings/errors. No screenshot-mode behavior or release code changed.
 
-**Git publication is authorized; native store release is separate.** The iOS
-source, focused performance fixtures and native acceptance documents are being
-published on the dedicated branch `feature/ios-performance-20261201`. This Git
-push does not upload to TestFlight, submit to App Store review, or establish signed
-archive/device acceptance. The independently released Production website and API
-remain separate from this native source handoff. Preserve unrelated staged and
-unstaged work in the original worktree.
+**Local work only. The owner explicitly prohibits Production deployment.** No commit,
+push, website/Worker deployment, database migration, TestFlight upload or App Store
+publication was performed. Preserve the existing staged and unstaged user work.
+Read `../AGENTS.md` and the current deployment architecture/workflow before changes.
 
 ## Completed locally
 
@@ -318,3 +303,45 @@ returned expected 401. See the deployment architecture and separation log for
 rollback IDs and exact verification. This did not deploy or approve the iOS app;
 native signed archive, TestFlight, App Store and device/accessibility acceptance
 remain separate.
+
+
+### Xcode branch synchronization — December 1, 2026
+
+The remote `feature/play-together` branch now contains the iOS performance source
+and docs at `471ebe3d5a7d5c991a2fa1ca6a64b62703b84527`. Preview deployment
+`dcdc2873-b7d7-48ea-a961-2e65b5905c83` is marked active; stable Preview homepage,
+JS/CSS assets and `/api/auth/me` returned HTTP 200. The unique deployment hostname
+currently returns HTTP 404 despite that active status. See the separation log.
+
+The original Xcode checkout is still on `50cd802` and contains 111
+pre-existing staged, unstaged and untracked paths. Its safety snapshot is stash
+`0c3c069f85e723d40ec06acb95b02b7e088a1c27`. I left that checkout unchanged.
+The remote Preview branch is not an appropriate Xcode base: its earlier merge
+of the static website release branch removed native project files and shared
+API source. See the December 1 separation-log entry.
+
+## December 1, 2026 iOS-only reconciliation checkpoint
+
+Created local branch `feature/ios-performance-reconciled-20261201` in an
+isolated worktree from the current Xcode base `50cd802`. Replayed only native
+performance commit `ec6f0d7`; resolved the overlaps using that reviewed iOS
+commit's versions of the touched native files and iOS handoff/test files. The
+reconciled source commit is `aba25e5fdf369b8191d954e339766b1a0c2046db`. It
+contains iOS source, iOS tests/fixtures and documentation only; no website
+source, API handler/Worker source, migration, binding or secret was included.
+The pre-existing Xcode checkout and its staged state remain untouched.
+
+Verification: `xcodebuild -project ios-app/ios-app.xcodeproj -scheme ios-app
+-destination 'generic/platform=iOS Simulator' -derivedDataPath
+/private/tmp/opencourts-ios-reconciled-deriveddata-20261201
+CODE_SIGNING_ALLOWED=NO build` completed with **BUILD SUCCEEDED**. The first
+sandboxed invocation could not access Xcode's Swift package cache; the retry
+with package-cache access resolved all eight existing packages and compiled
+the app. CoreSimulator was unavailable, but this generic simulator-target
+build does not require booting a simulator. No test suite, signed archive,
+TestFlight upload, App Store submission or physical-device acceptance was run.
+
+Next: review this isolated branch and its docs, then move the Xcode checkout
+only after separately placing its website/API edits on their documented release
+branches. Do not merge the Preview branch wholesale or treat this local branch
+as a backend or website release.
