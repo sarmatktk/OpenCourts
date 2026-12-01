@@ -1,6 +1,6 @@
 # OpenCourts deployment architecture
 
-**Current as of November 29, 2026.** This is the short operational handoff for
+**Current as of December 1, 2026.** This is the short operational handoff for
 agents and maintainers. For the full migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
@@ -24,6 +24,20 @@ Cloudflare deploys the website and API as separate products:
   `dist-preview/` artifact. Its one Pages middleware file forwards `/api/*` to
   `opencourts-api-preview`, which uses the isolated `opencourts-dev` D1 database
   and development media resources. Do not point Preview at Production data.
+  Current website asset candidate: compact mobile court search on the Production
+  website baseline. The iOS source integration triggered a Preview branch build:
+  active Pages deployment `63b73ef6-cde9-4611-b625-a1958d4c2daa`, source
+  `fa23a23`, with `index-DfkLQpE1.js` (SHA-256
+  `772e175d162d3056eb3ce2f27d636ee0c7c80c4d033b221ae02aa7b679d848b8`) and
+  `index-D6TlQqcy.css` (SHA-256
+  `75a8261bdd371fbb47c8e9ca50b5854a51da8ae163559ecb2e59e571ffa81cfd`).
+  This branch publication contained iOS source/docs only; no website source
+  changed. Current API candidate:
+  Worker version `c7e76fd8-af63-4f8e-82d3-46bfff80193e`, deployed December 1
+  from an isolated temporary worktree based on `50cd802`; Preview rollback
+  target `561597dc-5d1b-424b-96ad-b9ee02f1c7c0`. Preview API uses the isolated
+  `opencourts-dev` database; no migration was pending or applied. The Worker
+  candidate is deployed but authenticated flow acceptance remains open.
 - **Android:** the TWA displays the website, so website asset changes appear
   after refresh/reopen. Native wrapper changes still need their own signed
   Android release.
@@ -40,14 +54,27 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `402e69ea-987f-4ba1-8f4d-2de66d2306de`, built from
-  clean `main` commit `7d8cae7` (mobile game maps and compact phone game lists).
-  Published November 29, 2026 through the guarded static-only workflow.
-- API Worker active version: `144cc518-b575-497b-8f1a-447df4916b32`, including
-  game-invitee activity status and nearby-location ordering. The Worker serves
-  both the website and native iOS clients; this API deployment did not publish
-  a native app build.
+- Static Pages deployment: `48801f7c-5588-406f-9541-0697f441a47e`
+  (`https://48801f7c.opencourts.pages.dev`), built from clean `main` commit
+  `6cb5905` on December 1, 2026 through the guarded static-only workflow. It
+  adds compact mobile court search spacing to the reviewed website.
+  Immediate Pages rollback target: `03cfb16d-f35c-468d-89bb-676fb62123de`.
+- API Worker active version: `ca83b2f3-02a1-407c-a382-bf9894984683`, deployed
+  December 1 from committed API-only revision `38c0eef` on
+  `release/performance-api-20261201`. It includes bounded waitlist maintenance,
+  schedule/map and badge projections, and identical in-flight moderation
+  coalescing. No D1 migration, secret, binding or route change. Previous API
+  rollback: `ee2870d7-5dc6-4a0e-bef0-3dad29b6cfa3` (leave its route attached).
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
+- Reminder scheduler: `opencourts-push-production` version
+  `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa`, source `e7ec1ba`. Preview scheduler:
+  `4f7d7a23-7791-4eff-a232-c0d257bed42f`. The verified executable restores the
+  missing generation call; existing Web Push/maintenance code, live settings,
+  bindings and minute cron are preserved. APNs sender remains
+  `5ef2710b-2c8c-48a4-92cc-c198d0f35e67`. No website/API/native/schema release
+  accompanied this correction. See the [issue/release log](IOS_GAME_REMINDER_INVESTIGATION.md)
+  and the guarded scheduler section in [the workflow](DEPLOYMENT_WORKFLOW.md).
+  Physical receipt of natural reminders remains pending.
 - Production D1 migration `0044_player_location_coordinates.sql` is applied to
   `opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`). A private
   pre-migration export was saved outside the repository.
@@ -91,6 +118,8 @@ in product/QA histories are not deploy instructions.
 
 - [Deployment workflow](DEPLOYMENT_WORKFLOW.md): routine frontend release and
   Preview/Production workflow.
+- [Site moderator access SOP](MODERATOR_ACCESS_SOP.md): add/remove moderators,
+  account/email lookup queries, environment checks and access verification.
 - [Frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md):
   migration decisions, bindings/secret inventory, deployment IDs, smoke checks,
   and dated work log.

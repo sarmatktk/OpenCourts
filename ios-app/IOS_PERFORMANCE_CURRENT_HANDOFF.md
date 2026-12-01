@@ -334,3 +334,17 @@ returned expected 401. See the deployment architecture and separation log for
 rollback IDs and exact verification. This did not deploy or approve the iOS app;
 native signed archive, TestFlight, App Store and device/accessibility acceptance
 remain separate.
+
+
+### Preview branch integration verification — December 1, 2026
+
+The reviewed iOS source was fast-forwarded into `feature/play-together` at
+`fa23a2306c6cb06bafe53454a42b39a51a60c029`. Cloudflare Preview deployment
+`63b73ef6-cde9-4611-b625-a1958d4c2daa` is active. Stable and deployment URLs,
+served JS/CSS assets, and Preview `/api/auth/me` returned HTTP 200. JS SHA-256 is
+`772e175d162d3056eb3ce2f27d636ee0c7c80c4d033b221ae02aa7b679d848b8`; CSS SHA-256
+is `75a8261bdd371fbb47c8e9ca50b5854a51da8ae163559ecb2e59e571ffa81cfd`. The
+initial deployment URL check returned 404 during propagation and passed on retry.
+No web source changed in the integration. Production, signed archive, TestFlight,
+App Store, and physical-device status are unchanged; see the separation log for
+scope and remaining acceptance.

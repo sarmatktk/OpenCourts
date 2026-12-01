@@ -213,18 +213,6 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Added the matching API validation to `/api/auth/me` so clients cannot save a discoverable profile without a location. The API message states that a general location is required. This rule applies to all clients; no iOS source was modified.
 - This follow-up is scoped to the same feature Preview release. Production, backend data beyond the previously recorded Preview migration/backfill, secrets, and native app builds remain untouched.
 
-### 2026-11-28 — Fix dark-mode lime action foregrounds in Production
-
-- Corrected the shared dark-mode action tokens so lime primary buttons use dark-green text in their default, hover, and pressed states. This includes profile Save, Find players, Find games, and other shared primary actions. Light-mode colors are unchanged.
-- Built and published the static-only Production Pages artifact from frontend commit `a808889` as deployment `106ef601.opencourts.pages.dev`. Live `/interactions.css` returned HTTP 200 and contained the dark-mode lime background and dark foreground tokens. Production `/api/auth/me` remained HTTP 200.
-- No API Worker, backend source, database, secrets, DNS, or iOS source/build was changed.
-
-### 2026-11-28 — Ensure browsers receive the updated interaction stylesheet
-
-- Follow-up investigation found Production's custom domain continued to return the old four-hour cache policy for `/interactions.css`, even after the static Pages `_headers` rule was updated. Added a version query to the stylesheet link in the no-cache HTML and an explicit `_headers` rule for future revalidation.
-- Published static-only Pages deployment `c0e61bbe.opencourts.pages.dev` with the header rule, then `532adad9.opencourts.pages.dev` with the versioned stylesheet URL. Verified the live homepage serves `/interactions.css?v=2026-11-28-dark-actions`, the stylesheet returns HTTP 200 and contains the dark foreground tokens, and `/api/auth/me` remains HTTP 200.
-- No API Worker, backend source, database, secrets, DNS, or iOS source/build was changed.
-
 ### 2026-11-28 — Dark mode lime hover button contrast
 
 - Audited shared application actions and landing/information page calls to action. In dark mode, bright lime hover backgrounds now use a dark green foreground. The shared rules cover primary actions such as Find players and Invite to game, while explicit landing and support page overrides use the same foreground treatment.
@@ -241,40 +229,44 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Built the committed Pages release with `npm run build:frontend:release`. Restored a static-only guarded Production build/deploy path on `main`; the deploy script rejects dirty/non-main releases, requires explicit environment authorization, checks the active Production API Worker plus read-only API health, and deploys only the `dist-frontend/` artifact. No Pages Functions or Worker entry point was present in the artifact.
 - Published Production Pages deployment `45f9f93c-b584-4d50-9530-fb4fcba3199b` from main commit `35256dc` (`https://45f9f93c.opencourts.pages.dev`). Confirmed HTTP 200 for `/`, `/play-together/players`, `/sitemap.xml`, and `/api/auth/me` after deployment. API Worker stayed at version `23ff7457-ffaf-40cf-bffc-cb09f797b89b`; no iOS source or native app release was included.
 
+### 2026-11-28 — Native game invitation nearby-player search (Preview API deployed; Production pending)
 
-### 2026-11-29 — Production button hover parity
+- The native Players tab already submits city/ZIP searches to `/api/players`, which resolves a general-area center and ranks nearby discoverable profiles first. Updated the native game invitation picker to offer the same city/ZIP suggestion flow before searching.
+- Updated the native profile editor to use the shared city/ZIP suggestion service for General location. When discovery is enabled, saving now requires a non-empty location selected from suggestions and shows an inline explanation if the location is missing or unconfirmed. Existing saved locations remain accepted unless edited.
+- The conditional public-court-access confirmation was initially moved to the top of the native game-planning section. After owner feedback, it remains at the bottom; its visibility now uses the selected court row's access status immediately while the follow-up court lookup is in progress. The Create game action is also enabled once the form is otherwise complete and a court row is selected; tapping it shows the creating state while the fresh court-selection token resolves, then submits only after token verification.
+- Fixed ZIP autocomplete selection resolving through a county/city label instead of the ZIP center. Player search now extracts a ZIP from a full suggestion label and uses the exact ZIP center, matching searches where the ZIP is entered alone.
+- Updated the API Worker `players/game-invitees` handler to use the same validated general-area center, 25-mile radius, and nearest-first ordering when a city/ZIP search resolves. Name-only and unresolved text searches retain the existing text-match behavior. The endpoint still returns no precise coordinates or distances; invitation eligibility and invitation mutation behavior are unchanged. No schema or data migration is needed.
+- Added the same approximate activity category returned by player discovery to eligible `players/game-invitees` results. The website game-invitation picker and native Players list/game-invitation picker each render matching activity-color badges in their own UI source. The API response adds only a coarse status (`recent`, `today`, `yesterday`, `week`, or `older`/`unknown`); exact timestamps remain private. No schema or data migration is needed.
+- `npm run typecheck:api`, the Xcode project build, and `git diff --check` passed. The API source is isolated in backend-only commit `3acb30d`; the Preview Worker was deployed separately as version `59579f0c-5b61-4fd5-aada-15945f048fc6`, while the website UI was pushed in frontend-only commit `a49141d`. No D1 change, secret/binding change, iOS source deployment, or Production release was performed. Production requires its separate explicit release procedure.
+- Reinstalled the current iOS build on the iPhone simulator and opened the scheduled game's invite picker. Existing rows had no activity category because the app targets `https://opencourts.us`, whose deployed API has not received the local additive `activityStatus` response change. A ZIP search normalized to Fairfax and returned no rows, also consistent with the nearest-area Worker changes still being local. No deployment was made during this verification.
 
-- Compared the live and Preview `interactions.css` responses. Production had dark-mode primary actions set to lime at rest, while Preview used the shared green default and lime hover palette. Removed only the three dark-mode default/pressed lime overrides from `public/interactions.css`; hover remains lime with dark text.
-- Built from the clean static release checkout on `main` at frontend commit `6a25726` using `npm run build:frontend:release`. Verified `dist-frontend/` contains no Functions or Worker entry point, then deployed with the guarded `ALLOW_PRODUCTION_PAGES_ASSET_DEPLOY=opencourts.us npm run deploy:pages:assets` command. Production Pages deployment: `https://12f586ac.opencourts.pages.dev`.
-- Post-deploy checks: live `interactions.css` returns the green default and lime hover variables; `/`, `/play-together/players`, and `/api/auth/me` return HTTP 200. The deploy guard confirmed an active Production API Worker before publishing; Worker code/version, database, secrets, and iOS source/build were not deployed or changed.
+### 2026-11-28 — Website game-invite activity badges to Preview
 
+- Committed only `src/GamePlayerInvites.tsx` as `a49141d` and pushed `feature/play-together`; the configured Pages Preview branch published the website change. Confirmed the Preview homepage returned HTTP 200 and the served JavaScript includes the activity badge labels.
+- No API Worker, D1, backend, iOS source, or App Store change was included in this Preview push. The local API `activityStatus` addition is not deployed, so the website UI can be previewed but the badges require the API response field to appear for live invitee results.
+- Preview URL: `https://feature-play-together.opencourts.pages.dev`. The iOS source/build check is tracked separately; this website-only Preview release does not update the app.
 
-### 2026-11-29 — Production website invite activity layout
+### 2026-11-28 — Preview API activity status for game invitees
 
-- Promoted the reviewed website-only commits `a15aa92` and `d7ebd0d` to `main`. They render eligible player activity badges in the game invite picker and place the badge under the player name on phone layouts. The same release retains green default primary actions with lime hover treatment.
-- Built the clean static release artifact and deployed through the guarded Pages asset workflow as `https://c1093cbc.opencourts.pages.dev`. The artifact contains no Pages Functions or Worker entry point. Production home and Players pages returned HTTP 200 after deployment; `/api/auth/me` returned HTTP 200.
-- No Worker, database, secrets, iOS sources, or app build were deployed. The Production `players/game-invitees` API has not yet received the `activityStatus` response update, so this website UI release alone does not provide activity data in that picker. A Production Worker release remains a separate deployment decision.
+- After the owner authorized the separate Preview API release, deployed backend-only commit `3acb30d` to `opencourts-api-preview`, version `59579f0c-5b61-4fd5-aada-15945f048fc6`. Wrangler confirmed the isolated `opencourts-dev` database and development media resources; no migrations or secrets/binding changes were made.
+- Read-only Preview smoke check: `GET /api/auth/me` returned HTTP 200 with the signed-out account payload. The authenticated game-invitee response could not be inspected from the CLI because it requires the owner's Preview session. Refresh the Preview site and reopen the invite picker to confirm live badges.
+- Production Worker, Production database, iOS app, and App Store release were not changed. The backend commit is local and has not been pushed to Git; it is a backend-only commit and remains separate from the already-pushed website commit.
 
+### 2026-11-28 — Mobile website invite activity badge layout
 
-### 2026-11-29 — Production game-invitee activity and proximity API
+- Adjusted only the website game-invite picker layout for phone widths: player name is on the first line and location/activity metadata sits below it, with the Invite control kept aligned at the row edge. Desktop layout is unchanged. The native iOS invite row already stacks name, location, and activity badge vertically, so no iOS source change was needed.
+- This is a frontend-only adjustment. No API, database, iOS source, or Production change is included.
 
-- Deployed only committed API source `3acb30d` to the existing `opencourts-api-production` Worker using `npx wrangler deploy --env production --config backend/wrangler.jsonc`. The new active Worker version is `144cc518-b575-497b-8f1a-447df4916b32`; route remains `opencourts.us/api/*`.
-- The shared `/api/players/game-invitees` response now includes coarse `activityStatus` categories and uses the same validated city/ZIP center, 25-mile radius, and nearest-first ordering as player discovery. This API serves both the website and iOS app. It returns no exact activity timestamp, coordinates, or distance. No D1 migration, binding, secret, Pages, or native app release was included.
-- `npm run typecheck:api` passed before deployment. Post-deploy `/api/auth/me` returned HTTP 200; unauthenticated `/api/players` and `/api/players/game-invitees` returned the expected HTTP 401. Wrangler confirmed the new active Production version.
-- The iOS UI changes remain a separate native source/build release. The Worker is now ready to provide the shared data contract to both clients; the app must include the native UI changes for activity badges and nearby search to appear there.
+### 2026-11-28 — Native invite row spacing
 
-### 2026-11-28 — Production game invite location suggestions and hover contrast
+- Tightened the iOS game invitee row: name and Invite action share a line, and a location pin, general location, and activity badge share the following line. This follows owner feedback to show more players per phone screen.
+- Native iOS presentation only. No web, API Worker, database, or production deployment change.
 
-- Updated the website's game invite player search to use the existing shared city/ZIP autocomplete component, matching player discovery and profile location input. Selecting a suggestion fills the general-area label for the existing invite search; player-name searches remain supported.
-- Made the foreground explicitly black for dark-mode lime hover states on shared primary website actions, matching the Preview treatment.
-- Built and deployed only the static frontend artifact from main commit `3df3688` as Pages deployment `https://3abff4ec.opencourts.pages.dev` using the guarded asset deployment workflow. Verified the deployed application CSS contains the black hover foreground and the JavaScript bundle contains the location suggestion UI. `/`, `/play-together/game`, and `/api/auth/me` returned HTTP 200.
-- No API Worker, backend source, database, secrets, iOS source/build, or native release was changed. The active Production API Worker remains `144cc518-b575-497b-8f1a-447df4916b32`.
+### 2026-11-28 — iOS App Store candidate status and API release reconciliation
 
-### 2026-11-28 — Restore green resting buttons in dark mode
-
-- Corrected the website primary-action tokens after the prior hover-contrast release left dark-mode buttons lime at rest. Dark-mode primary buttons now use the same green resting background and white resting text as Preview; hover changes the background to lime and the text to black.
-- Built and deployed the static-only Pages artifact from main commit `7b8d2db` as `https://ce04c2af.opencourts.pages.dev`. Verified the live compiled CSS contains the green resting token, lime hover token, and black hover foreground. `/`, `/play-together/game`, and `/api/auth/me` returned HTTP 200.
-- No Worker, API source, database, secrets, iOS source/build, or native release changed.
+- Current iOS source baseline is `a296bc2` on `feature/play-together`; its remote branch is synchronized to that commit. The working tree contains four native Swift files, Xcode project version metadata (`2.0.3`, build `10`), and related documentation changes. It contains no pending website, API Worker, Functions, or database source change.
+- The iOS project builds and launches on the iPhone 17 simulator; the owner reports the feature flows work. This is not a signed archive or App Store upload. Native source must be committed to Git separately and released as a signed iOS binary; no Pages or Worker deployment is needed for these UI changes.
+- Reconciles the earlier November 28 Preview-only checkpoint: backend commit `3acb30d` is now present on `origin/feature/play-together`, and the additive `activityStatus` API response is active in Production Worker version `144cc518-b575-497b-8f1a-447df4916b32`. No schema migration was required. The current native UI changes do not require another backend deployment.
 
 ### 2026-11-29 — Production mobile game maps and compact cards
 
@@ -292,3 +284,306 @@ A submodule separates source history, but Cloudflare Pages would still package t
   deployment `ce04c2af.opencourts.pages.dev` remains the website rollback point.
 - Native source/docs separately pushed as `475763b` on `feature/play-together`,
   version 2.0.4/build 11; Xcode build passed. No App Store upload was performed.
+
+### 2026-11-30 — Reminder scheduler artifact mismatch confirmed (read-only)
+
+- Owner requested investigation only, then authorized continuing the live checks.
+  Cloudflare authentication was restored. No deployment, database/config change,
+  secret rotation or synthetic notification was performed.
+- Active scheduler version remains `cff7613f-0e31-4e55-837b-07c47635f612` and APNs
+  version `5ef2710b-2c8c-48a4-92cc-c198d0f35e67`, each at 100%. Both retain their
+  Production database and minute crons; enabled gates were checked by allowlisted
+  metadata. A natural scheduler invocation returned `ok` with no exceptions.
+- Downloaded active scheduler code outside Git: its scheduled handler only drains
+  Web Push and runs cleanup, omitting `enqueueGameReminders`, contrary to the
+  reminder-labelled deployment and local source. Reminder Inbox rows total zero;
+  two eligible upcoming-game 24-hour entries are missing. APNs has the reminder
+  templates but only drains existing events. The producing build/checkout error
+  is not yet attributed.
+- [IOS-REMINDERS-2026-11-30](IOS_GAME_REMINDER_INVESTIGATION.md) records artifact
+  hashes, live D1/cron evidence and an isolated scheduler-only remediation plan.
+  A correction is a separately reviewed/authorized scheduler release, not a
+  website/native/API/schema release. Do not replay the missed 24-hour reminder
+  outside its window or treat release annotations as executable-code proof.
+
+### 2026-11-30 — Authorized isolated reminder scheduler correction
+
+- Owner authorized the fix, required Production-document review, and requested
+  one missed-reminder test plus a notification catalog. Current workflow and
+  Production rollout/readiness/setup/incident/separation records were reviewed;
+  older Pages/all-migrations commands were treated as historical.
+- Source commit `e7ec1ba4408ca1985e63743e753deecd5a345a2f` adds an explicit
+  scheduler entry and guarded artifact-verifying release path. All 126 existing
+  compiled declarations match the old Production executable exactly; only the
+  generator and entry are added. 106/106 focused tests and API/Functions
+  typechecks pass; the artifact test rejects the broken old bundle.
+- Deployed Preview scheduler `4f7d7a23-7791-4eff-a232-c0d257bed42f`, then after
+  downloaded-artifact, natural-cron and preservation checks, Production scheduler
+  `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa`, from a clean detached checkout of that
+  commit. Both natural minute crons returned `ok`, zero exceptions. Both live
+  downloaded executables passed the offline artifact check.
+- Before/after metadata confirms all variables, binding targets and secret names
+  preserved. Configs define no variables and retain `keep_vars`; no secret values
+  were read/changed/uploaded. Production cron/date/D1/R2 and private endpoints
+  remain unchanged. API stays `144cc518-b575-497b-8f1a-447df4916b32`; APNs stays
+  `5ef2710b-2c8c-48a4-92cc-c198d0f35e67`. Site/auth health 200, signed-out native
+  push settings 401. No Pages, native, API, APNs or media-processor release,
+  migration, fixture game or Git push/merge occurred.
+- Full evidence, bundle hashes, rollback and pending physical receipt are in
+  [IOS-REMINDERS-2026-11-30](IOS_GAME_REMINDER_INVESTIGATION.md). The missed
+  24-hour reminder was not replayed. The requested one-off test awaits exact
+  profile/game confirmation. [All 26 supported notification types](NOTIFICATION_CATALOG.md)
+  are now documented. Do not confuse deployment/cron acceptance with actual
+  24-hour/3-hour phone receipt.
+
+
+### 2026-11-30 — Moderator analytics Preview and authorized Production release
+
+- Owner reviewed Preview and explicitly requested Production using the documented
+  workflow. Preview API `561597dc-5d1b-424b-96ad-b9ee02f1c7c0` and Pages
+  `ef77ee59-bba1-4010-b0e7-d5111eb1a831` served separate releases.
+- API-only commit `aff144d` adds moderator-authorized aggregate account counts,
+  registrations and recent activity. Reuses existing `players.last_active_at`;
+  no new tracking writes, tables, migrations, polling or scheduled processes.
+  Emails and account identifiers are not returned. Today uses UTC; other windows
+  roll from the query time. Existing accounts only; activity is approximate.
+- Clean detached API checkout passed API typecheck and all nine moderation tests.
+  Clean main checkout cherry-picked only website commit `50cd802` as `c421441`;
+  no API/migration/native commits were merged. Production frontend build and all
+  four light/dark mobile/desktop analytics browser checks passed.
+- Verified Production D1 identity and existing activity column using one read-only
+  aggregate: 18 registered accounts, eight with an activity timestamp at release
+  check time, 18 rows read, zero writes. No migration or data copy was performed.
+- Separately deployed Production API revision `aff144d` through canonical
+  `backend/wrangler.jsonc`: version `ee2870d7-5dc6-4a0e-bef0-3dad29b6cfa3`.
+  All binding metadata, plain variables and secret names matched before/after;
+  no secret values were printed or changed. Existing Production API route retained.
+- Pushed frontend-only main commit `c421441`, built `dist-frontend`, and published
+  via `ALLOW_PRODUCTION_PAGES_ASSET_DEPLOY=opencourts.us npm run deploy:pages:assets`
+  from clean main. Guard verified active API, health and static-only artifact.
+  Pages release: `https://3ee8a86b.opencourts.pages.dev`.
+- Live `opencourts.us` player page returns 200; analytics JavaScript and theme CSS
+  match the built artifact by SHA-256. `/api/auth/me` returns 200 and signed-out
+  analytics returns 401.
+- Rollback targets: Pages `402e69ea-987f-4ba1-8f4d-2de66d2306de`; API
+  `144cc518-b575-497b-8f1a-447df4916b32` with route retained. No scheduler,
+  APNs, media processor, native app or store release. Authenticated live moderator
+  acceptance requires the owner's session; no user was impersonated.
+
+### 2026-12-01 — Website performance and interaction Preview
+
+- Owner requested a full-site Preview for review before considering Production.
+  Isolated the reviewed website source/tests and compatibility handoff in a
+  temporary detached worktree based on `50cd802`; the dirty iOS and API worktree
+  was not staged or included. Frontend-only commit `fd85531` was pushed to
+  `feature/play-together`.
+- The automatic branch deployment produced `31579d72`, which served the new
+  static asset but returned `{"error":"Not found."}` for `/api/auth/me` because
+  the Preview API bridge is bound to the stable branch hostname. The stable
+  alias still served the prior asset. Following the workflow's authorized
+  fallback for an unusable automatic Preview, deployed the isolated
+  `dist-preview` artifact from its own directory, including only the existing
+  `functions/api/_middleware.ts` bridge. Active Pages deployment:
+  `45f04849-3925-46e0-9af2-9df5168fb369`; alias:
+  `https://feature-play-together.opencourts.pages.dev`.
+- Verified stable alias serves HTTP 200 and `assets/index-Cg1CaqRI.js`; Feed and
+  Account routes return HTTP 200; read-only `/api/auth/me` returns HTTP 200
+  through the Preview Worker with no signed-in player. Preview providers report
+  enabled, but actual Google/Apple sign-in remains unverified. Local candidate
+  checks: frontend Preview build passed; image browser suite 13/13; focused
+  in-memory group/player media handler check 1/1; `git diff --check` passed.
+- No API Worker, database, Production Pages, native app, store release,
+  credentials or Production data changed. The local auto-deploy URL is not the
+  review link because it does not carry the stable-host API bridge. Test with
+  confirmed Preview accounts/recipients only. Production Pages/API authorization
+  remains separate and pending.
+
+### 2026-12-01 — Backend performance candidate deployed to Preview API
+
+- Followed the API-only release procedure in `DEPLOYMENT_WORKFLOW.md`. The
+  candidate consists of the reviewed changes in 15 `functions/lib` files,
+  including actor-bounded waitlist maintenance, optional map/schedule
+  projections, badge-only notification projection, and concurrent identical
+  moderation-call coalescing. Existing full response shapes remain the default;
+  the new projections are opt-in. No `backend/` config/adapter, API route,
+  migration, secret, native source or website asset was included.
+- Preserved the mixed dirty worktree. Copied only the 15 API source files into a
+  temporary detached worktree based on `50cd802` at
+  `/private/tmp/opencourts-api-preview-candidate`; the deployment did not stage,
+  commit or push repository changes. `npm run typecheck:api` passed. The focused
+  seven-file suite passed **282/282**. Preview D1 migration listing reported
+  “No migrations to apply.”
+- Before deployment, Preview Worker active/rollback version was
+  `561597dc-5d1b-424b-96ad-b9ee02f1c7c0`. Deployed with the canonical command
+  `npx wrangler deploy --env preview --config backend/wrangler.jsonc` from the
+  isolated candidate. Cloudflare returned active version
+  `c7e76fd8-af63-4f8e-82d3-46bfff80193e`; bindings were `opencourts-dev`,
+  `opencourts-media-dev`, `opencourts-media-processor-dev`, and Preview AI.
+  No secrets were read or changed. Roll back Worker code to the prior version
+  while retaining the existing Preview route/binding.
+- Post-deploy read-only checks through
+  `https://feature-play-together.opencourts.pages.dev`: `/api/auth/me` returned
+  HTTP 200 with signed-out player `null` and Google/Apple provider flags true;
+  `/api/courts?lat=38.9072&lon=-77.0369` returned HTTP 200. The latter exercises
+  the public court route and external Overpass fallback, not the new projections.
+- **Preview API acceptance is incomplete.** No confirmed Preview QA account was
+  used, so waitlist expiry/offers/capacity/concurrency, Inbox read/archive/count
+  semantics, map projections with real Preview rows, chat moderation/retries,
+  and provider/APNs behavior were not exercised remotely. Local focused tests
+  are not live D1/provider/device acceptance. Do not authorize Production API
+  deployment based on this checkpoint alone. Next: run the documented Preview
+  scenarios with confirmed Preview accounts and record route/database/provider
+  observations; separately verify old installed app and website consumers.
+- Production API and Production D1 were not changed. Production authorization
+  remains a separate step after Preview acceptance and exact candidate review.
+
+### 2026-12-01 — Mobile guest-count selected-state Preview fix
+
+- From the owner’s iPhone screenshots, traced the selected guest-count fill to a
+  cascade conflict: the shared `.app .pt-page .pt-secondary:not(:disabled):hover`
+  rule had greater specificity than `.pt-guest-count button[aria-pressed=true]`.
+  On touch Safari, the tapped button may retain hover styling, obscuring which
+  guest count is selected. Increased the guest selector specificity so the
+  selected fill also wins while hovered and disabled the browser tap highlight
+  on these count buttons. React count state, request payload and API are unchanged.
+- Added light/dark touch browser assertions that exactly one button is
+  `aria-pressed=true`, its accessible name matches the selected count, and its
+  computed fill matches the theme primary color after selecting 1, 2 and 3.
+  The two new appearance checks and two existing touch request/cancel checks
+  passed (**4/4**) in Chromium. `npm run build:frontend:preview` passed (1,659
+  modules; existing large-chunk advisory). `git diff --check` passed.
+- Isolated only `src/play-together.css` and `tests/games.spec.ts` in a detached
+  worktree based on `fd85531`; website-only commit `1f61afd` was pushed to
+  `feature/play-together`. Preview builds created Pages deployments
+  `37fdee49-ceb0-4aed-b6fd-0e50adb436ff` (manual fallback) and
+  `68047f7f-7506-48da-86b5-1c7b37e9202f` (branch build), both source `1f61afd`.
+  Stable alias `https://feature-play-together.opencourts.pages.dev` serves
+  `assets/index-B9y5eIVR.css`; fetched CSS contains the selected+hover override.
+  The game route returns HTTP 200 and signed-out `/api/auth/me` remains HTTP 200.
+- Preview only. No API, database, Production Pages, Production Worker, native
+  app, credentials or unrelated worktree changes were included.
+- Follow-up refinement: prevent a touch device's retained hover state from
+  tinting the now-unselected button as well. The strengthened iPhone-emulated
+  test asserts `(hover: none)`, one primary-colored selected button, and neutral
+  secondary fills for both unselected counts across 1→3→2→1 in light/dark.
+  All four touch checks passed again; the isolated Preview build passed. Final
+  website-only commit `5252f74` is active in Pages deployment
+  `db2ec86d-8ff6-447f-a538-fd7ca4a5fd40` (stylesheet
+  `index-Ds2DKeWZ.css`); matching manual deployment
+  `3702d55e-e617-402b-a17d-55a2a9a96fb5`. Stable alias serves the expected CSS,
+  game route HTTP 200 and signed-out `/api/auth/me` HTTP 200. Physical iPhone
+  Safari confirmation remains open.
+
+### 2026-12-01 — Website and API performance Production release
+
+- Owner authorized the website and API releases as separate operations. The
+  dirty `feature/play-together` checkout was preserved. The website candidate
+  was isolated on clean `main` at `c421441`; only the reviewed Preview commits
+  (`fd85531`, `1f61afd`, `5252f74`) were cherry-picked. Resulting frontend-only
+  main commit: `3176cc9`.
+- On the clean `main` checkout, `npm run build:frontend:release` passed
+  (1,659 modules). The artifact had 79 files, no `functions/` or `_worker.js`,
+  no Preview noindex header, and the expected production route/SEO pages. The
+  existing MapLibre large-chunk advisory remains. Focused game/map and group
+  unit tests passed **112/112**; touch guest-count request/cancel and selected
+  fill tests passed **4/4** in light/dark. The documented 12-test handler-backed
+  browser compatibility suite passed **12/12** locally with synthetic data;
+  it does not establish live Production account acceptance.
+- Published only `dist-frontend/` through
+  `ALLOW_PRODUCTION_PAGES_ASSET_DEPLOY=opencourts.us npm run deploy:pages:assets`.
+  Active Pages deployment is `03cfb16d-f35c-468d-89bb-676fb62123de`, source
+  `3176cc9`, at `https://03cfb16d.opencourts.pages.dev`. Previous active Pages
+  deployment and rollback target: `3ee8a86b-7c28-49e6-85b8-935e6c7cb1b0`.
+  Served JS `index-zh_KX-yp.js` and CSS `index-CM2Iubv0.css` SHA-256 hashes
+  matched the built artifact (`3be6c844…9dcea` and `56607820…d5344`).
+- Isolated the API release to the 15 reviewed `functions/lib` files in commit
+  `38c0eef`, pushed to `release/performance-api-20261201`; no API source was
+  merged into Pages-only `main`. `npm run typecheck:api` passed, the focused
+  seven-file backend suite passed **282/282**, and Production D1 reported no
+  pending migrations. No migration was applied.
+- Deployed with
+  `npx wrangler deploy --env production --config backend/wrangler.jsonc`.
+  Worker `opencourts-api-production` is active at version
+  `ca83b2f3-02a1-407c-a382-bf9894984683`; the existing `/api/*` route, D1/R2/
+  service/AI bindings, variables, secrets, and separate push/APNs Workers remain
+  unchanged. Prior Worker version and rollback target:
+  `ee2870d7-5dc6-4a0e-bef0-3dad29b6cfa3`.
+- Post-release checks: `/`, `/play-together/my-games`,
+  `/play-together/notifications`, `/privacy`, and `/terms` returned HTTP 200;
+  `/api/auth/me` and public `/api/courts` returned 200; signed-out `/api/players`
+  and `/api/games/notifications` returned the expected 401. Wrangler confirmed
+  both the Pages deployment and Worker version are active.
+- No Production D1, R2, DNS, secret, binding, scheduler, APNs sender, iOS/Android
+  source, or store release changed. Production smoke checks were read-only.
+  Local synthetic tests and owner-confirmed Preview flows do not establish live
+  multi-Worker D1 race behavior, provider delivery, or physical-device visual
+  acceptance. Monitor latency/errors and perform scoped authenticated Production
+  acceptance using confirmed owner/QA accounts. Roll back Worker code to
+  `ee2870d7-5dc6-4a0e-bef0-3dad29b6cfa3` or restore Pages deployment
+  `3ee8a86b-7c28-49e6-85b8-935e6c7cb1b0` if required; keep API routing attached.
+
+### 2026-12-01 — Compact mobile court search Preview
+
+- Reduced mobile vertical space between the court search field and results,
+  tightened the “Courts near” header and filter row, and made court cards more
+  compact while retaining the court name, distance, amenities, and visible
+  labels. Website-only CSS change; no API, native, or Production asset change.
+- Refreshed the existing Preview branch from the reviewed Production website
+  baseline `3176cc9` in an isolated worktree, retained its Preview API bridge,
+  and pushed Preview source commit `2f070fa` to `feature/play-together`. Active
+  Pages Preview deployment: `6c3366a5-0ff9-4d83-a8e6-9213afd19bec` at
+  `https://feature-play-together.opencourts.pages.dev`.
+- `CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed (1,659
+  modules). The existing MapLibre chunk-size advisory remains. Served CSS
+  `assets/index-D6TlQqcy.css` returned HTTP 200 and SHA-256
+  `75a8261bdd371fbb47c8e9ca50b5854a51da8ae163559ecb2e59e571ffa81cfd`, matching
+  the local build and containing the compact intro/card rules. The Preview
+  homepage returned HTTP 200 with `X-Robots-Tag: noindex, nofollow`; Preview
+  `/api/auth/me` returned HTTP 200 with private/no-store caching.
+- Production remains at Pages deployment `03cfb16d-f35c-468d-89bb-676fb62123de`;
+  no Production deployment or API Worker change was made. Next: owner review of
+  the mobile court list, including small screens and light/dark appearance.
+
+### 2026-12-01 — Compact mobile court search Production release
+
+- After Preview review and explicit owner authorization, promoted only the
+  reviewed CSS change from Preview to clean `main` as commit `6cb5905`. No
+  Preview middleware, API Worker, database, secrets, bindings, or native source
+  entered the Production candidate.
+- `npm run build:frontend:release` passed (1,659 modules); the existing
+  MapLibre chunk-size advisory remains. The static artifact contained 78 files,
+  no Functions/Worker entry point, and no Preview noindex header. The guarded
+  `ALLOW_PRODUCTION_PAGES_ASSET_DEPLOY=opencourts.us npm run deploy:pages:assets`
+  command deployed Pages version `48801f7c-5588-406f-9541-0697f441a47e` from
+  `main`. Immediate Pages rollback target: prior deployment
+  `03cfb16d-f35c-468d-89bb-676fb62123de`.
+- Production `/` and `/play-together/my-games` returned HTTP 200 and served
+  `assets/index-D6TlQqcy.css`, SHA-256
+  `75a8261bdd371fbb47c8e9ca50b5854a51da8ae163559ecb2e59e571ffa81cfd`, matching
+  Preview and the local build. Production `/api/auth/me` returned HTTP 200 with
+  private/no-store caching. The API Worker remains active at
+  `ca83b2f3-02a1-407c-a382-bf9894984683`; no API deployment occurred.
+
+
+### 2026-12-01 — iOS performance source integrated into the Preview branch
+
+- Fast-forwarded reviewed iOS source branch `feature/ios-performance-20261201`
+  into `feature/play-together` at `fa23a2306c6cb06bafe53454a42b39a51a60c029`.
+  The source implementation commit is `ec6f0d792d20a9a6fe4d6914c9c5840f53b32e11`.
+  The diff from the Preview branch parent contains only `ios-app/` and the iOS
+  feature parity checklist; no website source, API Worker, migration, or secrets.
+- Cloudflare Pages created active Preview deployment
+  `63b73ef6-cde9-4611-b625-a1958d4c2daa` from branch source `fa23a23`.
+  The stable Preview homepage and the deployment URL returned HTTP 200. Served
+  JS `index-DfkLQpE1.js` returned HTTP 200, SHA-256
+  `772e175d162d3056eb3ce2f27d636ee0c7c80c4d033b221ae02aa7b679d848b8`; served
+  CSS `index-D6TlQqcy.css` returned HTTP 200, SHA-256
+  `75a8261bdd371fbb47c8e9ca50b5854a51da8ae163559ecb2e59e571ffa81cfd`.
+  Preview `/api/auth/me` returned HTTP 200. The first deployment-URL probe was
+  HTTP 404 during propagation; a later retry returned HTTP 200. No signed-in
+  provider/game acceptance was part of this Git integration.
+- Production Pages and the Production API Worker were not changed. No native
+  archive, TestFlight upload, App Store submission, or device acceptance occurred.
+  The original Xcode checkout remains on its previous local branch with existing
+  edits preserved; it cannot be fast-forwarded safely until those edits are
+  saved or committed.
