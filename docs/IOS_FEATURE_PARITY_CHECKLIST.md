@@ -9,6 +9,22 @@ acceptance. The separately released Production API is Worker version
 `ca83b2f3-02a1-407c-a382-bf9894984683`; the website/API separation and release
 records remain in [deployment architecture](DEPLOYMENT_ARCHITECTURE.md).
 
+
+## Feature branch integration — December 1, 2026
+
+The iOS source branch was fast-forward integrated into `feature/play-together`
+from the reviewed Preview baseline. This keeps the native source available in the
+existing Xcode branch while retaining the dedicated source branch for review and
+rollback reference. The integration changes only `ios-app/` and the iOS parity
+checklist; no website source, API Worker code, database, or Production deployment
+is included. Cloudflare Preview branch builds are enabled for this branch, so
+verify any resulting deployment separately; Production remains unchanged.
+
+The original local checkout still contains pre-existing staged and unstaged
+changes and was not switched or reset as part of this integration. To sync that
+checkout, first preserve or commit its unrelated local edits, then fast-forward
+`feature/play-together` to its remote tip in Xcode/Git.
+
 ## Game reminder correction acceptance — November 30, 2026
 
 **IOS-REMINDERS-2026-11-30:** Production scheduler `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa`, source
