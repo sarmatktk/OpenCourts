@@ -583,9 +583,10 @@ A submodule separates source history, but Cloudflare Pages would still package t
   stable alias and assets are reachable; investigate the immutable-hostname
   discrepancy separately if that URL is needed.
 - No Production Pages/API release, native archive, TestFlight upload, App Store
-  submission, or physical-device acceptance occurred. The original local checkout
-  remains on `feature/play-together` at its older base with existing local changes
-  preserved; it must be saved before a safe local fast-forward.
+  submission, or physical-device acceptance occurred. At this checkpoint the
+  original local checkout remained on `feature/play-together` at its older base
+  with changes preserved. The later December 1 entries record that work's safety
+  stash and the subsequent canonical Xcode branch switch.
 
 ### 2026-12-01 — iOS source reconciled separately from Preview website branch
 
@@ -698,3 +699,36 @@ A submodule separates source history, but Cloudflare Pages would still package t
   safety stash. Before switching its branch, verify that a fresh stash preserves
   the current index/worktree trees and all untracked files; retain the earlier
   safety stash until the switched Xcode project is verified.
+
+### 2026-12-01 — switch canonical Xcode checkout after preservation
+
+- Captured the original mixed checkout with `git stash push -u` before the
+  switch. New recovery stash:
+  `32ffd8ebad4fecae6ddfff8d6c072039356ffcc9`
+  (`Preserve mixed work before Xcode branch switch 2026-12-01`). Its saved
+  summary contains 118 paths, including the staged/index tree, unstaged tracked
+  changes and all previously untracked files. The earlier safety snapshot
+  `0c3c069f85e723d40ec06acb95b02b7e088a1c27` remains in the stash list; neither
+  stash was dropped or applied.
+- Removed the clean temporary iOS sibling worktree after verifying its branch
+  was pushed. Switched the canonical monorepo checkout at
+  `/Users/bigdataanalalytica/Documents/OpenCourts` to
+  `feature/ios-performance-reconciled-20261201`, commit
+  `80ffb7abb96832c9ac4142f127585211dc22c23f`, tracking the same remote commit.
+  `git status --short --branch` is clean. The original `feature/play-together`
+  branch and its `50cd802` base remain available; its working changes are
+  recoverable from the new stash.
+- Built the project through Xcode after switching the canonical checkout:
+  **success**, 9.372 seconds, zero errors. Log:
+  `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/6A5B4004-CB9D-4D33-9081-BAC4507F4BF9/BuildProject/BuildProject-Log-20261201-135446.txt`.
+- API source remains on deployed API revision `38c0eef`; synthetic compatibility
+  checks are on local-only test branch `test/web-api-compatibility-20261201`
+  at `9bb1e199f3722c39ef6b5cbeb586bc55e3ef595f`. The 12/12 browser result used
+  a disposable full-stack overlay and did not publish any service. No Preview or
+  Production deployment, migration, account/provider action, or native store
+  release occurred.
+- Use the canonical checkout for Xcode work. Continue website work from the
+  appropriate feature/Preview checkout and API work from the dedicated API
+  candidate. Keep the new and earlier recovery stashes until the owner confirms
+  they are no longer needed; never apply the entire mixed stash onto a release
+  branch without reclassifying its paths.
