@@ -1,3 +1,4 @@
+import {inboxProjection} from './notification-projection';
 import {groupEventViewSql} from './group-game-access';
 import {unlistedAccessSql} from './game-sharing';
 import {AuthError,hashToken,type AuthDatabase} from './auth';
@@ -59,8 +60,8 @@ export async function invitePlayer(db:AuthDatabase,senderId:string,recipientId:s
  if(!result.meta.changes)throw new AuthError(429,'Invitation could not be sent. Games allow up to 10 invited players. Refresh availability or try again later.');
 }
 
-export async function invitationNotifications(db:AuthDatabase,recipientId:string){
- const rows=(await db.prepare(`SELECT 'invite:'||i.id AS id,g.id AS gameId,g.title AS gameTitle,
+export async function invitationNotifications(db:AuthDatabase,recipientId:string,badgeOnly=false){
+ const rows=(await db.prepare(inboxProjection(`SELECT 'invite:'||i.id AS id,g.id AS gameId,g.title AS gameTitle,
  host.display_name AS displayName,'game_invited' AS kind,i.created_at AS createdAt,i.read_at AS readAt,
  CASE WHEN g.status='cancelled' THEN 'cancelled'
  WHEN g.ends_at<=? THEN CASE WHEN EXISTS(SELECT 1 FROM game_participants p WHERE p.game_id=g.id AND p.player_id=i.recipient_id) THEN 'completed' ELSE 'expired' END
@@ -74,7 +75,7 @@ export async function invitationNotifications(db:AuthDatabase,recipientId:string
  WHERE i.recipient_id=? AND (g.visibility='public' OR (g.visibility='group' AND ${groupEventViewSql('g','i.recipient_id')}) OR (g.visibility='unlisted' AND ${unlistedAccessSql('g','i.recipient_id')})) AND g.organizer_id=i.sender_id AND host.status='active'
  AND NOT EXISTS(SELECT 1 FROM player_blocks b WHERE (b.blocker_id=i.sender_id AND b.blocked_id=i.recipient_id)
  OR (b.blocker_id=i.recipient_id AND b.blocked_id=i.sender_id))
- ORDER BY i.created_at DESC,i.id LIMIT 100`).bind(Date.now(),Date.now(),recipientId).all<Record<string,unknown>>()).results;
+ ORDER BY i.created_at DESC,i.id LIMIT 100`,badgeOnly,true)).bind(Date.now(),Date.now(),recipientId).all<Record<string,unknown>>()).results;
  return rows.map((n):Record<string,unknown>=>({...n,archived:['expired','completed','cancelled'].includes(String(n.invitationStatus))}));
 }
 

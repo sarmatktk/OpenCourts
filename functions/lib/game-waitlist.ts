@@ -1,4 +1,6 @@
+import {inboxProjection} from './notification-projection';
 import {AuthError,json,type AuthDatabase} from './auth';
+import {scheduleMapGames} from './schedule-map';
 const eligible=`EXISTS(SELECT 1 FROM games g JOIN tennis_groups t ON t.id=g.group_id JOIN group_memberships m ON m.group_id=t.id JOIN players p ON p.id=m.player_id WHERE g.id=game_waitlist.game_id AND g.visibility='group' AND g.status='scheduled' AND g.starts_at>? AND t.status='active' AND m.player_id=game_waitlist.player_id AND m.status='active' AND p.status='active' AND NOT EXISTS(SELECT 1 FROM player_blocks b WHERE (b.blocker_id=g.organizer_id AND b.blocked_id=p.id) OR (b.blocker_id=p.id AND b.blocked_id=g.organizer_id)) AND NOT EXISTS(SELECT 1 FROM game_join_requests r WHERE r.game_id=g.id AND r.player_id=p.id AND r.status IN ('rejected','removed')))`;
 export async function refreshWaitlist(db:AuthDatabase,id:string){
  const now=Date.now();
@@ -23,17 +25,20 @@ export async function waitlistAction(db:AuthDatabase,id:string,actor:string,acti
  await db.prepare(`INSERT INTO game_waitlist(game_id,player_id,status,created_at) SELECT ?,?,'waiting',? WHERE ${active} AND EXISTS(SELECT 1 FROM games WHERE id=? AND visibility='group' AND status='scheduled' AND starts_at>? AND organizer_id!=?) AND NOT EXISTS(SELECT 1 FROM game_participants WHERE game_id=? AND player_id=?) AND NOT EXISTS(SELECT 1 FROM game_join_requests WHERE game_id=? AND player_id=? AND status IN ('rejected','removed')) ON CONFLICT(game_id,player_id) DO UPDATE SET status='waiting',created_at=excluded.created_at,offer_expires_at=NULL WHERE game_waitlist.status='expired'`).bind(id,actor,now,...auth,id,now,actor,id,actor,id,actor).run();
  await refreshWaitlist(db,id);return json({ok:true});
 }
-export async function waitlistNotifications(db:AuthDatabase,actor:string){
- const ids=(await db.prepare("SELECT DISTINCT w.game_id FROM game_waitlist w JOIN games g ON g.id=w.game_id JOIN group_memberships m ON m.group_id=g.group_id WHERE m.player_id=? AND m.status='active' LIMIT 100").bind(actor).all<{game_id:string}>()).results;
+export async function waitlistNotifications(db:AuthDatabase,actor:string,badgeOnly=false){
+ // Inbox advances only queues that can produce an offer for this recipient.
+ // Refresh still processes the entire selected queue, preserving earlier players'
+ // priority. Background push/APNs maintenance independently advances other games.
+ const ids=(await db.prepare("SELECT w.game_id FROM game_waitlist w JOIN games g ON g.id=w.game_id JOIN group_memberships m ON m.group_id=g.group_id WHERE w.player_id=? AND w.status IN ('waiting','offered') AND m.player_id=? AND m.status='active' AND g.status='scheduled' AND g.starts_at>? ORDER BY g.starts_at,g.id LIMIT 100").bind(actor,actor,Date.now()).all<{game_id:string}>()).results;
  for(const g of ids)await refreshWaitlist(db,g.game_id);
- return (await db.prepare(`SELECT 'wait:'||w.game_id AS id,g.id AS gameId,g.title AS gameTitle,'A place is available' AS displayName,'waitlist_offer' AS kind,w.offered_at AS createdAt,w.read_at AS readAt,w.offer_expires_at AS offerExpiresAt FROM game_waitlist w JOIN games g ON g.id=w.game_id WHERE w.player_id=? AND w.status='offered' AND w.offer_expires_at>? AND ${eligible.replaceAll('game_waitlist.','w.')}`).bind(actor,Date.now(),Date.now()).all<Record<string,unknown>>()).results;
+ return (await db.prepare(inboxProjection(`SELECT 'wait:'||w.game_id AS id,g.id AS gameId,g.title AS gameTitle,'A place is available' AS displayName,'waitlist_offer' AS kind,w.offered_at AS createdAt,w.read_at AS readAt,w.offer_expires_at AS offerExpiresAt FROM game_waitlist w JOIN games g ON g.id=w.game_id WHERE w.player_id=? AND w.status='offered' AND w.offer_expires_at>? AND ${eligible.replaceAll('game_waitlist.','w.')}`,badgeOnly)).bind(actor,Date.now(),Date.now()).all<Record<string,unknown>>()).results;
 }
 
-export async function myWaitlistedGames(db:AuthDatabase,actor:string){
+export async function myWaitlistedGames(db:AuthDatabase,actor:string,includeMap=false){
  const ids=(await db.prepare("SELECT w.game_id FROM game_waitlist w JOIN games g ON g.id=w.game_id JOIN group_memberships m ON m.group_id=g.group_id WHERE w.player_id=? AND m.player_id=? AND m.status='active' AND g.status='scheduled' AND g.starts_at>? ORDER BY g.starts_at LIMIT 100").bind(actor,actor,Date.now()).all<{game_id:string}>()).results;
  for(const g of ids)await refreshWaitlist(db,g.game_id);
  const rows=(await db.prepare(`SELECT g.id,g.title,g.starts_at,g.ends_at,g.time_zone,g.court_name,g.status,0 AS joined,0 AS isOrganizer,'waitlisted' AS section,w.status AS waitlistStatus,w.offer_expires_at AS offerExpiresAt,CASE WHEN w.status='waiting' THEN (SELECT COUNT(*) FROM game_waitlist q WHERE q.game_id=w.game_id AND q.status='waiting' AND (q.created_at<w.created_at OR (q.created_at=w.created_at AND q.player_id<=w.player_id))) ELSE NULL END AS position FROM game_waitlist w JOIN games g ON g.id=w.game_id WHERE w.player_id=? AND w.status IN ('waiting','offered') AND (w.status='waiting' OR w.offer_expires_at>?) AND ${eligible.replaceAll('game_waitlist.','w.')} ORDER BY g.starts_at,g.id LIMIT 100`).bind(actor,Date.now(),Date.now()).all()).results;
- return json({games:rows,nextCursor:null});
+ return json({games:rows.map(g=>({...g,isOrganizer:false})),nextCursor:null,...(includeMap?{mapGames:await scheduleMapGames(db,actor,rows)}:{})});
 }
 export async function hostWaitlist(db:AuthDatabase,id:string){
  await refreshWaitlist(db,id);

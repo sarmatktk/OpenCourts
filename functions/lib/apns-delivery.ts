@@ -5,7 +5,7 @@ import {eventStillVisible,type Delivery} from './push-delivery';
 import {cleanupNativePushDevices,nativePushRecipientEnabled,nativePushSchemaReady} from './native-push';
 import {chatSchemaReady} from './series-chat';
 import {refreshWaitlist} from './game-waitlist';
-import {notificationInbox} from './notification-inbox';
+import {notificationBadgeCount} from './notification-inbox';
 
 type NativeDelivery=Delivery&{native_environment:string;native_topic:string};
 async function eligible(db:AuthDatabase,d:NativeDelivery,now:number,environment:string,topic:string){
@@ -45,9 +45,7 @@ export async function drainAPNs(db:AuthDatabase,env:PushEnv,injected?:APNsClient
    // A recurring-chat retarget during final checks must not send the older route.
    let badgeCount:number|undefined;
    try{
-    const inbox=await notificationInbox(db,d.recipient_id);
-    badgeCount=inbox.filter(value=>!!value&&typeof value==='object'&&'readAt' in value&&
-     (value as {readAt?:unknown}).readAt==null&&(!('archived' in value)||(value as {archived?:unknown}).archived!==true)).length;
+    badgeCount=await notificationBadgeCount(db,d.recipient_id);
    }catch{
     // A badge count failure must not suppress an otherwise authorized alert.
    }

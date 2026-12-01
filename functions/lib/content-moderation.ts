@@ -1,9 +1,51 @@
-import {AuthError,type AuthDatabase,type AuthEnv} from './auth';
+import {AuthError,hashToken,type AuthDatabase,type AuthEnv} from './auth';
 
 export interface WorkersAI {
   run(model:string,input:Record<string,unknown>):Promise<unknown>;
 }
-export type ContentModerationEnv=Pick<AuthEnv,'OPENAI_API_KEY'|'OPENAI_MODERATION_DAILY_LIMIT'|'WORKERS_AI_MODERATION_DAILY_LIMIT'|'AI'>;
+export type ContentModerationEnv=Pick<AuthEnv,'OPENAI_API_KEY'|'OPENAI_MODERATION_DAILY_LIMIT'|'WORKERS_AI_MODERATION_DAILY_LIMIT'|'AI'|'CONTENT_MODERATION_TIMING_ENABLED'>;
+
+// Share only identical concurrent classifications, never completed verdicts.
+// DB and environment object identity prevent cross-environment/binding reuse.
+const classifications=new WeakMap<AuthDatabase,WeakMap<ContentModerationEnv,Map<string,Promise<void>>>>();
+const aiBindings=new WeakMap<WorkersAI,number>();let nextAIBinding=0;
+async function classifyOnce(db:AuthDatabase,env:ContentModerationEnv,actor:string,text:string,now:number){
+ let environments=classifications.get(db);
+ if(!environments){environments=new WeakMap();classifications.set(db,environments);}
+ let flights=environments.get(env);
+ if(!flights){flights=new Map();environments.set(env,flights);}
+ // Capture configuration so a rotated credential/binding cannot inherit old work.
+ const configuration:ContentModerationEnv={OPENAI_API_KEY:env.OPENAI_API_KEY,AI:env.AI,
+  OPENAI_MODERATION_DAILY_LIMIT:env.OPENAI_MODERATION_DAILY_LIMIT,
+  WORKERS_AI_MODERATION_DAILY_LIMIT:env.WORKERS_AI_MODERATION_DAILY_LIMIT,
+  CONTENT_MODERATION_TIMING_ENABLED:env.CONTENT_MODERATION_TIMING_ENABLED};
+ let aiID=0;
+ if(configuration.AI){
+  aiID=aiBindings.get(configuration.AI)??++nextAIBinding;
+  aiBindings.set(configuration.AI,aiID);
+ }
+ const key=await hashToken(JSON.stringify([actor,text,configuration.OPENAI_API_KEY,
+  configuration.OPENAI_MODERATION_DAILY_LIMIT,configuration.WORKERS_AI_MODERATION_DAILY_LIMIT,aiID]));
+ const existing=flights.get(key);
+ if(existing)return existing;
+ // Bound isolate memory without queuing or refusing otherwise authorized sends.
+ if(flights.size>=32)return moderateWithProviders(db,configuration,text,now);
+ const operation=moderateWithProviders(db,configuration,text,now);
+ flights.set(key,operation);
+ try{await operation;}finally{if(flights.get(key)===operation)flights.delete(key);}
+}
+
+async function timedProvider(env:ContentModerationEnv,provider:ProviderName,operation:()=>Promise<boolean>){
+ if(env.CONTENT_MODERATION_TIMING_ENABLED!=='true')return operation();
+ const started=performance.now();let outcome='error';
+ try{const unsafe=await operation();outcome=unsafe?'unsafe':'safe';return unsafe;}
+ finally{
+  // Opt-in diagnostics avoid a persistent write/log for every healthy send.
+  console.info('Content moderation timing',{
+   provider,outcome,durationMs:Math.max(0,Math.round(performance.now()-started))
+  });
+ }
+}
 
 const DAY=86_400_000,MINUTE=60_000;
 const model='@cf/meta/llama-guard-3-8b';
@@ -212,24 +254,30 @@ export async function moderateUserContent(db:AuthDatabase,env:ContentModerationE
   const text=parts.join('\n').trim();
   if(!await reserve(db,`actor:${actorId}:minute`,now,MINUTE,1,20)||!await reserve(db,`actor:${actorId}:day`,now,DAY,1,80))throw new AuthError(429,'You have sent too many messages for moderation. Please wait and try again.');
   if(containsBlockedContent(text))throw new AuthError(422,rejectedMessage);
+  // Every attempt still pays its own actor rate limits, including shared work.
+  await classifyOnce(db,env,actorId,text,now);
+}
+
+async function moderateWithProviders(db:AuthDatabase,env:ContentModerationEnv,text:string,now:number){
   const units=Math.ceil(text.length/2)+128;
   const openLimit=configuredLimit(env.OPENAI_MODERATION_DAILY_LIMIT,4000,4000);
   const fallbackLimit=configuredLimit(env.WORKERS_AI_MODERATION_DAILY_LIMIT,50,50);
 
-  if(env.OPENAI_API_KEY&&await providerAllowed(db,'openai',now,units,openLimit,200,8000)){
+  const primaryKey=env.OPENAI_API_KEY,fallback=env.AI;
+  if(primaryKey&&await providerAllowed(db,'openai',now,units,openLimit,200,8000)){
     try{
-      if(await openAIModerates(text,env.OPENAI_API_KEY))throw new AuthError(422,rejectedMessage);
+      if(await timedProvider(env,'openai',()=>openAIModerates(text,primaryKey)))throw new AuthError(422,rejectedMessage);
       return;
     }catch(error){if(error instanceof AuthError)throw error;console.warn('Content moderation provider failed',{provider:'openai',...providerFailureDetails('openai',error)});}
   }
 
   const fallbackNeurons=Math.ceil((Math.ceil(text.length/2)+512)*44_003/1_000_000)+Math.ceil(128*2_730/1_000_000);
-  if(!env.AI){console.warn('Content moderation fallback unavailable',{provider:'workers-ai',reason:'binding_missing'});}
+  if(!fallback){console.warn('Content moderation fallback unavailable',{provider:'workers-ai',reason:'binding_missing'});}
   else if(!await providerAllowed(db,'workers-ai',now,1,fallbackLimit,10,10)){console.warn('Content moderation fallback unavailable',{provider:'workers-ai',reason:'request_limit'});}
   else if(!await reserve(db,'workers-ai-neurons:day',now,DAY,fallbackNeurons,50,4000)){console.warn('Content moderation fallback unavailable',{provider:'workers-ai',reason:'neuron_budget'});}
   else{
     try{
-      if(await workersAIModerates(text,env.AI))throw new AuthError(422,rejectedMessage);
+      if(await timedProvider(env,'workers-ai',()=>workersAIModerates(text,fallback)))throw new AuthError(422,rejectedMessage);
       return;
     }catch(error){if(error instanceof AuthError)throw error;console.warn('Content moderation provider failed',{provider:'workers-ai',...providerFailureDetails('workers-ai',error)});}
   }

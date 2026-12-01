@@ -1,3 +1,4 @@
+import {inboxProjection} from './notification-projection';
 import {notificationBatch} from './notification-action';
 import {AuthError,checkOrigin,checkCsrf,requireSession,session,json,readJson,hashToken,type AuthDatabase,type AuthEnv} from './auth';
 import {unlistedAccessSql} from './game-sharing';
@@ -32,6 +33,6 @@ export async function gameSeries(request:Request,env:AuthEnv,db:AuthDatabase,ori
  return json({ok:true,changed:affected.length});
 }
 
-export async function scheduleNotifications(db:AuthDatabase,actor:string){
- return (await db.prepare(`SELECT 'schedule:'||n.id AS id,g.id AS gameId,g.title AS gameTitle,'The schedule' AS displayName,'schedule_changed' AS kind,n.old_start AS oldStart,n.new_start AS newStart,g.time_zone AS timeZone,n.created_at AS createdAt,n.read_at AS readAt FROM game_schedule_notifications n JOIN games g ON g.id=n.game_id JOIN players p ON p.id=g.organizer_id WHERE n.recipient_id=? AND p.status='active' AND (g.visibility='public' OR (g.visibility='group' AND ${groupEventViewSql('g','n.recipient_id')}) OR (g.visibility='unlisted' AND ${unlistedAccessSql('g','n.recipient_id')})) ORDER BY n.created_at DESC,n.id LIMIT 100`).bind(actor).all<Record<string,unknown>>()).results;
+export async function scheduleNotifications(db:AuthDatabase,actor:string,badgeOnly=false){
+ return (await db.prepare(inboxProjection(`SELECT 'schedule:'||n.id AS id,g.id AS gameId,g.title AS gameTitle,'The schedule' AS displayName,'schedule_changed' AS kind,n.old_start AS oldStart,n.new_start AS newStart,g.time_zone AS timeZone,n.created_at AS createdAt,n.read_at AS readAt FROM game_schedule_notifications n JOIN games g ON g.id=n.game_id JOIN players p ON p.id=g.organizer_id WHERE n.recipient_id=? AND p.status='active' AND (g.visibility='public' OR (g.visibility='group' AND ${groupEventViewSql('g','n.recipient_id')}) OR (g.visibility='unlisted' AND ${unlistedAccessSql('g','n.recipient_id')})) ORDER BY n.created_at DESC,n.id LIMIT 100`,badgeOnly)).bind(actor).all<Record<string,unknown>>()).results;
 }

@@ -1,3 +1,4 @@
+import {projection,gameDto,type GameRow} from './game-projection';
 import {gameChat} from './game-chat';
 import {gameSeries} from './game-series';
 import {gameSharing,canViewUnlisted,unlistedAccessSql} from './game-sharing';
@@ -14,7 +15,6 @@ import { gameStart } from './game-time';
 
 export type GamesEnv = AuthEnv & { GEOAPIFY_API_KEY?: string };
 type Court = { id:string; name:string; lat:number; lon:number; access:'public'|'unknown'; courtCount?:number };
-type GameRow = { organizer_id:string;visibility:string;group_id:string|null;group_visibility:string|null; id:string; title:string; court_id:string; court_name:string; court_lat:number; court_lon:number; court_access:string; starts_at:number; ends_at:number; time_zone:string; format:string; series_id:string|null;series_week:number|null;series_weeks:number|null;court_count:number; capacity:number; skill_preference:string; status:string; join_policy:string; notes:string; organizer_name:string; organizer_playing:number; player_count:number };
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail=(message:string):never=>{throw new AuthError(400,message);};
 function text(value:unknown,max:number,label:string,required=false){
@@ -110,10 +110,6 @@ async function selectCourts(request:Request,db:AuthDatabase,env:GamesEnv,origin:
     return {...court,distanceMiles:Math.round(milesBetween(center,court)*10)/10,selectionToken:await courtSelectionToken(court,player.id,env,origin)};
   }));
   return json({courts:signed});
-}
-const projection=`g.organizer_id,g.visibility,g.group_id,(SELECT visibility FROM tennis_groups gv WHERE gv.id=g.group_id) AS group_visibility,g.id,g.title,g.court_id,g.court_name,g.court_lat,g.court_lon,g.court_access,g.starts_at,g.ends_at,g.time_zone,g.format,g.series_id,g.series_week,g.series_weeks,g.court_count,COALESCE(g.event_capacity,g.capacity) AS capacity,g.skill_preference,g.status,g.join_policy,g.notes,p.display_name AS organizer_name,EXISTS(SELECT 1 FROM game_participants op WHERE op.game_id=g.id AND op.player_id=g.organizer_id) AS organizer_playing,(SELECT COALESCE(SUM(1+gp.guest_count),0) FROM game_participants gp WHERE gp.game_id=g.id) AS player_count`;
-function gameDto(row:GameRow,detail=false,includeOrganizerId=false){
-  return {visibility:row.visibility,groupId:row.group_id,groupVisibility:row.group_visibility,id:row.id,title:row.title,court:{id:row.court_id,name:row.court_name,lat:row.court_lat,lon:row.court_lon,access:row.court_access},startsAt:new Date(row.starts_at).toISOString(),endsAt:new Date(row.ends_at).toISOString(),timeZone:row.time_zone,format:row.format,courtCount:row.court_count,seriesId:row.series_id,seriesWeek:row.series_week,seriesWeeks:row.series_weeks,capacity:row.capacity,skillPreference:row.skill_preference,status:row.status,joinPolicy:row.join_policy,organizer:{...(includeOrganizerId?{id:row.organizer_id}:{}),displayName:row.organizer_name},organizerPlaying:!!row.organizer_playing,playerCount:row.player_count,...(detail?{notes:row.notes}:{})};
 }
 function hostDecisionVisibilitySql(game:string,player:string){
  return `NOT EXISTS(SELECT 1 FROM game_join_requests decision WHERE decision.game_id=${game}.id AND decision.player_id=${player} AND (decision.status='removed' OR (decision.status='rejected' AND NOT EXISTS(SELECT 1 FROM player_game_invitations reinvite WHERE reinvite.game_id=${game}.id AND reinvite.recipient_id=${player} AND reinvite.sender_id=${game}.organizer_id AND reinvite.created_at>decision.updated_at))))`;

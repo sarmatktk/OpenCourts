@@ -34,6 +34,7 @@ export interface AuthEnv {
   NATIVE_AUTH_PRODUCTION_ENABLED?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODERATION_DAILY_LIMIT?: string;
+  CONTENT_MODERATION_TIMING_ENABLED?: string;
   WORKERS_AI_MODERATION_DAILY_LIMIT?: string;
   AI?: { run(model:string,input:Record<string,unknown>):Promise<unknown> };
 }
