@@ -1,28 +1,6 @@
 # Play Together: native iOS implementation blueprint
 
-## Current group-game policy — November 21, 2026
-
-User clarification supersedes historical public-group event exceptions (including migration 0022 and the November 18 public-event rollout notes): **all group games are members-only, in both public and private groups**. Public visibility exposes the limited group preview, never its games. A player requests group membership first; an active Owner, Co-owner or Organizer approves the request; only then can that approved active member view/join group games, subject to capacity and existing lifecycle rules. Pending, rejected, removed and signed-out players have no group-game access. Game-host approval, invitations and shared URLs cannot substitute for membership approval. Standalone public/unlisted games retain their separate host-approval rules. Organizers approve/reject membership requests but do not gain group metadata, role-assignment, archive or other managers' game powers. Legacy Admin compatibility remains existing behavior.
-
-Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. This migration and server changes have **not been applied remotely**. Previously deployed behavior remains until an approved server rollout. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI remains batch 6 work; native request/leave and approved-member game navigation exist.
-
-Historical baseline verified November 18, 2026; Preview release 31bafac6, database migrations through 0023 on live Preview. Host queue and Waitlisted schedule APIs are published to Preview. This is a handoff for building Swift UI against the shared backend, not a claim that native authentication is implemented. Latest release entries supersede older decisions in the chronological documents.
-
-## Current upgrade handover - November 21, 2026
-
-The November 18 baseline below is historical, not a complete description of the current production product. Production now includes migrations through 0033. Use the newest entries in PLAY_TOGETHER_HANDOFF.md, PLAY_TOGETHER_TEST_RESULTS.md and qa-evidence/production-launch-status.json for release state; older pending/Preview entries describe their date only. Database migrations are server deployment work, never client work.
-
-Include these newer areas in iOS upgrade planning:
-
-- Member-only group discussions: posts, replies, likes, author role labels, discussion counts and three-dot content menus. Staff posts notify eligible other members through existing notification preferences. See GROUP_DISCUSSIONS.md and the current backend for authorization and payload contracts.
-- Game and group-series chat: dialog presentation, compact messages, avatars, unread indicators, latest-message scrolling and membership system messages. Preserve the implemented access, retention, inactivity and administrator exceptions; confirm exact contracts against the current chat implementation rather than the historical rules below.
-- Shared profile avatars across Players, games and groups use one explicit photo-sharing choice. A saved photo is required before enabling it; removal disables sharing. Server authorization and blocking still apply. The earlier account-private-only media description below is superseded.
-- Updated attendance/guest and capacity controls, including organizer attendance independent of game continuation, privileged guest handling and separate guest approval. Use current server rules and tests rather than implementing eligibility in the client alone.
-- Compact Players listing: avatar/name with Invite to game, location pin, responsive wrapping, and Block/Report under the three-dot menu. Preserve accessible labels and equivalent native menus.
-- Current adult-only account eligibility, privacy/terms, account deletion with recent authentication, safety reporting and site moderation. Use the live policy copy and current account APIs.
-- Push delivery and notification preferences: consult NOTIFICATION_ARCHITECTURE.md and current sender/access checks. Existing web-push success does not establish native APNs support. Native authentication and native push integration must be verified independently for the iOS implementation.
-
-This is an upgrade scope/index, not a claim that native iOS is implemented or tested. Keep the native authentication warning below until a native flow is explicitly implemented and verified. Production web UI improvements do not automatically update an existing native iOS app.
+Verified November 18, 2026; Preview release 31bafac6, database migrations through 0023 on live Preview. Host queue and Waitlisted schedule APIs are published to Preview. This is a handoff for building Swift UI against the shared backend, not a claim that native authentication is implemented. Latest release entries supersede older decisions in the chronological documents.
 
 ## Read these first
 
@@ -51,16 +29,16 @@ Use Feed as the signed-in community landing screen; provide Find Games, My Games
 | Area | Current behavior |
 | --- | --- |
 | Game visibility | Public discovery; unlisted authorized invitation access; group-event visibility follows current parent group: public events visible to everyone, private events restricted to approved members. |
-| Group discovery | Both public/private groups have limited discoverable previews. All group games require approved membership; only standalone public games appear in public discovery. Member lists and other members-only content stay restricted in both group types. No hidden groups. |
+| Group discovery | Both public/private groups have limited discoverable previews. Private-group events require approved membership. Public-group events appear in the All feed and discovery for nonmembers; member lists and other members-only content stay restricted in both group types. No hidden groups. |
 | Roles | One permanent primary Owner, at most one active Co-owner and one Organizer. Only Owner assigns roles; others are Members. Co-owner manages group; Organizer creates/manages own games. Legacy Admin compatibility remains in existing records. |
 | Role loss | Upcoming games of a departing/demoted Organizer transfer to primary Owner through server lifecycle rules. |
-| Joining | Approved group members join directly when space is available. Nonmembers must first obtain group membership approval. Public/unlisted standalone games require game-host approval. Event approval never creates group membership. Host already occupies one place and cannot self-invite/join. |
+| Joining | Approved group members join directly when space is available. Nonmembers request host approval for public-group events; public/unlisted standalone games also require approval. Event approval never creates group membership. Host already occupies one place and cannot self-invite/join. |
 | Capacity | Singles/doubles is per-court format; 1-16 courts planned, total attendance up to 128. Defaults 2 or 4 players per court; extra rotation allowed. Includes host and approved guests. Never a court reservation. |
-| Guests | Confirmed participant can add/request up to three guest places. Group Owner/Co-owner/Organizer can directly add their own and decide other group members' requests; standalone host alone decides. Requests do not reserve capacity; full-capacity approval remains pending. Guests gain no group membership/private content/chat access. |
+| Guests | Confirmed participant requests up to three guest places; host approval required. Guests count toward attendance but gain no group membership/private access. |
 | Cancellation | Players withdraw requests or leave confirmed games, optionally giving host a private reason; places/guests released and host notified. Host cancels the game. |
 | Invitations | Ten distinct player invitees per game, no reserved capacity; self, blocked and unavailable accounts excluded. Direct unlisted access is recipient-specific, revocable and expires within seven days or at start. Shared links are not addressed to a named recipient and can be forwarded. |
 | Weekly series | 2-12 weekly occurrences, including first, same local weekday/time, every date within 180 days. DST validation server-side. Each occurrence has independent invitations, attendance, guests, waitlist, edits/cancellation. No auto-enrollment. Series management supports single/future schedule edits and cancellations, published in 31bafac6/schema0023. |
-| Waitlist | Group games only; signup order with deterministic tie-breaker. One-player offers reserve capacity for two hours or until start. Accept or leave. Expired offers advance on game/inbox refresh; no scheduled worker. Guests are not queued and follow the role-based approval policy above. |
+| Waitlist | Group games only; signup order with deterministic tie-breaker. One-player offers reserve capacity for two hours or until start. Accept or leave. Expired offers advance on game/inbox refresh; no scheduled worker. Guests still need separate approval. |
 | Notifications | In-app polling only; no push/email delivery. Recheck authorization before showing private content. |
 | Player search | Opt-in discovery; city/name and ZIP-to-general-area matching. Not precise-distance matching; results are paginated/capped and exclude blocked/ineligible people. |
 | Media | Profile photo currently account-private; group cover explicitly public even for private groups. Server resizes/processes images; do not infer public avatar access. |
@@ -81,7 +59,7 @@ All paths below start with /api/. Consult implementation/types and tests for ful
 | Guests | GET games/:id/guests; POST request-guests/cancel-guests/approve-guests/reject-guests. functions/lib/game-guests.ts |
 | Waitlist | POST games/:id/join-waitlist, leave-waitlist, accept-waitlist. GET participation returns own waitlist status/position/expiry and availablePlaces. GET games/mine?view=waitlisted returns own eligible waiting/offered games (up to 100) with waitlistStatus, position and offerExpiresAt. GET games/:id/waitlist is host/authorized-manager-only and returns up to 200 queue entries with displayName, status and expiresAt. functions/lib/game-waitlist.ts |
 | Notifications | GET games/notifications; POST games/notifications/read. Prefixes distinguish game/group/guest/player-invite/waitlist entries. functions/lib/game-participation.ts |
-| Player invites | GET players/game-invitees?gameId=...&q=...; POST players/invite-game with gameId/playerId. Invitee results may include coarse `activityStatus` (`recent`, `today`, `yesterday`, `week`, `older`, `unknown`) for the website/native picker badge; never expose exact activity timestamps. Player-search picker uses GET players/invitable-games?playerId=... |
+| Player invites | GET players/game-invitees?gameId=...&q=...; POST players/invite-game with gameId/playerId. Player-search picker uses GET players/invitable-games?playerId=... |
 | Unlisted access | games/:id/share-links, revoke-link; games/invitation-accept. functions/lib/game-sharing.ts |
 | Groups | GET/POST groups; GET groups/mine, groups/:id, members/requests; request/approve/reject/remove/role/leave/edit/archive actions. functions/lib/groups.ts |
 | Group invitations | groups/:id/invitations, revoke-invitation; groups/invitation-preview, invitation-accept. functions/lib/group-invitations.ts |
@@ -120,7 +98,7 @@ Web calendar now uses explicit hour/minute fields and AM/PM buttons instead of n
 
 ## Latest approved group visibility decision (published in 03fdacfb, November 18)
 
-Historical, superseded by the November 21 policy above: Group picker labels are Public and Private. Public-group events were publicly viewable, including anonymous discovery/details/All feed. My Groups filter still means actual memberships. Private-group events require current approved membership across feed/search/details/notifications. Other group content and member lists remain restricted in either case. Group event API retains visibility="group" and adds groupVisibility="public" or "private"; do not equate group kind with private access. Participation returns isGroupMember and viewer-specific joinPolicy: instant for approved members, approval for outsiders to public events. Waitlists remain approved-member-only. Public-group hosts can invite outsiders under existing per-event invitation limits.
+Group picker labels are Public and Private. Public-group events are publicly viewable, including anonymous discovery/details/All feed. My Groups filter still means actual memberships. Private-group events require current approved membership across feed/search/details/notifications. Other group content and member lists remain restricted in either case. Group event API retains visibility="group" and adds groupVisibility="public" or "private"; do not equate group kind with private access. Participation returns isGroupMember and viewer-specific joinPolicy: instant for approved members, approval for outsiders to public events. Waitlists remain approved-member-only. Public-group hosts can invite outsiders under existing per-event invitation limits.
 
 Migration 0022 updates database participation guard to permit a nonmember only through host approval of a pending public-group event request. Changing Public to Private removes outsider requests and future attendance; API visibility checks immediately hide event content. Shared public group URLs must not bypass later privacy changes. These changes are published on Preview after approved development migration 0022. No native authentication change.
 
@@ -163,10 +141,3 @@ Version1 push payload now carries target {type:game|group,id:UUID}. Swift should
 > (management capability). Game DTO adds organizerPlaying. Organizers not playing
 > remain in My Games and retain management; attendance changes affect one occurrence.
 
-
-
-November22 native series continuation: NativeSeriesManagement.swift now uses the existing bearer/CSRF transport for authorized GET series, explicit read-only POST preview, and planHash/request-ID POST apply. The earlier cookie-only/no-native-endpoint statement is historical for the current checkout. Native occurrence/date/capacity/exception rows, single/future reschedule/cancel, changed/skipped review, explicit keep/confirm and original-actor exact-body ambiguous retries are implemented locally. Full627 backend checks, Swift date/payload fixtures and light/dark network-free row previews pass. No live schedule preview/apply or physical installation; managed-game runtime, races/accessibility/device acceptance remains pending. See latest iOS handover/worklist for exact evidence and batch8 photo continuation.
-
-### Native game invite rows — compact phone layout (November 28, 2026)
-
-Invitee rows now keep the player name and Invite action on one line, with a location pin, general location, and activity badge together beneath the name. This reduces vertical whitespace so more players fit on screen. iOS-only presentation change; API behavior, website, backend, and database are unchanged.

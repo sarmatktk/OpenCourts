@@ -1,8 +1,7 @@
 node_modules/
 dist/
-dist-release/
 dist-frontend/
-dist-preview/
+dist-release/
 playwright-report/
 test-results/
 .wrangler/
@@ -25,7 +24,6 @@ court-data.json
 *.jks
 *.keystore
 *.mobileprovision
-development/wrangler.apns-sandbox.json
 *.db
 *.db-*
 *.sqlite

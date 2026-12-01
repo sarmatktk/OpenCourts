@@ -1,45 +1,4 @@
-# Play Together: product decisions, architecture and progress
-
-## Current status — November 27, 2026
-
-This document retains the product decisions and implementation history below.
-For live release state, use the [Play Together handoff](PLAY_TOGETHER_HANDOFF.md),
-[release checklist](PLAY_TOGETHER_RELEASE_CHECKLIST.md), and
-[Production issue handover](PRODUCTION_ISSUE_HANDOVER.md). Production and the
-feature Preview are separate environments. The Production website/API has the
-24-hour and 3-hour game reminder inbox path and approximate player activity
-labels deployed; real reminder delivery still needs natural, platform-specific
-confirmation. The owner reports the current native iOS build is in App Review.
-
-Entries below are dated implementation snapshots. Their old shell commands,
-deployment steps, and statements that something is local-only, pending rollout,
-or not implemented are historical evidence; **do not execute or rely on them as
-current procedures**. The current deployment and migration instructions are
-centralized in [DEPLOYMENT_WORKFLOW.md](DEPLOYMENT_WORKFLOW.md) and
-[DEPLOYMENT_ARCHITECTURE.md](DEPLOYMENT_ARCHITECTURE.md).
-
-## November 24, 2026 - Capacity reduction Preview update
-
-Published the game-capacity edit handler to the feature Preview as deployment
-`6b9814ed-79a5-4066-b205-b39d1d12f7ee` (`https://6b9814ed.opencourts.pages.dev`);
-the stable alias is `https://feature-play-together.opencourts.pages.dev`. This
-release includes the existing server preview/demotion flow: reducing capacity
-moves the newest non-host party or parties out of confirmed attendance; group
-players enter the waitlist and standalone players return to pending host approval.
-The host and active reserved offers are preserved. The isolated Preview build was
-based on feature commit `22c0e9f` with only `functions/lib/game-edit.ts` overlaid;
-the development database already had migration0031. No migration, production
-deployment, Git push or unrelated working-tree change was included. Stable Preview
-`/api/games` and `/play-together` returned HTTP200. Physical-device confirmation of
-the four-to-two-place change remains open.
-
 ## Direct guest contract - November 20, 2026
-
-## Current group-game policy — November 21, 2026
-
-User clarification supersedes historical public-group event exceptions (including migration 0022 and the November 18 public-event rollout notes): **all group games are members-only, in both public and private groups**. Public visibility exposes the limited group preview, never its games. A player requests group membership first; an active Owner, Co-owner or Organizer approves the request; only then can that approved active member view/join group games, subject to capacity and existing lifecycle rules. Pending, rejected, removed and signed-out players have no group-game access. Game-host approval, invitations and shared URLs cannot substitute for membership approval. Standalone public/unlisted games retain their separate host-approval rules. Organizers approve/reject membership requests but do not gain group metadata, role-assignment, archive or other managers' game powers. Legacy Admin compatibility remains existing behavior.
-
-Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. This migration and server changes have **not been applied remotely**. Previously deployed behavior remains until an approved server rollout. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI remains batch 6 work; native request/leave and approved-member game navigation exist.
 
 Preview 1019f776: GET games/:id/guests includes canAddGuestsDirectly. It is true
 for current active group owners/co-owners/assigned organizers or the non-group
@@ -47,10 +6,8 @@ host; it does not imply a confirmed playing place. own remains null until the
 player confirms a place. POST request-guests atomically confirms eligible staff's
 own guests immediately (response approved:true), subject to occupancy, reserved
 places, live role/session and open-game checks. Other players create pending
-requests, including when the game is full; pending requests do not reserve places.
-Hosts can approve only when capacity is available at approval time. Existing
-confirmed/pending guest places must be cancelled before replacement. One to three
-guests, confirmed sponsor required. No schema change.
+requests. Existing confirmed/pending guest places must be cancelled before
+replacement. One to three guests, confirmed sponsor required. No schema change.
 This supersedes historical blanket guest-approval descriptions below.
 
 ## App testing readiness ? November 19, 2026
@@ -258,7 +215,7 @@ Next physical-device/two-account QA: fill group game, join queue, cancel a confi
 
 ## November 18 ? Group game waitlist implemented locally
 
-Approved feature: full group games offer Join waitlist to approved members. FIFO by created_at/player_id; each offer reserves one place for two hours or until start, whichever comes first. Player can accept or leave the queue. Expired offers become inactive and next player is promoted on game/inbox refresh. Cancelling attendance or approved guests refreshes the queue. No email/push or scheduled worker: promotion/expiry refreshes lazily through participation and inbox; do not promise background delivery. Each weekly occurrence has its own queue. Guests are not queued and follow the current role-based guest policy at the top of this document. Other players' identities are not exposed to waiting members.
+Approved feature: full group games offer Join waitlist to approved members. FIFO by created_at/player_id; each offer reserves one place for two hours or until start, whichever comes first. Player can accept or leave the queue. Expired offers become inactive and next player is promoted on game/inbox refresh. Cancelling attendance or approved guests refreshes the queue. No email/push or scheduled worker: promotion/expiry refreshes lazily through participation and inbox; do not promise background delivery. Each weekly occurrence has its own queue. Guests are not queued and still require host approval. Other players' identities are not exposed to waiting members.
 
 Migration 0021_group_game_waitlist.sql adds game_waitlist and reservation-capacity triggers protecting participant INSERT and guest UPDATE. Server rechecks active membership, blocks, declined participation, game state/time, offers and available capacity. Owner cannot join their own waitlist. Waiting player receives position, offer expiry and accept/leave controls. In-app inbox shows only current eligible offers, including membership checks on final response query; read support included. Reserved offers reduce UI availability. Existing group permissions and normal cancellation reasons preserved.
 
@@ -331,10 +288,6 @@ Unlisted direct invitations atomically create recipient-specific access using ex
 Validation: development build passed; 18 invitation backend tests passed, including host scoping, unlisted recipient access, revocation and approval. Four mocked browser checks passed for public/unlisted inline invitations at 375px and 1280px, including exact request payload and no horizontal overflow. Browser evidence is in `.wrangler/qa-audit/inline-invite-browser-final.log`. Physical iOS/Android retest remains necessary. Next: publish this working tree to Preview when requested, then test real two-account invitations and revocation. Dropdown selection fix from the previous task remains included.
 
 # OpenCourts Play Together
-
-## Current guest-request policy — November 23, 2026
-
-This supersedes older guest-policy and rollout notes in this chronological record. In group games, group Owners, Co-owners and Organizers can directly add their own guests and approve/reject other members' guest requests; other group members submit requests. In standalone games, only the host can add guests directly or decide requests. Requests do not reserve places; full-capacity approval leaves them pending and a failed direct addition adds no guests. Role-scoped guest API deployed to feature Preview (`f6939c04`); production unchanged. See `play-together-guests.md` for details.
 
 ### November 18 - Dropdown selection-value audit and direct callbacks published
 
@@ -667,32 +620,26 @@ No billing schema migrations or purchase code are authorized by this documentati
 
 ## 6. Technical architecture
 
-The deployment boundary and current release commands changed after the
-architecture notes below were first written. For present-day environment
-bindings, deployment steps, rollback, and platform separation, use the
-[current deployment architecture handoff](DEPLOYMENT_ARCHITECTURE.md). The
-table below describes the current implementation; older planning details later
-in this section remain historical unless explicitly marked current.
-
 ### Existing and verified
 
 | Area | Current repository evidence |
 | --- | --- |
 | Frontend | React 18, TypeScript, Vite; `src/App.tsx`, `src/services.ts`, `src/styles.css`; MapLibre and Lucide |
-| Backend | Production API Worker `opencourts-api-production` routes `opencourts.us/api/*`; Worker adapter imports shared handlers in `functions/api/` and `functions/lib/` |
-| D1 | Production Worker binds `COURTS_DB` to `opencourts-courts`; Preview Worker uses isolated `opencourts-dev` |
-| Migration | Production Pages is static-only; Preview has a Pages middleware bridge to its separate API Worker; neither frontend release deploys Worker code |
-| Existing API | Courts, court context, geocoding, suggestions, rain, weather, weather alerts, games, players, groups, discussions, media, auth and push routes |
-| Authentication | Owner confirmed Google and Apple sign-in work on Production web and native iOS after correcting the Apple private-key PEM; full Preview callback acceptance remains unconfirmed |
+| Backend | Pages handlers in `functions/api/`, provider/catalog helpers in `functions/lib/` |
+| D1 | `COURTS_DB`; `tennis_courts` with OSM type/ID, coordinates, tags JSON and coordinate index |
+| Migration | `0001_create_tennis_courts.sql`; `0002_player_auth.sql` applied locally and, with approval, to remote `opencourts-dev` only |
+| Existing API | Courts, court context, geocoding, suggestions, rain, weather and weather alerts |
+| Authentication | Google/Apple OAuth and D1 sessions deployed to Preview; both provider starts and real user logins verified |
 | Tests | Vitest, real SQLite auth tests, Playwright account tests and light/dark visual baselines |
-| Android | `android-app/` TWA launches `https://opencourts.us/`; website assets and signed wrapper releases are separate |
-| iOS | Native project in `ios-app/`; the native app uses the Production API origin and has a separate Xcode/store release |
+| Android | `android-app/` TWA launches `https://opencourts.us/` |
+| iOS | Native project in `ios-app/`; Play Together integration not implemented |
 
-Production Pages project `opencourts` serves only the static frontend. The
-Production API Worker owns `/api/*`. Preview uses
-`https://feature-play-together.opencourts.pages.dev` and a separate API Worker
-and database. See the deployment handoff for current deployment IDs and
-environment bindings.
+Production Pages project: `opencourts`, production branch `main`; production
+`COURTS_DB` points to `opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`).
+Preview branch `feature/play-together` binds `COURTS_DB` to `opencourts-dev`
+(`cae4849c-3e99-4945-9d70-bef7b48707ce`). Verified preview:
+https://6a6270c8.opencourts.pages.dev, alias
+https://feature-play-together.opencourts.pages.dev.
 
 Local tooling in `scripts/dev-environment.mjs` forces local migration/seed targets
 and rejects additional CLI flags. SQLite persists under `.wrangler/play-together-local`.
@@ -943,7 +890,7 @@ Public games require organizer approval. Approved group members may join group g
 
 ### Member-brought guests and cancellation decision: November 17, 2026
 
-Members may bring guest places attached to their own participation: Sam plus Tom + 1 guest uses 3 places. A guest is not necessarily another account. Approved members self-join immediately. Group Owner/Co-owner/Organizer can add their own guests directly and decide other group members' requests; standalone guest decisions belong to the host. Guest additions use atomic capacity checks. Guests gain no automatic group membership/private content access. Group-phase counts sum members plus confirmed guests. Leaving releases the member and all attached guests. Pending and approved participants can cancel; approved cancellation prompts for an OPTIONAL reason. See the current policy and participation guide for schema/workflow details.
+Members may bring guests attached to their own participation: Sam plus Tom + 1 guest uses 3 places. A guest is not necessarily another account. Member self-joining is immediate for approved group members; guest additions require approval and atomic capacity checks. Guests gain no automatic group membership/private content access. Group-phase counts must sum members plus confirmed guests. Leaving releases the member and all attached guests. Pending and approved participants can cancel; approved cancellation prompts for an OPTIONAL reason. See participation guide for schema/workflow details.
 
 Host notification decision: notify the host in-app when a player withdraws or cancels, with optional reason and released places. In-app inbox implemented locally; email/push delivery remains unimplemented.
 

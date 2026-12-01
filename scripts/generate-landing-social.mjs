@@ -8,6 +8,20 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const previewDir = resolve(tmpdir(), 'opencourts-landing-social');
 mkdirSync(previewDir, { recursive: true });
 const source = resolve(root, 'public', 'social-preview.png');
+const socialFiles = [
+  'social-preview-v2.png', 'social-play-weather.png', 'social-after-rain.png',
+  'social-fairfax-courts.png', 'social-miami-courts.png', 'social-los-angeles-courts.png',
+  'social-dallas-courts.png', 'social-atlanta-courts.png'
+];
+const playTogetherFiles = [];
+const storeBadges = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="306" height="47" viewBox="0 0 306 47"><g><rect x="0.5" y="0.5" width="148" height="46" rx="7" fill="#050505" stroke="#fff" stroke-opacity=".9"/><path fill="#00d7ff" d="M13 9l16 14-16 15a2 2 0 0 1-1-2V11a2 2 0 0 1 1-2z"/><path fill="#00f076" d="M13 9l19 11 4 3-7 1L13 9z"/><path fill="#ffdf00" d="m29 24 7-1 4 4-1 1-10 6-7-7 7-3z"/><path fill="#ff3b57" d="m13 38 16-14 7 7-21 12a2 2 0 0 1-2-1z"/><text x="45" y="18" fill="#fff" font-family="Arial,sans-serif" font-size="8">GET IT ON</text><text x="45" y="34" fill="#fff" font-family="Arial,sans-serif" font-size="16" font-weight="600">Google Play</text><rect x="157.5" y="0.5" width="148" height="46" rx="7" fill="#050505" stroke="#fff" stroke-opacity=".9"/><path fill="#fff" d="M177 13c-2 0-4 2-4 5 0 4 4 11 7 11 1 0 2-1 4-1s3 1 4 1c2 0 3-2 4-4-3-1-4-5 0-7-1-2-3-3-5-3-2 0-3 1-4 1-2 0-3-1-6-1zm7-2c1-2 3-3 5-3 0 2-1 4-4 5"/><text x="198" y="18" fill="#fff" font-family="Arial,sans-serif" font-size="8">Download on the</text><text x="198" y="34" fill="#fff" font-family="Arial,sans-serif" font-size="16" font-weight="600">App Store</text></g></svg>`);
+const playTogetherBadge = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="175" height="35" viewBox="0 0 175 35"><rect x=".5" y=".5" width="174" height="34" rx="17" fill="#d8ee72"/><circle cx="18" cy="17.5" r="8" fill="#123d32"/><circle cx="15" cy="15" r="2" fill="#d8ee72"/><circle cx="21" cy="15" r="2" fill="#d8ee72"/><path d="M12 21q3-5 6 0 3-5 6 0" fill="none" stroke="#d8ee72" stroke-width="1.5" stroke-linecap="round"/><text x="34" y="22" fill="#10281d" font-family="Arial,sans-serif" font-size="14" font-weight="700">PLAY TOGETHER</text></svg>`);
+const stores = [
+  { file: 'social-preview-v2.png', title: 'Find your court.', subtitle: 'Courts, games and groups in one place.', badge: 'NOW ON iOS AND ANDROID', shots: [
+    resolve(root, 'design/social-originals/app-0.png'),
+        resolve(root, 'design/social-originals/app-2.png')
+  ] }
+];
 const cards = [
   { key: 'play-weather', file: 'social-play-weather.png', kicker: '7-DAY TENNIS WEATHER', lines: ['Find a better', 'time to play.'], sub: 'Compare the best daylight windows.', symbol: 'sun', tags: [['Rain chance', '#88d2ee'], ['Wind', '#c6e69a'], ['Temperature', '#ffd091']] },
   { key: 'after-rain', file: 'social-after-rain.png', kicker: 'RECENT RAIN NEAR COURTS', lines: ['After the rain,', 'where to play?'], sub: 'Compare radar estimates near courts.', symbol: 'rain', tags: [['1h rain', '#88d2ee'], ['3h rain', '#88d2ee'], ['6h rain', '#88d2ee']] },
@@ -37,5 +51,19 @@ for (const card of cards) {
   for (const variant of ['a', 'b']) {
     await sharp(source).composite([{ input: overlay(card, variant) }]).png({ compressionLevel: 9 }).toFile(resolve(previewDir, `${card.key}-${variant}.png`));
   }
-  await sharp(source).composite([{ input: overlay(card, 'a') }]).png({ compressionLevel: 9 }).toFile(resolve(root, 'public', card.file));
+  // Keep the existing city and weather cards intact.
+}
+
+// Add the same compact store-badge lockup to every image used by page metadata.
+for (const file of socialFiles) {
+  const path = resolve(root, 'public', file);
+  const input = resolve(root, 'design/social-originals', file);
+  const metadata = await sharp(input).metadata();
+  const output = resolve(previewDir, file);
+  const overlays = [{input:storeBadges,left:file === 'social-preview-v2.png' ? 818 : 852,top:file === 'social-preview-v2.png' ? 48 : 553}];
+  if (playTogetherFiles.includes(file)) overlays.push({input:playTogetherBadge,left:1200-175-42,top:630-35-88});
+  await sharp(input).composite(overlays).png({compressionLevel:9}).toFile(output);
+  const { copyFileSync } = await import('node:fs');
+  copyFileSync(output, path);
+  if (metadata.width !== 1200 || metadata.height !== 630) throw new Error(`${file} is not 1200x630`);
 }

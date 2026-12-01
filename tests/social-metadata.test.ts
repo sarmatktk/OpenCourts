@@ -20,7 +20,6 @@ const pages = [
   ['public/support.html', 'https://opencourts.us/support'],
   ['public/terms.html', 'https://opencourts.us/terms'],
   ['public/delete-account.html', 'https://opencourts.us/delete-account'],
-  ['public/organize-tennis-games.html', 'https://opencourts.us/organize-tennis-games'],
 ] as const;
 
 describe('social share metadata', () => {

@@ -24,8 +24,8 @@
 }
 
 .app.dark{
-  --oc-primary-bg:#d5f36a;
-  --oc-primary-text:#17392d;
+  --oc-primary-bg:#123d32;
+  --oc-primary-text:#ffffff;
   --oc-primary-hover:#e0f88b;
   --oc-secondary-bg:color-mix(in srgb,#8caf63 15%,var(--surface));
   --oc-secondary-text:#d9edb6;
@@ -87,6 +87,12 @@
   background:var(--oc-primary-hover);
   border-color:var(--oc-primary-hover);
   transform:translateY(-1px);
+}
+
+/* Lime hover states need a dark foreground for clear contrast in dark mode. */
+.app.dark :is(.pt-primary,.search-submit,.support-button,.court-detail-directions,.dry-directions,.directions,.install-primary,.pt-feed-create):not(:disabled):hover,
+.app.dark .pt-page .pt-primary:not(:disabled):hover{
+  color:#000;
 }
 
 .app .pt-secondary:not(:disabled):hover{

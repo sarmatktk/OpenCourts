@@ -22,7 +22,7 @@ function game(visibility='public',owner='host',offset=86400000){const id=crypto.
 const staff=()=>{env.MODERATOR_PLAYER_IDS='host,other';};
 const mod=(action:string,body:unknown,who='host',csrf='csrf')=>handlePlayers(request('players/moderation/'+action,who,'POST',body,csrf),env);
 it('allows only active site moderators, requires CSRF and protects staff accounts',async()=>{
- staff();for(const path of ['accounts','history','analytics'])expect((await handlePlayers(request('players/moderation/'+path,'target'),env)).status).toBe(403);
+ staff();for(const path of ['accounts','history'])expect((await handlePlayers(request('players/moderation/'+path,'target'),env)).status).toBe(403);
  expect((await mod('suspend',{playerId:'hidden',reason:'Test'},'target')).status).toBe(403);expect((await mod('suspend',{playerId:'target',reason:'Test'},'host','wrong')).status).toBe(403);
  expect((await mod('suspend',{playerId:'host',reason:'Test'})).status).toBe(400);expect((await mod('suspend',{playerId:'other',reason:'Test'})).status).toBe(403);
  for(const reason of ['', '   ', 'x'.repeat(501)])expect((await mod('suspend',{playerId:'target',reason})).status).toBe(400);
@@ -67,19 +67,4 @@ it('does not expose private game titles to report moderators without activity ac
 it('allows reporting a shared-game player without making unrelated hidden accounts reportable',async()=>{
  const report=(id:string)=>handlePlayers(request('players/report','host','POST',{subjectType:'player',subjectId:id,category:'unsafe',details:'Behavior during our shared game.'}),env);
  expect((await report('hidden')).status).toBe(404);const id=game('public','hidden');db.sqlite.prepare('INSERT INTO game_participants(game_id,player_id,joined_at) VALUES (?,?,?)').run(id,'host',Date.now());expect((await report('hidden')).status).toBe(201);
-});
-
-it('counts accounts and existing activity once per player without exposing identities',async()=>{
- staff();const now=Date.UTC(2026,10,30,12),day=86400000;
- vi.spyOn(Date,'now').mockReturnValue(now);
- db.sqlite.prepare('UPDATE auth_sessions SET expires_at=?').run(now+day);
- db.sqlite.prepare("UPDATE players SET created_at=?,last_active_at=NULL").run(now-40*day);
- db.sqlite.prepare("UPDATE players SET created_at=?,last_active_at=? WHERE id='target'").run(now-2*day,now-2*day);
- db.sqlite.prepare("UPDATE players SET created_at=?,last_active_at=? WHERE id='other'").run(now-10*day,now-10*day);
- db.sqlite.prepare("UPDATE players SET created_at=?,status='disabled' WHERE id='hidden'").run(now);
- const response=await handlePlayers(request('players/moderation/analytics'),env);
- expect(response.status).toBe(200);
- expect(response.headers.get('Cache-Control')).toBe('private, no-store');
- const data=await response.json();
- expect(data).toEqual({generatedAt:now,counts:{total:4,enabled:3,suspended:1,newToday:1,new7Days:2,new30Days:3,activeToday:1,active7Days:2,active30Days:3,recentlyActive:1}});
 });

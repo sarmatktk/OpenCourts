@@ -1,6 +1,4 @@
 import {cleanupMedia,type MediaCleanupBucket} from './media-cleanup';
-import {handleNativeAuth,nativeReturnPath} from './native-auth';
-import {resolveGeneralLocation} from './location-coordinates';
 import * as oauth from 'oauth4webapi';
 import { EncryptJWT, importPKCS8, jwtDecrypt, SignJWT } from 'jose';
 
@@ -30,15 +28,9 @@ export interface AuthEnv {
   APPLE_PRIVATE_KEY?: string;
   APPLE_TOKEN_ENCRYPTION_KEY?: string;
   AUTH_RATE_LIMIT_SECRET?: string;
-  NATIVE_AUTH_DEVELOPMENT_ENABLED?: string;
-  NATIVE_AUTH_PRODUCTION_ENABLED?: string;
-  OPENAI_API_KEY?: string;
-  OPENAI_MODERATION_DAILY_LIMIT?: string;
-  WORKERS_AI_MODERATION_DAILY_LIMIT?: string;
-  AI?: { run(model:string,input:Record<string,unknown>):Promise<unknown> };
 }
 type Provider = 'google' | 'apple';
-type Player = { id: string; display_name: string; bio: string; general_location: string; general_location_lat: number | null; general_location_lon: number | null; skill_level: string; discoverable: number; status: string };
+type Player = { id: string; display_name: string; bio: string; general_location: string; skill_level: string; discoverable: number; status: string };
 export type Session = Player & { session_id: string; token_hash: string; csrf_token: string; session_created_at: number };
 type Attempt = { state_hash: string; provider: Provider; browser_hash: string; nonce: string; code_verifier: string | null; return_path: string; link_player_id: string | null; link_session_hash: string | null; expires_at: number };
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
@@ -91,9 +83,6 @@ function setCookie(response: Response, origin: string, kind: string, value: stri
 export function productionCommunityEnabled(env: AuthEnv) {
   return env.AUTH_ORIGIN === 'https://opencourts.us' && env.CF_PAGES_BRANCH === 'main' && env.PLAY_TOGETHER_ENABLED === 'true' && env.PLAY_TOGETHER_ENVIRONMENT === 'production' && env.PLAY_TOGETHER_PRODUCTION_ENABLED === 'true';
 }
-function productionNativeAuthEnabled(env: AuthEnv, origin: string) {
-  return origin === 'https://opencourts.us' && env.AUTH_ORIGIN === origin && env.CF_PAGES_BRANCH === 'main' && env.PLAY_TOGETHER_ENVIRONMENT === 'production' && env.NATIVE_AUTH_PRODUCTION_ENABLED === 'true';
-}
 export function assertEnvironment(request: Request, env: AuthEnv): { db: AuthDatabase; origin: string } {
   if (env.PLAY_TOGETHER_ENABLED !== 'true' || !env.COURTS_DB || !env.AUTH_ORIGIN) fail(404, 'Not found.');
   const origin = new URL(request.url).origin;
@@ -117,7 +106,7 @@ function appleEncryptionKey(env: AuthEnv) {
 function client(provider: Provider, env: AuthEnv): oauth.Client {
   return { client_id: (provider === 'google' ? env.GOOGLE_CLIENT_ID : env.APPLE_CLIENT_ID?.trim())!, id_token_signed_response_alg: 'RS256' };
 }
-async function providerAuth(provider: Provider, env: AuthEnv, appleClientId?: string) {
+async function providerAuth(provider: Provider, env: AuthEnv) {
   if (provider === 'google') return oauth.ClientSecretPost(env.GOOGLE_CLIENT_SECRET!);
   const pem = normalizeApplePrivateKey(env.APPLE_PRIVATE_KEY!);
   let key: CryptoKey;
@@ -126,35 +115,18 @@ async function providerAuth(provider: Provider, env: AuthEnv, appleClientId?: st
   let secret: string;
   try {
     secret = await new SignJWT({}).setProtectedHeader({ alg: 'ES256', kid: env.APPLE_KEY_ID!.trim() })
-      .setIssuer(env.APPLE_TEAM_ID!.trim()).setSubject(appleClientId ?? env.APPLE_CLIENT_ID!.trim()).setAudience('https://appleid.apple.com')
+      .setIssuer(env.APPLE_TEAM_ID!.trim()).setSubject(env.APPLE_CLIENT_ID!.trim()).setAudience('https://appleid.apple.com')
       .setIssuedAt().setExpirationTime('5m').sign(key);
   } catch { throw new AppleSigningError('apple-key-sign'); }
   return oauth.ClientSecretPost(secret);
 }
-export async function session(request: Request, db: AuthDatabase, origin: string, env?: AuthEnv): Promise<Session | null> {
-  const authorization=request.headers.get('authorization');
-  const native=authorization!==null;
-  // Native bearer sessions are accepted only on development origins or when the
-  // dedicated Production native-auth gate is enabled. Web tokens are never bearer
-  // credentials, and native tokens are never accepted as cookies.
-  const nativeDevelopment=['localhost','127.0.0.1'].includes(new URL(origin).hostname)||origin==='https://feature-play-together.opencourts.pages.dev';
-  const nativeProduction=origin==='https://opencourts.us'&&env?.NATIVE_AUTH_PRODUCTION_ENABLED==='true'&&env.AUTH_ORIGIN===origin&&env.CF_PAGES_BRANCH==='main'&&env.PLAY_TOGETHER_ENVIRONMENT==='production';
-  if(native&&!nativeDevelopment&&!nativeProduction)return null;
-  const token = native ? (/^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(authorization!)?.[1]??'') : readCookie(request, cookieName(origin));
-  const validTokenFormat=/^[A-Za-z0-9_-]{32,128}$/.test(token);
-  const nativeMeLookup=native&&request.method==='GET'&&new URL(request.url).pathname==='/api/auth/me';
-  if (!validTokenFormat) {
-    if(nativeMeLookup)console.info('Native /me session check',{tokenFormatValid:false,sessionFound:false});
-    if(native)fail(401,'Please sign in again.');return null;
-  }
-  const found=await db.prepare(`SELECT p.*, s.id AS session_id, s.token_hash, s.csrf_token, s.created_at AS session_created_at
+export async function session(request: Request, db: AuthDatabase, origin: string): Promise<Session | null> {
+  const token = readCookie(request, cookieName(origin));
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(token)) return null;
+  return db.prepare(`SELECT p.*, s.id AS session_id, s.token_hash, s.csrf_token, s.created_at AS session_created_at
     FROM auth_sessions s JOIN players p ON p.id=s.player_id
-    WHERE s.token_hash=? AND s.expires_at>? AND s.revoked_at IS NULL AND p.status='active' AND s.client_type=?`)
-    .bind(await hashToken(token), Date.now(),native?'ios':'web').first<Session>();
-  if(nativeMeLookup)console.info('Native /me session check',{tokenFormatValid:true,sessionFound:Boolean(found)});
-  if(native&&!found)fail(401,'Please sign in again.');
-  if(found){const now=Date.now();await db.prepare('UPDATE players SET last_active_at=? WHERE id=? AND (last_active_at IS NULL OR last_active_at<?)').bind(now,found.id,now-5*60_000).run();}
-  return found;
+    WHERE s.token_hash=? AND s.expires_at>? AND s.revoked_at IS NULL AND p.status='active'`)
+    .bind(await hashToken(token), Date.now()).first<Session>();
 }
 export function requireSession(value: Session | null): Session { return value ?? fail(401, 'Please sign in again.'); }
 export function checkOrigin(request: Request, origin: string) {
@@ -198,7 +170,6 @@ export function validateProfile(body: Record<string, unknown>) {
   const bio = text('bio', 500);
   const generalLocation = text('generalLocation', 100);
   if (!['unspecified','beginner','intermediate','advanced'].includes(String(body.skillLevel)) || typeof body.discoverable !== 'boolean') fail(400, 'Invalid profile preferences.');
-  if (body.discoverable && !generalLocation) fail(400, 'Add a general location before making your profile discoverable.');
   return { displayName, bio, generalLocation, skillLevel: body.skillLevel as string, discoverable: body.discoverable as boolean };
 }
 function profile(player: Player) { return { id: player.id, displayName: player.display_name, bio: player.bio, generalLocation: player.general_location, skillLevel: player.skill_level, discoverable: Boolean(player.discoverable) }; }
@@ -242,7 +213,7 @@ async function start(request: Request, env: AuthEnv, db: AuthDatabase, origin: s
     SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE
     (SELECT COUNT(*) FROM auth_login_attempts WHERE browser_hash=? AND created_at>?) < 5 AND
     (SELECT COUNT(*) FROM auth_login_attempts WHERE requester_hash=? AND created_at>?) < 30`)
-    .bind(await hashToken(state), provider, browserHash, requesterHash, nonce, verifier, await nativeReturnPath(request,env,db,origin), linking ? current!.id : null, linking ? current!.token_hash : null, Date.now(), Date.now() + 10 * 60_000,
+    .bind(await hashToken(state), provider, browserHash, requesterHash, nonce, verifier, '/account', linking ? current!.id : null, linking ? current!.token_hash : null, Date.now(), Date.now() + 10 * 60_000,
       browserHash, Date.now() - 60_000, requesterHash, Date.now() - 5 * 60_000).run();
   if (!inserted.meta.changes) fail(429, 'Please wait a few minutes before trying again.');
   const url = new URL(providers[provider].authorization_endpoint!);
@@ -332,31 +303,15 @@ async function callback(request: Request, env: AuthEnv, db: AuthDatabase, origin
 }
 export async function handleAuth(request: Request, env: AuthEnv): Promise<Response> {
   try {
+    const { db, origin } = assertEnvironment(request, env);
     const path = new URL(request.url).pathname.replace(/^\/api\/auth\/?/, '').replace(/\/$/, '');
-    const method=request.method;
-    const authorization=request.headers.get('authorization');
-    const nativeAccountRequest=authorization!==null&&(
-      (path==='me'&&['GET','PATCH','DELETE'].includes(method))||
-      (['logout','logout-all'].includes(path)&&method==='POST')
-    );
-    let db:AuthDatabase,origin:string;
-    if(path.startsWith('native/')||nativeAccountRequest){
-      const requestOrigin=new URL(request.url).origin;
-      if(productionNativeAuthEnabled(env,requestOrigin)&&env.COURTS_DB){
-        db=env.COURTS_DB;origin=requestOrigin;
-      }else ({db,origin}=assertEnvironment(request,env));
-    }else ({db,origin}=assertEnvironment(request,env));
-    if(path.startsWith('native/'))return await handleNativeAuth(request,env,db,origin,path);
     const match = /^(google|apple)\/(start|callback)$/.exec(path);
     if (match?.[2] === 'callback') return await callback(request, env, db, origin, match[1] as Provider);
-    const current = await session(request, db, origin, env);
+    const current = await session(request, db, origin);
     if (path === 'me' && request.method === 'GET') {
       const protectedStart = origin.startsWith('http:') || Boolean(env.AUTH_RATE_LIMIT_SECRET);
       const available = { google: protectedStart && providerReady('google', env), apple: protectedStart && providerReady('apple', env) && origin.startsWith('https:') };
       const connected = current ? (await db.prepare('SELECT provider,email FROM auth_identities WHERE player_id=?').bind(current.id).all<{ provider: string;email:string|null }>()).results : [];
-      if(origin==='https://opencourts.us'&&env.CF_PAGES_BRANCH==='main'&&current){
-        console.info('[Production auth] profile identity check',{client:authorization?.startsWith('Bearer ')?'native':'web',playerTag:(await hashToken(current.id)).slice(0,12),displayNamePresent:Boolean(current.display_name.trim()),connectedProviders:connected.map(row=>row.provider)});
-      }
       return json({ player: current ? profile(current) : null, csrfToken: current?.csrf_token ?? null, providers: available, connectedProviders: connected.map(row=>row.provider), connectedAccounts: connected.map(({provider,email})=>({provider,email})) });
     }
     checkOrigin(request, origin);
@@ -364,12 +319,8 @@ export async function handleAuth(request: Request, env: AuthEnv): Promise<Respon
     const signedIn = requireSession(current); checkCsrf(request, signedIn);
     if (path === 'me' && request.method === 'PATCH') {
       const p = validateProfile(await readJson(request));
-      const locationChanged = p.generalLocation !== signedIn.general_location;
-      const coordinates = locationChanged || signedIn.general_location_lat === null || signedIn.general_location_lon === null
-        ? await resolveGeneralLocation(p.generalLocation, origin)
-        : { latitude: signedIn.general_location_lat, longitude: signedIn.general_location_lon };
-      await db.prepare("UPDATE players SET display_name=?,bio=?,general_location=?,general_location_lat=?,general_location_lon=?,skill_level=?,discoverable=?,updated_at=? WHERE id=? AND status='active'")
-        .bind(p.displayName, p.bio, p.generalLocation, coordinates.latitude, coordinates.longitude, p.skillLevel, p.discoverable ? 1 : 0, Date.now(), signedIn.id).run();
+      await db.prepare("UPDATE players SET display_name=?,bio=?,general_location=?,skill_level=?,discoverable=?,updated_at=? WHERE id=? AND status='active'")
+        .bind(p.displayName, p.bio, p.generalLocation, p.skillLevel, p.discoverable ? 1 : 0, Date.now(), signedIn.id).run();
       return json({ player: { id: signedIn.id, ...p } });
     }
     if (['logout','logout-all'].includes(path) && request.method === 'POST') {
@@ -388,9 +339,7 @@ export async function handleAuth(request: Request, env: AuthEnv): Promise<Respon
         if (!providerReady('apple', env) || !appleIdentity.provider_token_encrypted) fail(503, 'Sign in with Apple again before deleting your account.');
         const { payload } = await jwtDecrypt(appleIdentity.provider_token_encrypted, appleEncryptionKey(env));
         if (typeof payload.token !== 'string') fail(503, 'Account deletion is temporarily unavailable.');
-        if (payload.clientId !== undefined && payload.clientId !== 'us.opencourts.ios') fail(503, 'Account deletion is temporarily unavailable.');
-        const appleClientId = payload.clientId === 'us.opencourts.ios' ? payload.clientId : env.APPLE_CLIENT_ID!.trim();
-        const revoked = await oauth.revocationRequest(providers.apple, { ...client('apple', env), client_id: appleClientId }, await providerAuth('apple', env, appleClientId), payload.token, { signal: AbortSignal.timeout(12000) });
+        const revoked = await oauth.revocationRequest(providers.apple, client('apple', env), await providerAuth('apple', env), payload.token, { signal: AbortSignal.timeout(12000) });
         await oauth.processRevocationResponse(revoked);
       }
       await db.batch([db.prepare("DELETE FROM tennis_groups WHERE owner_id=? AND status='archived'").bind(signedIn.id),db.prepare('DELETE FROM players WHERE id=?').bind(signedIn.id)]);

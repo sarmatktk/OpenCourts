@@ -1,41 +1,15 @@
 # Phase 3: participation, organizer controls and My Games
 
-> This is a dated feature implementation record. Deployment/migration commands
-> and rollout statuses below are historical. Follow
-> [`DEPLOYMENT_WORKFLOW.md`](DEPLOYMENT_WORKFLOW.md) for the one current
-> website/API Preview and Production procedure.
-
-## Current status — November 27, 2026
-
-This document began as the original Phase 3 implementation record. Participation,
-organizer controls, and My Games are implemented in the website/API. Production
-and Preview have separate databases and deployments; consult the
-[current handoff](PLAY_TOGETHER_HANDOFF.md) and
-[Production issue handover](PRODUCTION_ISSUE_HANDOVER.md) before any rollout.
-Any earlier “local only” statement in this record is historical, not current
-deployment guidance.
-All first-release features remain free.
-
-Historical checkpoint from the original Phase 3 record: “Local implementation
-only. Remote migration 0004 and Preview rollout require approval. Production
-remains untouched.” That described the original implementation stage, not the
-current deployment state summarized above.
-
-This is the original Phase 3 participation record. Current guest-role policy and
-rollout status are superseded by the November 23 update in `play-together-guests.md`:
-group Owner/Co-owner/Organizer versus standalone host-only guest decisions.
+Local implementation only. Remote migration 0004 and Preview rollout require approval.
+All first-release features are free; production remains untouched.
 
 ## Approved joining policy
 
 Public games require organizer approval. Pending requests do not reserve capacity.
-Approved group members can join group games immediately. Guest policy is role-based:
-in group games, the group Owner, Co-owners and Organizers can directly add their own
-guests when eligible and can approve/reject other members' guest requests. Other
-members request guest places. In standalone games, only the game host can directly
-add guests or approve/reject requests. Requests do not reserve capacity; a full-
-capacity approval leaves the request pending and direct-add failure adds no guests.
-Guests never bypass private-group membership/content restrictions and receive no
-group or chat access.
+Approved group members should be able to join group games immediately in the group
+phase; guest participation requires approval. Guests must not bypass existing
+private-group membership/content restrictions. Guest invitations and membership
+approval will be implemented with groups, not as a public/private shortcut now.
 
 ## Database
 
@@ -101,8 +75,9 @@ Validation complete: development build, 209 unit tests, 32 browser tests and dif
 A guest is an extra place attached to a member's participation, not necessarily
 another OpenCourts account or a group membership request. Example: Sam (organizer)
 = 1 place; Tom with one guest = 2 places; total occupancy = 3. The member selects
-number of guests, subject to remaining capacity and the role-based direct-add/approval
-policy above. Pending guest requests must not consume confirmed places or block a member's own
+number of guests, subject to remaining capacity and organizer approval. Approved
+group members can join for themselves immediately; guest additions require approval.
+Pending guest additions must not consume confirmed places or block a member's own
 confirmed place. The guest receives no private-group content access or membership
 merely by being brought to a game. Do not collect guest email or expose names publicly.
 
@@ -112,8 +87,7 @@ must sum 1 + confirmed_guest_count for each participant. Approval must atomicall
 claim all requested places or fail; never partially approve a party silently.
 Leaving removes the member and all attached guest places in the same transaction.
 Changing or withdrawing guests releases only the affected places. Display names
-should clearly say Tom + 1 guest. Guest places are implemented; see
-`play-together-guests.md` for request, direct-add, role and atomic-capacity behavior.
+should clearly say Tom + 1 guest. No guest implementation is enabled yet in Phase 3.
 
 ## Voluntary cancellation update
 
