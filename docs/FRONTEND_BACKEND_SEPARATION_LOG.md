@@ -732,3 +732,30 @@ A submodule separates source history, but Cloudflare Pages would still package t
   candidate. Keep the new and earlier recovery stashes until the owner confirms
   they are no longer needed; never apply the entire mixed stash onto a release
   branch without reclassifying its paths.
+
+### 2026-12-01 — future-agent shared-checkout rule
+
+- The owner requested a durable instruction after this branch synchronization.
+  This run saved the mixed checkout in a new stash and switched the canonical
+  checkout after moving work into separate branches. The staged, unstaged, and
+  untracked state remains recoverable, and the Xcode build passed, but future
+  agents should not repeat that workflow as a convenience.
+- Default procedure: leave the owner's canonical checkout, index, stash list,
+  and existing worktrees untouched. Inspect staged, unstaged, and untracked
+  paths separately; create a named worktree from the correct branch for each
+  website, API, native, or integration task. Do not stash/switch/pull/reset the
+  shared checkout, or remove a pre-existing worktree. Change the canonical
+  checkout only when the owner explicitly asks; preserve and verify every
+  recovery point first.
+- Keep Pages, API Worker, migrations, and native releases isolated. Place
+  cross-boundary tests in a test-only branch or disposable integration
+  worktree, record the exact source revisions, and never deploy from that
+  combined checkout. Stage explicit paths and publish a branch only with owner
+  authorization. These rules are now in `AGENTS.md` and
+  `DEPLOYMENT_WORKFLOW.md`.
+- Current recovery points remain `32ffd8ebad4fecae6ddfff8d6c072039356ffcc9`
+  (mixed work before branch switch) and
+  `0c3c069f85e723d40ec06acb95b02b7e088a1c27` (earlier safety snapshot). Do not
+  drop or apply them wholesale. The API compatibility branch
+  `test/web-api-compatibility-20261201` is local-only at
+  `9bb1e199f3722c39ef6b5cbeb586bc55e3ef595f`; it was not pushed or deployed.

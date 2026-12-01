@@ -12,6 +12,41 @@ For moderator additions/removals and read-only account lookup queries, use the
 [site moderator access SOP](MODERATOR_ACCESS_SOP.md). Moderator access lives on
 the API Worker; changing the Pages project setting does not grant access.
 
+## Local branch and worktree hygiene
+
+The shared monorepo checkout, its index, and its stash list may contain the
+owner's staged, unstaged, or untracked work. Preserve that state while preparing
+any release or investigation.
+
+1. Record the checkout path, branch, `HEAD`, and upstream. Inspect staged
+   (`git diff --cached`), unstaged (`git diff`), and untracked (`git ls-files
+   --others --exclude-standard`) paths separately. Do not stage or commit all
+   changes by default.
+2. Do not switch branches, pull into, reset, clean, rebase, or stash the shared
+   checkout to get to another release branch. Create a separate named worktree
+   from the intended branch/commit. Use a separate worktree for Pages, API, and
+   iOS work; never promote a mixed feature branch wholesale.
+3. Keep existing stashes and worktrees. Do not apply/pop/drop a stash or remove
+   an existing worktree. If the owner explicitly requests changing the shared
+   checkout, preserve its staged, unstaged, and untracked state first, retain
+   every existing stash, verify the recovery point, then verify the target
+   branch and project before finishing. Do not apply a mixed stash to a release
+   branch.
+4. For combined web/API verification, use a disposable integration worktree and
+   record the exact frontend/API revisions and any overlay files. Report tests
+   against the actual intended sources; failures against an older frontend or
+   API checkout are setup mismatches until retested against the right sources.
+   Never deploy from an integration worktree.
+5. Stage explicit paths only. Keep test-only and documentation changes out of a
+   deployed Worker/Pages artifact unless they are intentionally included in the
+   reviewed source commit. Push branches only with owner authorization.
+6. Remove only disposable worktrees created for the current task, after
+   recording their verification and confirming they contain no user changes.
+   Leave pre-existing worktrees intact.
+
+Update the [separation log](FRONTEND_BACKEND_SEPARATION_LOG.md) with the source
+revision, owner, and verification result when a task spans these boundaries.
+
 ## Production frontend asset release
 
 The supported manual Production release builds only Vite frontend assets and

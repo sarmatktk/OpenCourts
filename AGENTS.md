@@ -36,6 +36,40 @@ rollout, and feature logs are evidence, not current deployment instructions.
   commit, or push unrelated user work. Never use the monorepo root as the
   Wrangler working directory for a static-only Production Pages release.
 
+## Shared checkout and worktree hygiene
+
+- Treat the canonical checkout and its Git index as user-owned state. Before
+  work, record the current branch and `HEAD`, then inspect staged changes,
+  unstaged changes, and untracked files separately. Do not call the tree
+  “dirty” without explaining which paths and states are present.
+- Do not switch, checkout, pull into, reset, clean, rebase, or otherwise rewrite
+  the canonical checkout to make branch work convenient. Do not stash the
+  user's changes, apply/pop/drop an existing stash, or remove/move an existing
+  worktree as a shortcut. Use a separate worktree based on the correct reviewed
+  branch/commit for website, API, iOS, and integration work. Keep the user's
+  original index and checkout in place.
+- If the user explicitly asks to change the canonical checkout, first preserve
+  its exact staged, unstaged, and untracked state and explain the plan. Keep all
+  existing stashes. Verify the resulting checkout and recovery point before
+  reporting completion. Never apply a mixed cross-boundary stash wholesale onto
+  a release branch.
+- Assign each source change to its owning product branch: Pages source/assets,
+  Worker/API source, database migrations, and native app source are separate.
+  Put cross-boundary compatibility tests on a clearly named test branch or
+  disposable integration worktree; record the exact frontend and API revisions
+  under test. Do not treat a combined test checkout as a deployable release.
+- Before staging or committing, review path-scoped diffs and compare against
+  the intended branch. Stage explicit paths only. Keep commits narrow, and do
+  not push a test or documentation branch unless the user authorized publishing
+  that branch.
+- Temporary worktrees must use a clearly named path. Remove only worktrees
+  created for the current task, only after recording results and confirming
+  they contain no user work. Do not delete pre-existing worktrees.
+- Record branch names, commit IDs, stash/recovery IDs, exact verification
+  results, and remaining limitations in the relevant handoff. A successful
+  local integration test does not establish hosted Preview or Production
+  acceptance.
+
 If an older document conflicts with the current architecture or workflow,
 follow the two current documents linked above and update the stale document's
 status/link when appropriate. Do not silently treat a dated deployment record
