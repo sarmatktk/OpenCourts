@@ -10,12 +10,21 @@ for(const role of ['owner','member','visitor'])for(const theme of ['light','dark
   if(path.startsWith('/api/media/group/'))return r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><rect width="640" height="320" fill="#176747"/></svg>'});
   let json:any={players:[],notifications:[],invitations:[]};
   if(path==='/api/auth/me')json={player:{id:'viewer',displayName:'Viewer'},csrfToken:'csrf'};
-  if(path===`/api/groups/${id}`)json={group:{id,name:'Test tennis group',visibility:'private',generalLocation:'Test park',publicDescription:'Group summary',memberCount:5},membership:active?{status:'active',role}:null,...active?{content:{description:'Members only',skillPreference:'any',version:1}}:{},discussionCount:0,archived:false};
+  if(path===`/api/groups/${id}`)json={group:{id,name:'Test tennis group',visibility:'private',generalLocation:'Test park',publicDescription:'This is a long group description. '.repeat(35),memberCount:5},membership:active?{status:'active',role}:null,...active?{content:{description:'This is a long members-only description. '.repeat(35),skillPreference:'any',version:1}}:{},discussionCount:0,archived:false};
   if(path==='/api/games/feed')json={games:[game('first'),game('second'),{...game('third'),seriesId:'other-series',title:'A much longer series name for Saturday and Tuesday tennis games'}],nextCursor:null};
   if(path==='/api/games/first/chat'){chatReads++;json={available:true,series:true,roomId:'existing-series-room',canSend:role==='owner',expiresAt:Date.now()+86400000,closesAt:Date.now()+3600000,muted:role==='member',unread:2,messages:[],hasOlder:false,viewerId:'viewer'};}
   await r.fulfill({json});
  });
  await page.goto('/play-together/group?id='+id);
+ const descriptions=page.locator('.pt-group-description');
+ await expect(descriptions).toHaveCount(active?2:1);
+ const firstDescription=descriptions.first(),paragraph=firstDescription.locator('p');
+ await expect(firstDescription.getByRole('button',{name:'Show more',exact:true})).toBeVisible();
+ const collapsed=await paragraph.evaluate(n=>({height:n.clientHeight,line:parseFloat(getComputedStyle(n).lineHeight)}));expect(collapsed.height).toBeLessThanOrEqual(collapsed.line*3+1);
+ await firstDescription.getByRole('button',{name:'Show more',exact:true}).click();
+ expect(await paragraph.evaluate(n=>n.clientHeight)).toBeGreaterThan(collapsed.height);
+ await firstDescription.getByRole('button',{name:'Show less',exact:true}).click();
+ await expect(firstDescription.getByRole('button',{name:'Show more',exact:true})).toHaveAttribute('aria-expanded','false');
  const cover=page.locator('.pt-photo-group .pt-photo-preview');await expect(cover).toBeVisible();
  expect((await cover.boundingBox())!.height).toBeLessThanOrEqual(160);
  if(role==='owner'){

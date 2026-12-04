@@ -119,3 +119,16 @@ lazy loading remain. No live notification/message mutation performed.
 Preview artifact build and TypeScript/whitespace checks pass. Browser log:
 `/private/tmp/opencourts-series-chat-mobile-rows.log`. Build log:
 `/private/tmp/opencourts-series-chat-preview-build.log`.
+
+## Website description and copy follow-up
+
+Group public and members-only descriptions now collapse to three scalable text
+lines, expose Show more only on overflow, and support Show less with accessible
+expanded/control state. ResizeObserver and font readiness remeasure text so the
+control follows actual layout; the full text is retained. Removed the redundant
+approved-member description/member-list explanation from the active member panel.
+Access enforcement and nonmember request UI are unchanged. Six mobile browser
+checks pass across owner/member/visitor and light/dark, including three-line
+height, expansion and collapse, cover management and existing series chat controls.
+TypeScript and Preview artifact build pass; log:
+`/private/tmp/opencourts-group-description-preview-build.log`.
