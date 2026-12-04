@@ -6,6 +6,10 @@ for(const width of [320,393,1280])for(const theme of ['light','dark'] as const)t
  await page.route('**/api/games/notifications**',r=>r.fulfill({json:{notifications:[]}}));
  for(const path of ['/play-together/groups','/play-together/my-groups']){
   await page.goto(path);
+  if(path.endsWith('/groups')){
+   const input=page.getByRole('searchbox',{name:'Group name or general location'}),search=page.getByRole('button',{name:'Search groups',exact:true});
+   const fieldBox=await input.boundingBox(),buttonBox=await search.boundingBox();expect(fieldBox).not.toBeNull();expect(buttonBox!.x).toBeGreaterThan(fieldBox!.x);expect(Math.abs(fieldBox!.y-buttonBox!.y)).toBeLessThanOrEqual(1);
+  }
   const cards=page.locator('.pt-group-card');await expect(cards).toHaveCount(2);
   const first=cards.first(),description=first.locator('.pt-group-description-text');
   await expect(first.getByRole('button',{name:'Show more',exact:true})).toBeVisible();

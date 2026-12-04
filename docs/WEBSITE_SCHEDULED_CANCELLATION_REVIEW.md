@@ -173,3 +173,14 @@ No conversation behavior or API change. Six existing mobile chat/role/layout
 checks pass; Preview build passes. Logs:
 `/private/tmp/opencourts-series-chat-icon-browser.log`,
 `/private/tmp/opencourts-series-chat-icon-build.log`.
+
+## Inline group search and tighter cards
+
+Search now uses one field/button row on phones and desktop, with the accessible
+Search groups button at right. Directory cards place title and visibility badge
+on one row, reduce padding/title size/spacing, and retain three-line expandable
+descriptions, member counts and 44px action targets. Six browser checks pass at
+320/393/1280 in both themes, including input/button alignment, metadata alignment,
+expansion/collapse and no horizontal overflow. TypeScript, whitespace and Preview
+build pass. Logs: `/private/tmp/opencourts-group-search-compact-browser.log` and
+`/private/tmp/opencourts-group-search-compact-build.log`.
