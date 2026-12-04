@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {MessageCircle,ChevronRight} from 'lucide-react';
+import {MessageCircle} from 'lucide-react';
 import GameChat from './GameChat';
 import type {FeedGame} from './PersonalFeed';
 
@@ -17,7 +17,7 @@ export default function GroupSeriesChats({games,hasMore}:{games:FeedGame[];hasMo
         <ul>{[...series.values()].map(game=><li key={game.seriesId}>
             <button type="button" className="pt-series-chat-row" aria-label={`Open series chat for ${game.title}`} onClick={()=>setSelected(game)}>
                 <span className="pt-series-chat-name">{game.title}</span>
-                <span className="pt-series-chat-icons" aria-hidden="true"><MessageCircle size={19}/><ChevronRight size={17}/></span>
+                <span className="pt-series-chat-icons" aria-hidden="true"><span className="pt-chat-icon-wrap"><MessageCircle className="pt-chat-icon" size={25}/></span></span>
             </button>
         </li>)}</ul>
         {hasMore&&<p className="pt-help">More games below may include additional series chats.</p>}

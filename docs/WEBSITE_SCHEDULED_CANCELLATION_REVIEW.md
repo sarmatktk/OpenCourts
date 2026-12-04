@@ -163,3 +163,13 @@ Exact hosted hashes/status are recorded in
 `/private/tmp/opencourts-compact-groups-hosted-verification.json`.
 No Production, API, schema or native release occurred. This post-deployment
 record is local; owner acceptance on Preview remains pending.
+
+## Group chat icon styling
+
+Group series rows now reuse the existing GameChat icon tile class, including
+its light/dark gradient, border, rounded corners and shadow. Removed the
+adjacent chevrons at owner request; the full labeled row remains the trigger.
+No conversation behavior or API change. Six existing mobile chat/role/layout
+checks pass; Preview build passes. Logs:
+`/private/tmp/opencourts-series-chat-icon-browser.log`,
+`/private/tmp/opencourts-series-chat-icon-build.log`.
