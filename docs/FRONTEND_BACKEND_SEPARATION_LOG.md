@@ -1,3 +1,13 @@
+## Prepared separate recurring API Preview — December 4, 2026
+
+Owner requested complete hosted website review before Production and confirmed native parity includes 26 weeks, multiple weekdays, extension and the remaining schedule features. API candidate: `release/recurring-api-preview-20261204`, based on `38c0eefe1c23d3c746a77575fb2c124e32d6db13`. Website remains the separately published `3d7a44c` artifact. Production is out of scope.
+
+Prepared a Preview-only enablement flag with exact stable-origin, development environment and branch checks plus schema-readiness detection. Production/arbitrary hosts cannot enable it even if the flag is accidentally present. Local test capability behavior remains disabled. API typecheck, Preview dry-run and 568 planner/lifecycle/HTTP/migration/group checks pass against the isolated test checkout `/private/tmp/opencourts-recurring-hosted-preview-gate-20261204`, with reviewed website source overlaid only for cross-boundary map compatibility tests. Initial tests used old fixtures/frontend; updated the test setup to the reviewed revisions and reran successfully. No combined test checkout is deployable.
+
+Preview database identity: `opencourts-dev`, `cae4849c-3e99-4945-9d70-bef7b48707ce`. Sole pending migration is `0045_recurring_schedule_metadata.sql`, SHA-256 `e512cd71067e1524fea7e8bffd13e8201c615d127ed99b2e53a14a383cfa7687`, owned by the separate migration branch. It adds eight schedule/lifecycle tables and guards, replaces the reviewed transfer trigger, and does not backfill or alter existing game rows. A fresh private export `/private/tmp/opencourts-preview-before-0045-20261204.sql` (mode 0600), SHA-256 `1eceed2a5042a2dfc849eb2a2aee4a36cc3678a154c2c405e1b834085217e705`, restored locally with integrity OK and no FK violations. Applying 0045 to that local restore preserved every existing table's data and again passed integrity/FK checks.
+
+Migration approval is pending; no remote schema or Worker change yet. Before authorized apply, recheck the sole pending list and take another backup if Preview changed. Recovery: retain additive schema/history; disable the Preview capability flag to stop new schedule writes, keep a compatible API for existing modern series, and investigate. Do not drop metadata or overwrite Preview with an old backup after new writes. Any destructive restore requires separate approval and a current export; the verified pre-migration export is the reviewed recovery point, not blanket restore authorization. Production database, secrets, website and native sources are untouched by this API preparation.
+
 # Frontend and backend deployment separation log
 
 **Started:** November 27, 2026

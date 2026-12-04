@@ -1,5 +1,6 @@
 import {announcementsReady} from './group-discussions';
 import {editGame} from './game-edit';
+import {usesScheduleMetadata} from './game-schedule-storage';
 import {gameChat} from './game-chat';
 import {notificationBatch,notificationRun} from './notification-action';
 import {refreshWaitlist,waitlistAction,waitlistState,hostWaitlist} from './game-waitlist';
@@ -10,7 +11,7 @@ import {groupGameAccess,groupEventViewSql} from './group-game-access';
 import {notificationInbox} from './notification-inbox';
 import {AuthError,checkOrigin,checkCsrf,hashToken,requireSession,session,json,readJson,type AuthDatabase,type AuthEnv} from './auth';
 const error=(status:number,message:string):never=>{throw new AuthError(status,message);};
-type Row={visibility:string;group_id:string|null;id:string;organizer_id:string;status:string;starts_at:number;join_policy:string;capacity:number;format:string;court_count:number;version:number};
+type Row={visibility:string;group_id:string|null;id:string;organizer_id:string;status:string;starts_at:number;join_policy:string;capacity:number;format:string;court_count:number;version:number;series_id:string|null;series_week:number|null};
 export async function participation(request:Request,env:AuthEnv,db:AuthDatabase,origin:string,path:string):Promise<Response|null>{
  const inbox=path==='notifications'||path==='notifications/read';
  const mine=path==='mine';const match=path.match(/^([0-9a-f-]{36})\/(participation|join|leave|cancel|participants|requests|cancellations|approve|reject|remove|edit|edit-preview|guests|request-guests|cancel-guests|approve-guests|reject-guests|join-waitlist|leave-waitlist|accept-waitlist|waitlist)$/i);
@@ -26,7 +27,7 @@ export async function participation(request:Request,env:AuthEnv,db:AuthDatabase,
  }
  if(mine){if(request.method!=='GET')return error(405,'Method not allowed.');return myGames(request,db,actor.id);}
  const [,id,action]=match!;
- const game=await db.prepare("SELECT visibility,group_id,id,organizer_id,status,starts_at,join_policy,COALESCE(event_capacity,capacity) AS capacity,format,court_count,version FROM games WHERE id=? AND visibility IN ('public','group','unlisted')").bind(id).first<Row>();
+ const game=await db.prepare("SELECT visibility,group_id,id,organizer_id,status,starts_at,join_policy,COALESCE(event_capacity,capacity) AS capacity,format,court_count,version,series_id,series_week FROM games WHERE id=? AND visibility IN ('public','group','unlisted')").bind(id).first<Row>();
  if(!game||(game.visibility==='unlisted'&&!(await canViewUnlisted(db,id,actor.id))))return error(404,'Game not found.');
  const access=game.visibility==='group'?await groupGameAccess(db,game.group_id!,actor.id,game.organizer_id):null;if(access&&!access.canView)return error(404,'Game not found.');
  const owner=actor.id===game.organizer_id||!!access?.canManage;
@@ -99,6 +100,7 @@ export async function participation(request:Request,env:AuthEnv,db:AuthDatabase,
  db.prepare(`INSERT INTO game_notifications(id,game_id,recipient_id,actor_id,kind,reason,places_released,created_at) SELECT ?,g.id,g.organizer_id,?,CASE WHEN EXISTS(SELECT 1 FROM game_participants WHERE game_id=g.id AND player_id=?) THEN 'cancelled' ELSE 'withdrawn' END,?,COALESCE((SELECT 1+guest_count FROM game_participants WHERE game_id=g.id AND player_id=?),0),? FROM games g WHERE g.id=? AND g.visibility IN ('public','group','unlisted') AND g.organizer_id!=? AND ${active} AND (EXISTS(SELECT 1 FROM game_participants WHERE game_id=g.id AND player_id=?) OR EXISTS(SELECT 1 FROM game_join_requests WHERE game_id=g.id AND player_id=? AND status='pending'))`).bind(crypto.randomUUID(),actor.id,actor.id,reason.trim(),actor.id,now,id,actor.id,...auth,actor.id,actor.id),
  db.prepare(`INSERT INTO game_cancellations(game_id,player_id,reason,cancelled_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM game_participants WHERE game_id=? AND player_id=?) AND ${active} ON CONFLICT(game_id,player_id) DO UPDATE SET reason=excluded.reason,cancelled_at=excluded.cancelled_at`).bind(id,actor.id,reason.trim(),now,id,actor.id,...auth),db.prepare(`DELETE FROM game_participants WHERE game_id=? AND player_id=? AND ${active}`).bind(id,actor.id,...auth),db.prepare(`DELETE FROM game_chat_capacity_access WHERE game_id=? AND player_id=? AND ${active}`).bind(id,actor.id,...auth),db.prepare(`DELETE FROM game_join_requests WHERE game_id=? AND player_id=? AND status IN ('pending','approved') AND ${active}`).bind(id,actor.id,...auth)]);if(access)await refreshWaitlist(db,id);return json({ok:true});}
  if(!owner)return error(403,'Only the organizer can manage this game.');
+ if(['cancel','edit','edit-preview'].includes(action)&&await usesScheduleMetadata(db,game.series_id,game.series_week))return error(409,'This schedule requires the new management flow, which is not enabled yet.');
  if(action==='cancel'){
  await notificationRun(db,actor.id,db.prepare(`UPDATE games SET status='cancelled',version=version+1,updated_at=? WHERE id=? AND ${active}`).bind(now,id,...auth));return json({ok:true});}
  if(game.status!=='scheduled'||game.starts_at<=now)return error(409,'This game is no longer open for changes.');

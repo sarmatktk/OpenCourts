@@ -394,7 +394,16 @@ export async function handleAuth(request: Request, env: AuthEnv): Promise<Respon
         const revoked = await oauth.revocationRequest(providers.apple, { ...client('apple', env), client_id: appleClientId }, await providerAuth('apple', env, appleClientId), payload.token, { signal: AbortSignal.timeout(12000) });
         await oauth.processRevocationResponse(revoked);
       }
-      await db.batch([db.prepare("DELETE FROM tennis_groups WHERE owner_id=? AND status='archived'").bind(signedIn.id),db.prepare('DELETE FROM players WHERE id=?').bind(signedIn.id)]);
+      // Deletion and archived-group cleanup share live authorization inside the
+      // atomic batch. A session/ownership race must not delete data or claim success.
+      const deletionNow=Date.now();
+      const deletionAuthority=`EXISTS(SELECT 1 FROM auth_sessions a JOIN players p ON p.id=a.player_id WHERE a.token_hash=? AND a.player_id=? AND a.revoked_at IS NULL AND a.expires_at>? AND a.created_at>=? AND p.status='active') AND NOT EXISTS(SELECT 1 FROM tennis_groups WHERE owner_id=? AND status='active')`;
+      const deletionAuth=[signedIn.token_hash,signedIn.id,deletionNow,deletionNow-15*60_000,signedIn.id];
+      const deleted=await db.batch([
+        db.prepare(`DELETE FROM tennis_groups WHERE owner_id=? AND status='archived' AND ${deletionAuthority}`).bind(signedIn.id,...deletionAuth),
+        db.prepare(`DELETE FROM players WHERE id=? AND ${deletionAuthority}`).bind(signedIn.id,...deletionAuth),
+      ]);
+      if(!(deleted[1] as {meta:{changes:number}}).meta.changes)fail(409,'Account or group ownership changed. Refresh and sign in again before deleting.');
       if(env.PLAY_TOGETHER_MEDIA)await cleanupMedia(db,env.PLAY_TOGETHER_MEDIA).catch(()=>{/* Scheduled worker retries queued objects. */});
       const response = json({ ok: true }); setCookie(response, origin, 'session', '', 0); return response;
     }

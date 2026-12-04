@@ -30,6 +30,7 @@
         "GOOGLE_CLIENT_ID": "702555901816-is29vjhu38vtnuuq6u482p5athmhnr4o.apps.googleusercontent.com",
         "MEDIA_UPLOADS_ENABLED": "true",
         "NATIVE_AUTH_DEVELOPMENT_ENABLED": "true",
+        "RECURRING_SCHEDULE_PREVIEW_ENABLED": "true",
         "NATIVE_PUSH_DEVELOPMENT_ENABLED": "true",
         "NATIVE_PUSH_SANDBOX_READY": "true",
         "PLAY_TOGETHER_ENABLED": "true",

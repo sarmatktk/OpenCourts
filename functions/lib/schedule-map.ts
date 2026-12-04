@@ -1,5 +1,5 @@
 import {AuthError,type AuthDatabase} from './auth';
-import {projection,gameDto,type GameRow} from './game-projection';
+import {gameProjection,gameDto,type GameRow} from './game-projection';
 import {groupEventViewSql} from './group-game-access';
 import {unlistedAccessSql} from './game-sharing';
 
@@ -7,7 +7,8 @@ import {unlistedAccessSql} from './game-sharing';
 export async function scheduleMapGames(db:AuthDatabase,actor:string,rows:Record<string,unknown>[]){
  const ids=[...new Set(rows.map(row=>String(row.id)))];
  if(!ids.length)return [];
- if(ids.length>100)throw new AuthError(400,'Too many map games.');
+ if(ids.length>99)throw new AuthError(400,'Too many map games.');
+ const projection=await gameProjection(db);
  const found=(await db.prepare(`WITH viewer(id) AS (SELECT ?) SELECT ${projection}
  FROM games g JOIN players p ON p.id=g.organizer_id
  WHERE g.id IN (${ids.map(()=>'?').join(',')}) AND p.status='active'

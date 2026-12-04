@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose';
 import { handleAuth, hashToken, normalizeApplePrivateKey, type AuthDatabase, type AuthEnv, type AuthStatement } from '../functions/lib/auth';
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
@@ -9,7 +9,7 @@ const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 // mirrors D1's prepared statements and atomic batch, rather than mocking query results.
 class LocalDatabase implements AuthDatabase {
   sqlite = new DatabaseSync(':memory:');
-  constructor() { this.sqlite.exec('PRAGMA foreign_keys=ON'); this.sqlite.exec(readFileSync('functions/db/migrations/0002_player_auth.sql', 'utf8')); this.sqlite.exec(readFileSync('functions/db/migrations/0009_tennis_groups.sql','utf8')); }
+  constructor() { this.sqlite.exec('PRAGMA foreign_keys=ON'); for(const file of readdirSync('functions/db/migrations').filter(file=>file.endsWith('.sql')).sort()) this.sqlite.exec(readFileSync('functions/db/migrations/'+file,'utf8')); }
   prepare(sql: string): AuthStatement {
     let values: any[] = [];
     const statement: AuthStatement = {
@@ -167,7 +167,7 @@ describe('Phase 1 authentication boundaries', () => {
     expect(db.sqlite.prepare('SELECT COUNT(*) n FROM auth_login_attempts').get().n).toBe(0);
   });
   it('cleans deleted account photos immediately when storage is bound',async()=>{
-    await signedPlayer();db.sqlite.exec(readFileSync('functions/db/migrations/0012_media_assets.sql','utf8'));db.sqlite.exec("INSERT INTO media_assets VALUES ('player','player-1','old-account-photo','v',1)");
+    await signedPlayer();db.sqlite.exec("INSERT INTO media_assets VALUES ('player','player-1','old-account-photo','v',1)");
     const bucket={delete:vi.fn().mockResolvedValue(undefined)};env.PLAY_TOGETHER_MEDIA=bucket;
     expect((await handleAuth(req('me','DELETE',{confirm:'DELETE'},signedHeaders),env)).status).toBe(200);expect(bucket.delete).toHaveBeenCalledWith('old-account-photo');expect(db.sqlite.prepare('SELECT COUNT(*) n FROM media_cleanup').get().n).toBe(0);
   });

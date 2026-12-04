@@ -4,7 +4,7 @@ import {AuthError,json,type AuthDatabase} from './auth';
 import {unlistedAccessSql} from './game-sharing';
 import {scheduleMapGames} from './schedule-map';
 export async function myGames(request:Request,db:AuthDatabase,playerId:string){
- const params=new URL(request.url).searchParams,view=params.get('view')??'all',includeMap=params.get('include')==='map';if(view==='waitlisted')return myWaitlistedGames(db,playerId,includeMap);if(!['all','upcoming','requests','past','cancelled'].includes(view))throw new AuthError(400,'Choose a schedule view.');
+ const params=new URL(request.url).searchParams,view=params.get('view')??'all',includeMap=params.get('include')==='map';if(view==='waitlisted')return myWaitlistedGames(db,playerId,includeMap,params.get('cursor'));if(!['all','upcoming','requests','past','cancelled'].includes(view))throw new AuthError(400,'Choose a schedule view.');
  const ascending=view==='upcoming'||view==='requests',direction=ascending?'ASC':'DESC',comparison=ascending?'>':'<';let after:[number,string]|null=null;
  if(params.get('cursor')){try{const c=JSON.parse(atob(params.get('cursor')!));if(!Array.isArray(c)||c.length!==2||!Number.isSafeInteger(c[0])||c[0]<0||typeof c[1]!=='string'||!/^[0-9a-f-]{36}$/i.test(c[1]))throw Error();after=[c[0],c[1]];}catch{throw new AuthError(400,'Invalid schedule cursor.');}}
  const now=Date.now(),rows=(await db.prepare(`WITH viewer(id) AS (SELECT ?), own_games AS (
