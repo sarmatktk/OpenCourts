@@ -16,7 +16,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   // Advanced mode prevents Pages from packaging repository API handlers.
   rmSync('dist',{recursive:true,force:true});
   cpSync('dist-preview','dist',{recursive:true});
-  const bridge=spawnSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','pages','functions','build','dist-preview/functions','--project-directory','dist-preview','--outfile','dist/_worker.js'],{stdio:'inherit'});
+  const bridge=spawnSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','pages','functions','build','dist-preview/functions','--project-directory','dist-preview','--outdir','dist/_worker.js'],{stdio:'inherit'});
   if(bridge.status!==0)process.exit(bridge.status??1);
   rmSync('dist/functions',{recursive:true,force:true});
  }
