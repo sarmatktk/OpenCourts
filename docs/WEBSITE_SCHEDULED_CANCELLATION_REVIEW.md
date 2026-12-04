@@ -77,3 +77,31 @@ Owner/dark screenshot was inspected; browser fixtures use synthetic data.
 The owner explicitly authorized pushing this website candidate to Preview.
 Production, API Worker, database and native release remain outside this change.
 The local-only note above describes the earlier checkpoint before this approval.
+
+## Published Preview verification
+
+Published website source `153c76fc387cdf36d0e17a8744b709b37569679b` to
+`origin/feature/play-together` following explicit owner authorization.
+Automatic Pages deployment `bf2624d9-fbb3-4bb4-976b-1856e2434401` completed
+its deploy stage successfully. Stable alias:
+`https://feature-play-together.opencourts.pages.dev`.
+Previous website Preview deployment/rollback identity:
+`b146e009-bb96-4d84-af16-0c15121112ac`, source `a77a603`.
+
+Stable groups and management routes and `/api/auth/me` return HTTP 200;
+Preview headers retain `X-Robots-Tag: noindex, nofollow`. Served assets match
+local Preview build bytes exactly:
+- JS `index-BRyeRi16.js`, SHA-256
+  `88e133966d963a66365120947d86d63742441cdbee0bd9363b270a1c8e78f59f`.
+- CSS `index-BFOyRNJL.css`, SHA-256
+  `0a61845bfb8d06f8aa31bc217685df006d4b1a3382b6cbb037b966faa890b481`.
+Verification JSON: `/private/tmp/opencourts-scheduling-preview-verification.json`.
+Python's direct site requests were rejected with HTTP 403; public curl checks
+succeeded. Cloudflare status initially required Wrangler to refresh its expired
+OAuth cache before read-only status inspection succeeded. No secrets were printed.
+
+No authenticated hosted creation, cancellation, chat send or photo mutation was
+performed. Owner testing is pending. API Worker, migrations, Production and native
+source/releases remain unchanged. Canonical Xcode checkout/index/stashes and
+all pre-existing worktrees were preserved. This post-publication evidence is
+recorded locally; deployed source remains the website commit above.
