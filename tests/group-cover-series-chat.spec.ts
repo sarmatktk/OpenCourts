@@ -11,8 +11,8 @@ for(const role of ['owner','member','visitor'])for(const theme of ['light','dark
   let json:any={players:[],notifications:[],invitations:[]};
   if(path==='/api/auth/me')json={player:{id:'viewer',displayName:'Viewer'},csrfToken:'csrf'};
   if(path===`/api/groups/${id}`)json={group:{id,name:'Test tennis group',visibility:'private',generalLocation:'Test park',publicDescription:'Group summary',memberCount:5},membership:active?{status:'active',role}:null,...active?{content:{description:'Members only',skillPreference:'any',version:1}}:{},discussionCount:0,archived:false};
-  if(path==='/api/games/feed')json={games:[game('first'),game('second')],nextCursor:null};
-  if(path==='/api/games/first/chat'){chatReads++;json={available:true,series:true,roomId:'existing-series-room',canSend:false,expiresAt:Date.now()+86400000,closesAt:Date.now()+3600000,muted:false,unread:0,messages:[],hasOlder:false,viewerId:'viewer'};}
+  if(path==='/api/games/feed')json={games:[game('first'),game('second'),{...game('third'),seriesId:'other-series',title:'A much longer series name for Saturday and Tuesday tennis games'}],nextCursor:null};
+  if(path==='/api/games/first/chat'){chatReads++;json={available:true,series:true,roomId:'existing-series-room',canSend:role==='owner',expiresAt:Date.now()+86400000,closesAt:Date.now()+3600000,muted:role==='member',unread:2,messages:[],hasOlder:false,viewerId:'viewer'};}
   await r.fulfill({json});
  });
  await page.goto('/play-together/group?id='+id);
@@ -29,7 +29,15 @@ for(const role of ['owner','member','visitor'])for(const theme of ['light','dark
   await expect(chats).toBeVisible();
   const open=chats.getByRole('button',{name:'Open series chat for Daily 10 AM tennis',exact:true});
   await expect(open).toHaveCount(1);expect(chatReads).toBe(0);
+  const rows=chats.locator('.pt-series-chat-row');await expect(rows).toHaveCount(2);
+  const boxes=await rows.evaluateAll(nodes=>nodes.map(n=>({x:n.getBoundingClientRect().x,width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height,icons:n.querySelector('.pt-series-chat-icons')!.getBoundingClientRect().right})));
+  expect(boxes[0].width).toBe(boxes[1].width);expect(boxes[0].icons).toBe(boxes[1].icons);expect(boxes.every(b=>b.height>=44)).toBe(true);
   await open.click();await expect(page.getByRole('dialog',{name:'Series chat',exact:true})).toBeVisible();expect(chatReads).toBeGreaterThan(0);
+  const bell=page.getByRole('button',{name:role==='member'?'Unmute chat push':'Mute chat push',exact:true});
+  await expect(bell).toBeVisible();await expect(bell).toHaveAttribute('aria-pressed',String(role==='member'));
+  await expect(page.locator('.pt-chat-unread')).toContainText('2');
+  if(role==='owner'){await expect(page.getByRole('textbox',{name:'Message the series',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Send message',exact:true})).toBeDisabled();}
+  else await expect(page.getByText('Read-only conversation',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Close chat',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(open).toBeFocused();
   await open.click();await expect(page.getByRole('dialog',{name:'Series chat',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Close chat',exact:true}).click();

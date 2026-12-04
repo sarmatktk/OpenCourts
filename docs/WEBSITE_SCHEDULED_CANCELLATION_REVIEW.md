@@ -105,3 +105,17 @@ performed. Owner testing is pending. API Worker, migrations, Production and nati
 source/releases remain unchanged. Canonical Xcode checkout/index/stashes and
 all pre-existing worktrees were preserved. This post-publication evidence is
 recorded locally; deployed source remains the website commit above.
+
+## Mobile series-chat row refinement
+
+Owner's phone review found separate title/buttons wrapping inconsistently.
+Replaced them with one full-width tappable row per series, wrapping the title
+while retaining aligned trailing chat/chevron icons. Removed redundant helper
+copy. Uses the same GameChat component/dialog, not a second chat implementation.
+Six mobile light/dark checks pass for owner/member/visitor, short/long titles,
+icon alignment, chat reopening and focus, notification bell/mute state, unread
+count and authorized composer/read-only behavior. Existing role restrictions and
+lazy loading remain. No live notification/message mutation performed.
+Preview artifact build and TypeScript/whitespace checks pass. Browser log:
+`/private/tmp/opencourts-series-chat-mobile-rows.log`. Build log:
+`/private/tmp/opencourts-series-chat-preview-build.log`.

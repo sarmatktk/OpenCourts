@@ -939,3 +939,11 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-group-series-chats ul{list-style:none;padding:0;display:grid;gap:10px}
 .pt-group-series-chats li{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .pt-group-series-chats li>span{font-weight:600;overflow-wrap:anywhere}
+
+.pt-page .pt-group-series-chats ul{gap:0;margin:8px 0 0}
+.pt-page .pt-group-series-chats li{display:block;border-bottom:1px solid var(--line)}
+.pt-page .pt-group-series-chats li:last-child{border-bottom:0}
+.app .pt-page .pt-series-chat-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:12px 0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--text);text-align:left;font:600 14px/1.45 'DM Sans',sans-serif;cursor:pointer}
+.pt-series-chat-name{min-width:0;overflow-wrap:anywhere}
+.pt-series-chat-icons{display:flex;align-items:center;gap:6px;flex-shrink:0;color:var(--muted)}
+.app .pt-page .pt-series-chat-row:hover{color:var(--action-bg);background:transparent}
