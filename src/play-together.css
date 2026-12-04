@@ -978,3 +978,11 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-group-card>p{margin:6px 0;font-size:12px;line-height:1.4}
 .pt-group-card>.pt-secondary{min-height:44px;padding:8px 12px;font-size:12px;margin-top:6px}
 @media(max-width:620px){.pt-page .pt-group-card{padding:14px}.pt-page .pt-group-card-heading h2{font-size:20px}}
+
+/* A native stretched link makes the card clickable without nesting buttons. */
+.pt-group-card{position:relative}
+.pt-group-card-link::after{content:"";position:absolute;inset:0;z-index:1;border-radius:8px}
+.pt-group-card .pt-group-description button{position:relative;z-index:2}
+.pt-page .pt-group-card-link:focus-visible{outline:none}
+.pt-group-card-link:focus-visible::after{outline:3px solid var(--text);outline-offset:3px}
+.pt-group-card:has(.pt-group-card-link:hover){border-color:var(--muted)}

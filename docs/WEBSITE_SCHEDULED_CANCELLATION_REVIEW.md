@@ -184,3 +184,15 @@ descriptions, member counts and 44px action targets. Six browser checks pass at
 expansion/collapse and no horizontal overflow. TypeScript, whitespace and Preview
 build pass. Logs: `/private/tmp/opencourts-group-search-compact-browser.log` and
 `/private/tmp/opencourts-group-search-compact-build.log`.
+
+## Clickable group cards
+
+Removed the separate View group preview/Open group CTA from directory cards.
+The title's native link now stretches over the card, preserving keyboard Enter,
+open-in-new-tab and browser link behavior without nesting interactive controls.
+Description expansion buttons sit above the link hit area and never navigate.
+A visible focus outline follows the entire card. Six light/dark 320/393/1280
+browser checks pass, exercising card-padding clicks, keyboard entry and description
+expansion without URL changes. TypeScript/whitespace and Preview build pass.
+Logs: `/private/tmp/opencourts-clickable-group-card-browser.log` and
+`/private/tmp/opencourts-clickable-group-card-build.log`.
