@@ -196,3 +196,7 @@ browser checks pass, exercising card-padding clicks, keyboard entry and descript
 expansion without URL changes. TypeScript/whitespace and Preview build pass.
 Logs: `/private/tmp/opencourts-clickable-group-card-browser.log` and
 `/private/tmp/opencourts-clickable-group-card-build.log`.
+
+### Group search polish — December 4
+
+Removed the redundant visible search label while preserving the accessible name. Unified the field and right-hand Search button in a rounded control with a search icon, subtle shadow and light/dark focus treatment. Existing compact-card browser checks passed at 320, 393 and 1280 pixels in both themes (six cases); Preview build passed. Includes clickable-card source revision `54b29b5`.

@@ -965,11 +965,16 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-group-card .pt-group-description .pt-text-button{margin:0}
 @media(max-width:620px){.pt-page .pt-group-card{padding:18px 16px}.pt-group-card h2{font-size:22px}}
 
-.pt-group-search{display:grid;gap:8px;margin:0 0 14px}
-.pt-group-search>label{font-size:12px;font-weight:600}
-.pt-group-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
-.pt-group-search input{min-width:0;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--text);font:400 16px/1.4 'DM Sans',sans-serif}
-.pt-group-search-row .pt-primary{min-height:46px;padding:10px 12px;white-space:nowrap}
+/* Unified search control, matching the site's rounded court/player searches. */
+.pt-group-search{margin:0 0 14px}
+.pt-group-search-row{display:flex;align-items:center;gap:4px;min-height:54px;padding:5px 5px 5px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:0 7px 18px #172d2114;transition:border-color .15s,box-shadow .15s}
+.pt-group-search-row:focus-within{border-color:var(--action-bg);box-shadow:0 0 0 3px #285a4520,0 7px 18px #172d2114}
+.app.dark .pt-group-search-row:focus-within{border-color:#bdd78b;box-shadow:0 0 0 3px #bdd78b25}
+.pt-group-search-icon{flex-shrink:0;color:var(--muted)}
+.pt-group-search input{flex:1;min-width:0;width:100%;min-height:44px;padding:10px 6px;border:0;border-radius:0;background:transparent;color:var(--text);font:400 16px/1.4 'DM Sans',sans-serif;box-shadow:none}
+.pt-page .pt-group-search input:focus-visible{outline:none;box-shadow:none}
+.pt-group-search input::placeholder{color:var(--muted);opacity:1}
+.pt-group-search-row .pt-primary{flex-shrink:0;min-height:44px;padding:10px 14px;border-radius:11px;white-space:nowrap}
 .pt-page .pt-group-card{padding:16px}
 .pt-group-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
 .pt-page .pt-group-card-heading h2{min-width:0;margin:0;font-size:21px;line-height:1.25;overflow-wrap:anywhere}
