@@ -149,3 +149,17 @@ no horizontal overflow, top badges, compact covers and existing chat controls.
 TypeScript/whitespace and documented Preview build pass. Logs:
 `/private/tmp/opencourts-compact-group-browser.log`,
 `/private/tmp/opencourts-compact-groups-preview-build.log`.
+
+## Latest Preview checkpoint
+
+Latest published website source:
+`116c12ec61590ec60c50302ac700d8d234e661c7`.
+Pages deployment `4c254455-a652-47ac-bb9c-9188b4269ec6` completed successfully;
+stable Preview serves the exact local JS `index-DNHm0WEp.js` and CSS
+`index-CjBBGlRF.css`. Groups route and auth bridge return HTTP 200. Source
+includes preceding chat-row/notification-control verification (`725f547`) and
+expandable detail descriptions/copy cleanup (`d715ecb`).
+Exact hosted hashes/status are recorded in
+`/private/tmp/opencourts-compact-groups-hosted-verification.json`.
+No Production, API, schema or native release occurred. This post-deployment
+record is local; owner acceptance on Preview remains pending.
