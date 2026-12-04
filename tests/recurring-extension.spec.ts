@@ -27,3 +27,31 @@ test('older series requires an explicit original schedule review before adoption
     await page.getByRole('checkbox',{name:/I will review the original/}).check();await page.getByRole('button',{name:'Review original schedule',exact:true}).click();
     expect(writes).toBe(0);await expect(page.getByText(/currently 2030-01-09 11:00/)).toBeVisible();await page.getByRole('button',{name:'Confirm original schedule',exact:true}).click();await expect(page.getByRole('status')).toContainText('Original schedule saved');expect(writes).toBe(1);
 });
+
+for(const dark of [false,true])test(`oversized extension shows a red two-week limit and returns to weeks (${dark?'dark':'light'})`,async({page})=>{
+    if(dark)await page.addInitScript(()=>localStorage.setItem('theme','dark'));
+    await page.route('**/api/auth/me',r=>r.fulfill({json:{player:{id:'host',displayName:'Host'},csrfToken:'csrf'}}));
+    await page.route('**/api/games/scheduling-capabilities',r=>r.fulfill({json:{version:1,extension:{enabled:true},preview:{enabled:true}}}));
+    await page.route('**/api/games/test/series',r=>r.fulfill({json:{games:[],seriesId:'series'}}));
+    await page.route('**/api/games/test/series/schedule?**',r=>r.fulfill({json:{version:3,summary:{coverageEndLocalDate:'2027-06-22',startTime:'10:00',weekdays:[2]}}}));
+    let previews=0,applies=0;
+    await page.route('**/api/games/test/series/extend/preview',r=>{previews++;expect(r.request().postDataJSON().additionalWeeks).toBe(6);return r.fulfill({status:400,json:{error:'Beyond the 26-week limit.',code:'outside_schedule_window',horizonLocal:'2027-07-06T00:00:00.000'}});});
+    await page.route('**/api/games/test/series/extend/apply',r=>{applies++;return r.abort();});
+    await page.goto('/play-together/manage-series?id=test');
+    const weeks=page.getByLabel('Additional weeks');
+    await weeks.fill('6');await page.getByRole('button',{name:'Review extension',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('Only 2 additional weeks fit');
+    await expect(weeks).toBeFocused();await expect(weeks).toHaveAttribute('aria-invalid','true');
+    await expect(page.getByRole('alert')).toHaveClass(/pt-message pt-error/);
+    expect(previews).toBe(1);expect(applies).toBe(0);
+    await weeks.fill('2');await expect(weeks).not.toHaveAttribute('aria-invalid','true');await expect(page.getByRole('alert')).toHaveCount(0);
+});
+test('more than 26 additional weeks shows inline warning without preview or write',async({page})=>{
+    await page.route('**/api/auth/me',r=>r.fulfill({json:{player:{id:'host',displayName:'Host'},csrfToken:'csrf'}}));
+    await page.route('**/api/games/scheduling-capabilities',r=>r.fulfill({json:{version:1,extension:{enabled:true},preview:{enabled:true}}}));
+    await page.route('**/api/games/test/series',r=>r.fulfill({json:{games:[],seriesId:'series'}}));
+    await page.goto('/play-together/manage-series?id=test');
+    const weeks=page.getByLabel('Additional weeks');await weeks.fill('27');
+    await page.getByRole('button',{name:'Review extension',exact:true}).click();
+    await expect(weeks).toBeFocused();await expect(page.getByRole('alert')).toContainText('1 to 26');
+});

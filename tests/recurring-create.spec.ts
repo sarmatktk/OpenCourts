@@ -36,3 +36,16 @@ test('account changes prevent confirmation and never submit games',async({page})
  let writes=0;await previewRoute(page);await page.route('**/api/games',r=>{writes++;return r.abort();});await setup(page);await repeat(page);await page.getByRole('button',{name:'Review schedule',exact:true}).click();
  await page.route('**/api/auth/me',r=>r.fulfill({json:{player:{id:'someone-else',displayName:'Other'},csrfToken:'other'}}));await page.getByRole('button',{name:'Create 52 games',exact:true}).click();await expect(page.getByRole('alert')).toContainText('account changed');expect(writes).toBe(0);await expect(page.getByRole('button',{name:'Edit schedule'})).toBeEnabled();
 });
+
+test('creation limit warns in red and focuses weeks instead of leaving the error below the form',async({page})=>{
+ await setup(page);await repeat(page);
+ const weeks=page.getByLabel('Number of weeks');await weeks.fill('27');
+ await page.getByRole('button',{name:'Review schedule',exact:true}).click();
+ await expect(weeks).toBeFocused();await expect(weeks).toHaveAttribute('aria-invalid','true');
+ await expect(page.getByRole('alert')).toHaveClass(/pt-message pt-error/);
+ await expect(page.getByRole('alert')).toContainText('1 to 26');
+ await weeks.fill('26');
+ await page.route('**/api/games/schedule-preview**',r=>r.fulfill({status:400,json:{error:'Beyond the limit',code:'outside_schedule_window',horizonLocal:'2030-01-22T00:00:00.000'}}));
+ await page.getByRole('button',{name:'Review schedule',exact:true}).click();
+ await expect(page.getByRole('alert')).toContainText('Only 2 weeks fit');await expect(weeks).toBeFocused();
+});

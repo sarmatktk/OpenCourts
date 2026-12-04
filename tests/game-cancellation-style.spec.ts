@@ -1,0 +1,30 @@
+import {test,expect} from '@playwright/test';
+const id='10000000-0000-4000-8000-000000000001';
+for(const theme of ['light','dark'] as const)test(`cancellation is red, keep is neutral and save is spaced at mobile width (${theme})`,async({page})=>{
+ await page.setViewportSize({width:393,height:852});await page.emulateMedia({colorScheme:theme});
+ let writes=0;
+ await page.route('**/api/**',async r=>{
+  const path=new URL(r.request().url()).pathname;
+  let json:any={players:[],notifications:[],invitations:[]};
+  if(path==='/api/auth/me')json={player:{id:'host',displayName:'Host'},csrfToken:'csrf'};
+  if(path===`/api/games/${id}`)json={game:{id,title:'Evening tennis',court:{id:'court',name:'Park courts',lat:38,lon:-77,access:'public'},startsAt:'2030-06-15T18:00:00Z',endsAt:'2030-06-15T19:00:00Z',timeZone:'America/New_York',format:'doubles',capacity:4,courtCount:1,playerCount:1,visibility:'public',organizer:{id:'host',displayName:'Host'},status:'scheduled',notes:''}};
+  if(path.endsWith('/participation'))json={isOrganizer:true,isGameOrganizer:true,joined:true,version:1,availablePlaces:3};
+  if(path.endsWith('/guests'))json={own:null,requests:[],isHost:true};
+  if(path.endsWith('/chat'))json={available:false};
+  if(path.endsWith('/cancel'))writes++;
+  await r.fulfill({json});
+ });
+ await page.goto('/play-together/game?id='+id);
+ const cancel=page.getByRole('button',{name:'Cancel game',exact:true});
+ const save=page.getByRole('button',{name:'Save game changes',exact:true});
+ await expect(cancel).toBeVisible();
+ const saveBox=await save.boundingBox(),cancelBox=await cancel.boundingBox();
+ expect(saveBox).not.toBeNull();expect(cancelBox).not.toBeNull();expect(cancelBox!.y-(saveBox!.y+saveBox!.height)).toBeGreaterThanOrEqual(12);
+ const isRed=async(button:typeof cancel)=>button.evaluate(node=>{const rgb=getComputedStyle(node).color.match(/[\d.]+/g)!.map(Number);return rgb[0]>rgb[1]&&rgb[0]>rgb[2];});
+ expect(await isRed(cancel)).toBe(true);
+ await cancel.click();
+ const confirm=page.getByRole('button',{name:'Confirm cancellation',exact:true}),keep=page.getByRole('button',{name:'Keep game',exact:true});
+ await expect(confirm).toBeVisible();expect(await isRed(confirm)).toBe(true);expect(await isRed(keep)).toBe(false);
+ await page.screenshot({path:`/private/tmp/opencourts-cancel-buttons-${theme}.png`});
+ await keep.click();expect(writes).toBe(0);await expect(confirm).toHaveCount(0);
+});

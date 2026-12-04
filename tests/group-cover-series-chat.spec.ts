@@ -1,0 +1,39 @@
+import {test,expect} from '@playwright/test';
+const id='group-test';
+for(const role of ['owner','member','visitor'])for(const theme of ['light','dark'] as const)test(`compact group cover and existing series chats ${role} ${theme}`,async({page})=>{
+ await page.setViewportSize({width:393,height:852});await page.emulateMedia({colorScheme:theme});
+ const active=role!=='visitor';let chatReads=0,writes=0;
+ const game=(gameId:string)=>({id:gameId,seriesId:'same-series',title:'Daily 10 AM tennis',court:{id:'court',name:'Test courts',lat:38,lon:-77,access:'public'},startsAt:'2030-06-15T10:00:00Z',endsAt:'2030-06-15T11:00:00Z',timeZone:'UTC',format:'doubles',capacity:4,playerCount:2,visibility:'group',groupId:id,groupVisibility:'private',groupName:'Test group',organizer:{id:'host',displayName:'Host'},status:'scheduled',joined:true,isOrganizer:role==='owner'});
+ await page.route('**/api/**',async r=>{
+  const path=new URL(r.request().url()).pathname;
+  if(r.request().method()!=='GET')writes++;
+  if(path.startsWith('/api/media/group/'))return r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><rect width="640" height="320" fill="#176747"/></svg>'});
+  let json:any={players:[],notifications:[],invitations:[]};
+  if(path==='/api/auth/me')json={player:{id:'viewer',displayName:'Viewer'},csrfToken:'csrf'};
+  if(path===`/api/groups/${id}`)json={group:{id,name:'Test tennis group',visibility:'private',generalLocation:'Test park',publicDescription:'Group summary',memberCount:5},membership:active?{status:'active',role}:null,...active?{content:{description:'Members only',skillPreference:'any',version:1}}:{},discussionCount:0,archived:false};
+  if(path==='/api/games/feed')json={games:[game('first'),game('second')],nextCursor:null};
+  if(path==='/api/games/first/chat'){chatReads++;json={available:true,series:true,roomId:'existing-series-room',canSend:false,expiresAt:Date.now()+86400000,closesAt:Date.now()+3600000,muted:false,unread:0,messages:[],hasOlder:false,viewerId:'viewer'};}
+  await r.fulfill({json});
+ });
+ await page.goto('/play-together/group?id='+id);
+ const cover=page.locator('.pt-photo-group .pt-photo-preview');await expect(cover).toBeVisible();
+ expect((await cover.boundingBox())!.height).toBeLessThanOrEqual(160);
+ if(role==='owner'){
+  await expect(page.getByRole('button',{name:'Remove photo',exact:true})).toBeHidden();
+  await page.getByRole('button',{name:'Manage cover photo',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Remove photo',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Hide photo controls',exact:true}).click();
+ }else await expect(page.getByRole('button',{name:'Manage cover photo',exact:true})).toHaveCount(0);
+ const chats=page.getByRole('region',{name:'Group series chats'});
+ if(active){
+  await expect(chats).toBeVisible();
+  const open=chats.getByRole('button',{name:'Open series chat for Daily 10 AM tennis',exact:true});
+  await expect(open).toHaveCount(1);expect(chatReads).toBe(0);
+  await open.click();await expect(page.getByRole('dialog',{name:'Series chat',exact:true})).toBeVisible();expect(chatReads).toBeGreaterThan(0);
+  await page.getByRole('button',{name:'Close chat',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(open).toBeFocused();
+  await open.click();await expect(page.getByRole('dialog',{name:'Series chat',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Close chat',exact:true}).click();
+ }else await expect(chats).toHaveCount(0);
+ expect(writes).toBe(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+ await page.screenshot({path:`/private/tmp/opencourts-group-cover-chat-${role}-${theme}.png`,fullPage:true});
+});

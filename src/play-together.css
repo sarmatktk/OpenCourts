@@ -921,3 +921,21 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .app.dark .pt-page .pt-host-chip{color:#f5c594;background:#3d2e20;border-color:#66503a}
 .app.dark .pt-page .pt-format-chip{color:#afe5bf;background:#1d3528;border-color:#355943}
 .pt-feed-going>strong{color:#176461}.app.dark .pt-feed-going>strong{color:#a0e6df}
+
+/* Cancellation is destructive; keep/dismiss controls retain their normal style. */
+.app .pt-page .pt-cancel-action{color:#a12828;background:#fff3f3;border:1px solid #e6baba;box-shadow:none}
+.app .pt-page .pt-cancel-action:not(:disabled):hover{color:#8d2020;background:#ffe8e8;border-color:#cf8989}
+.app.dark .pt-page .pt-cancel-action{color:#ffc4c0;background:#402626;border-color:#754744}
+.app.dark .pt-page .pt-cancel-action:not(:disabled):hover{color:#ffdedb;background:#563231;border-color:#99605b}
+.pt-page .pt-game-settings + .pt-game-cancel{margin-top:12px}
+.pt-page input[aria-invalid="true"]{border-color:#b42318;outline-color:#b42318}
+.app.dark .pt-page input[aria-invalid="true"]{border-color:#f87171;outline-color:#f87171}
+
+.pt-page .pt-photo-group.pt-photo-compact{display:block;border:0;padding:0;background:transparent;box-shadow:none;margin:16px 0}
+.pt-page .pt-photo-group.pt-photo-compact .pt-photo-preview{width:100%;height:clamp(96px,28vw,160px);aspect-ratio:auto;max-height:160px}
+.pt-photo-compact .pt-photo-controls[hidden]{display:none}
+.pt-photo-compact .pt-photo-controls{margin-top:10px}
+.pt-group-series-chats{border-block:1px solid var(--line);margin:20px 0;padding:12px 0}
+.pt-group-series-chats ul{list-style:none;padding:0;display:grid;gap:10px}
+.pt-group-series-chats li{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pt-group-series-chats li>span{font-weight:600;overflow-wrap:anywhere}

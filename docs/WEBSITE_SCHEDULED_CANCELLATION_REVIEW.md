@@ -1,0 +1,79 @@
+# Website scheduling and group usability Preview — December 4, 2026
+
+Worktree: `/private/tmp/opencourts-web-scheduled-cancellation-20261204`.
+Branch: `fix/web-scheduled-cancellation-20261204`.
+Base: hosted Preview website revision `a77a603`.
+
+The modern cancellation scope already follows the selected game's immutable
+original scheduled weekday, not a fixed Tuesday/Saturday or workweek-only rule.
+Updated the website scope label to name the selected scheduled day explicitly:
+“This and future Saturday games”, for example. Added explanatory copy: choose
+a scheduled game to select its day, keep other days, exclude cancelled days from
+extensions, and retain original-day identity for individually moved games.
+Single-game and all-future scopes remain available. No API/schema/native change.
+
+Validation: TypeScript build and whitespace checks pass. Eight local browser
+checks pass, including all seven scheduled-day labels, selected-anchor routes,
+preview payloads, remaining-pattern review and no apply before confirmation;
+also retains the uncertain-response exact-retry check. Browser responses are
+synthetic fixtures, not hosted writes. Log:
+`/private/tmp/opencourts-scheduled-cancellation-browser.log`.
+
+Existing actual API HTTP suite passes 191/191 in the prepared local integration
+worktree `/private/tmp/opencourts-recurring-website-api-review-20261204`, based
+on API `38c0eef` with its previously recorded candidate overlays and migration.
+Log `/private/tmp/opencourts-cancellation-api-checks.log`. An initial run in the
+API source-only worktree lacked migration 0045 and failed setup; that result
+was corrected by using the existing test-only integration checkout, without
+changing the API source worktree or applying any remote migration.
+An initial new browser fixture omitted displayName, triggering onboarding;
+corrected the fixture and all eight checks pass. No production bug was inferred
+from these fixture failures.
+
+No commit, push, hosted deployment, remote data write or migration performed.
+Authenticated live management requires sign-in and was not exercised; no real
+game was cancelled. Hosted Preview and Production retain their existing copy
+until a separately authorized website publication. Legacy-series fallback has
+single/all-future scopes and requires explicit reviewed adoption before modern
+scheduled-day management; this change does not bypass that compatibility gate.
+
+
+## Expanded reviewed website candidate
+
+Owner also requested actionable red scheduling errors, red destructive game
+cancellation controls, save/cancel spacing, group-level series conversation
+access, and smaller group cover presentation for all viewers. These are included
+in this website-only candidate. Scheduling errors retain the server civil cutoff
+and compute the maximum whole additional periods from saved active weekdays and
+covered-through boundary; do not treat 26 as a lifetime game count. Missing
+structured cutoff data retains the server error rather than inventing a maximum.
+Inputs receive invalid state, associated inline red messages and focus/scroll.
+No dates are silently trimmed and confirmation/retry contracts stay unchanged.
+
+Group conversations deduplicate currently loaded upcoming games by series ID,
+open the existing GameChat dialog lazily, and reuse its authorization, room and
+read handling. No new chat rooms or endpoints are created; no per-game chat state
+fanout occurs while viewing the group page. Pagination may reveal more series;
+the UI says so. Groups without loaded upcoming series have no conversation list.
+Only approved members receive that feed. No broader chat membership is granted.
+
+Group covers are capped at 160px for owners, members and visitors. Authorized
+photo management remains available behind Manage cover photo; other viewers
+receive no editing controls. Existing player-photo layout remains unchanged.
+
+Validation: 31 browser checks pass, including light/dark mobile cancellation
+styles and 12px save/cancel gap, all scheduled-day scope labels, creation/extension
+red warnings and focus, six-requested/two-available extension example, retry/
+account safety, compact cover for owner/member/nonmember, conversation dedup,
+lazy opening, close/reopen/focus and no unintended data writes. Five focused
+calendar-cutoff unit checks pass. TypeScript and documented
+`CF_PAGES_BRANCH=feature/play-together npm run build:pages` pass, including the
+Preview bridge-only Worker artifact. Existing chunk-size advisory remains.
+Logs: `/private/tmp/opencourts-group-and-schedule-browser.log`,
+`/private/tmp/opencourts-schedule-limit-unit.log`,
+`/private/tmp/opencourts-preview-scheduling-build.log`.
+Owner/dark screenshot was inspected; browser fixtures use synthetic data.
+
+The owner explicitly authorized pushing this website candidate to Preview.
+Production, API Worker, database and native release remain outside this change.
+The local-only note above describes the earlier checkpoint before this approval.

@@ -5,7 +5,7 @@ export interface Game {
 }
 export interface GameCourt {id:string;name:string;lat:number;lon:number;access:'public'|'unknown';distanceMiles:number;selectionToken:string}
 export interface GameAccount {player:{id:string;displayName:string}|null;csrfToken:string|null}
-export class GameApiError extends Error { constructor(public status:number,message:string,public code?:string,public limit?:number){super(message);this.name='GameApiError';} }
+export class GameApiError extends Error { constructor(public status:number,message:string,public code?:string,public limit?:number,public horizonLocal?:string){super(message);this.name='GameApiError';} }
 let pendingMutations=0;
 export function hasInboxMutation(){return pendingMutations>0;}
 export function apiMutation(phase:'start'|'end',auth=false){
@@ -32,7 +32,7 @@ export async function gameApi<T>(path:string,options:RequestInit={}):Promise<T>{
  try{
   const response=await fetch(`/api/${path}`,{...options,credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',...options.headers}});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new GameApiError(response.status,data.error??'Games are unavailable right now. Please try again.',data.code,data.limit);
+  if(!response.ok)throw new GameApiError(response.status,data.error??'Games are unavailable right now. Please try again.',data.code,data.limit,data.horizonLocal);
   return data;
  }finally{if(mutation){invalidateAccountRead();apiMutation('end',path.startsWith('auth/'));}}
 }
