@@ -1,3 +1,11 @@
+## Verified hosted website Preview — December 4, 2026
+
+Published website source `10aae9f8e307fae034cd1d002b4691cb7aefbb24` plus build-format correction `3d7a44c339b9e02955bdccc39c84a549f59f1d5b` to `feature/play-together`. Automatic Pages deployment `fa3d737a-3b9a-42ce-98d6-44609237f9c0` succeeded. Stable review URL: https://feature-play-together.opencourts.pages.dev . Prior working Preview rollback point: `471ebe3d5a7d5c991a2fa1ca6a64b62703b84527`, deployment `dcdc2873-b7d7-48ea-a961-2e65b5905c83`.
+
+Verified stable Preview: five community/account routes serve the new artifact; shortened creation copy is present; `/api/auth/me` returns HTTP 200 signed out with Google/Apple providers enabled. JavaScript `index-C0OAY8Dx.js` SHA-256 `889379e4a1a8ac3de542f529e97e08198ce8a75b8cd88d3e7c697a0f56e70c49`; CSS `index-DOExHu6p.css` SHA-256 `829b65f300813b2b373f64c85adee84a7e0b24983eb3e48e62bcf80ff31a66f2`. Both match the locally verified artifact. Noindex header retained. `/api/games/scheduling-capabilities` returns 404 on the unchanged hosted API; frontend compatibility fallback applies. New recurring capability and member-count API support are not released by this website push. Real authenticated/OAuth acceptance and VoiceOver are still pending.
+
+The first automatic attempt `202d2c61-10ce-4f3c-b7af-6cc6f82e5557` failed before publication because deprecated Wrangler `--outfile` emitted multipart data. Corrected to advanced-mode module directory `--outdir dist/_worker.js`; successful automatic build packages only the forwarding bridge, with no D1/domain handlers. No Worker, database, scheduler, secret, native or Production release was performed. Continue iOS in a dedicated product worktree, preserving the canonical checkout. Historical local-only checkpoints below are superseded by this website-only publication.
+
 # OpenCourts deployment architecture
 
 **Current as of December 1, 2026.** This is the short operational handoff for

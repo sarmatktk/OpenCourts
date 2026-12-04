@@ -64,6 +64,31 @@ and the owner has authorized the deployment.
 For the complete website-only sequence, follow the numbered procedure above.
 Do not interpret the automatic Preview publication as Production approval.
 
+### Automatic hosted website Preview (December 4, 2026)
+
+Use a separate website release worktree based on the reviewed `feature/play-together`
+revision. Overlay only reviewed website assets/source, frontend build scripts,
+focused tests and relevant documentation. Inspect the path-scoped diff before
+committing. Do not include candidate Worker handlers, configuration, migrations,
+secrets or native source. With owner authorization, push the reviewed commit using
+`git push origin HEAD:feature/play-together`; no force push is needed. Cloudflare
+runs `npm run build:pages` and publishes `dist` to the stable Preview alias.
+
+For a local check run `CF_PAGES_BRANCH=feature/play-together npm run build:pages`.
+The Preview branch builds `dist-preview`, copies static assets into `dist`, and
+compiles only `dist-preview/functions` into the advanced-mode module directory
+`dist/_worker.js/`. This prevents automatic Pages discovery from publishing the
+repository's API handlers. Use Wrangler's `--outdir`, not deprecated `--outfile`:
+current Wrangler can emit multipart upload data for `--outfile`, which the hosted
+builder cannot execute as JavaScript. Do not manually upload from the monorepo root.
+
+Verify Cloudflare reports the exact pushed commit and successful deploy stage.
+Then check the stable alias, HTML/asset hashes, noindex headers, community routes,
+and `/api/auth/me`. A successful unauthenticated response does not establish real
+OAuth or authenticated game/group acceptance. Document unavailable API features
+rather than enabling or deploying backend work as part of the website release.
+API Worker and migration publication remain separate authorized operations below.
+
 ### API, migration, and other backend changes
 
 1. Identify whether the change affects `backend/`, shared API modules under

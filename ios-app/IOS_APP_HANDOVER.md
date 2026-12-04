@@ -1,3 +1,17 @@
+## Website Preview handoff — December 4, 2026
+
+Website UI changes are published and asset-verified separately on `feature/play-together`.
+See `docs/RECURRING_SCHEDULE_HANDOVER.md` for exact deployment and verification.
+No native source, iOS build, TestFlight/App Store upload, API Worker release or
+remote migration accompanies this website publication. Next iOS work is a separate
+product branch: review member counts, compact owner requests, semantic colors,
+feed layout/time display, and recurring scheduling against the reviewed API
+contract. Candidate recurring API/migration/scheduler changes remain local;
+do not assume hosted support from the website deployment. Preserve the canonical
+checkout and use a dedicated iOS worktree. Simulator and physical-device acceptance
+remain outstanding. Current deployment instructions are in
+`docs/DEPLOYMENT_ARCHITECTURE.md` and `docs/DEPLOYMENT_WORKFLOW.md`.
+
 # OpenCourts iOS app: working handover
 
 Current step-by-step plans and status: [implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md).
