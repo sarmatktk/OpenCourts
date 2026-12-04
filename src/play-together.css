@@ -951,3 +951,16 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-group-description-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .pt-group-description-collapsed{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .pt-group-description .pt-text-button{margin-top:0;padding-block:4px;text-align:left}
+
+.pt-group-top-badges{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px}
+.app .pt-page .pt-group-skill{color:#086477;background:#e7f5f8;border:1px solid #c1e2e9;border-radius:999px;display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;font-size:12px;font-weight:600;line-height:18px;letter-spacing:.1px}
+.app.dark .pt-page .pt-group-skill{color:#a8e4ef;background:#173c46;border-color:#315963}
+
+.pt-page .pt-group-card{padding:22px}
+.pt-group-card h2{margin:10px 0 12px;font-size:24px;line-height:1.25}
+.pt-group-card-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}
+.pt-group-card-meta .pt-group-location{flex:0 1 auto;min-width:0;margin:0;overflow-wrap:anywhere}
+.pt-group-card-meta .pt-group-member-count{flex:0 0 auto;margin:0}
+.pt-group-card .pt-group-description-text{margin:12px 0 0}
+.pt-group-card .pt-group-description .pt-text-button{margin:0}
+@media(max-width:620px){.pt-page .pt-group-card{padding:18px 16px}.pt-group-card h2{font-size:22px}}

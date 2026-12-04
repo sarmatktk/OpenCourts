@@ -132,3 +132,20 @@ checks pass across owner/member/visitor and light/dark, including three-line
 height, expansion and collapse, cover management and existing series chat controls.
 TypeScript and Preview artifact build pass; log:
 `/private/tmp/opencourts-group-description-preview-build.log`.
+
+## Compact group metadata and directory cards
+
+Moved the existing authorized skill preference into a colored badge beside the
+visibility badge at the top of group details; removed the separate lower skill
+line. Unknown/nonmember-only responses do not invent or expose a skill value.
+Matched both badge heights and verified alignment after correcting an initial
+one-pixel height mismatch. Find Groups and My Groups now reuse the expandable
+three-line description component, use tighter card padding/title size, and place
+member count beside location when space allows, wrapping for long locations.
+
+12 browser checks pass at 320/393/1280 in light/dark for directory cards and
+owner/member/visitor details, including expansion/collapse, short-text controls,
+no horizontal overflow, top badges, compact covers and existing chat controls.
+TypeScript/whitespace and documented Preview build pass. Logs:
+`/private/tmp/opencourts-compact-group-browser.log`,
+`/private/tmp/opencourts-compact-groups-preview-build.log`.

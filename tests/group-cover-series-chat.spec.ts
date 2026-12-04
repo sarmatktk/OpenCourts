@@ -16,6 +16,11 @@ for(const role of ['owner','member','visitor'])for(const theme of ['light','dark
   await r.fulfill({json});
  });
  await page.goto('/play-together/group?id='+id);
+ const badges=page.locator('.pt-group-top-badges');await expect(badges.getByText('Private',{exact:true})).toBeVisible();
+ if(active){await expect(badges.getByText('Any skill level',{exact:true})).toBeVisible();const positions=await badges.locator('span').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().y));expect(positions[0]).toBe(positions[1]);}
+ else await expect(badges.getByText('Any skill level',{exact:true})).toHaveCount(0);
+ await expect(page.getByText('Skill preference: any',{exact:true})).toHaveCount(0);
+ await expect(page.getByText('The description and member list below are available to approved members.',{exact:true})).toHaveCount(0);
  const descriptions=page.locator('.pt-group-description');
  await expect(descriptions).toHaveCount(active?2:1);
  const firstDescription=descriptions.first(),paragraph=firstDescription.locator('p');
