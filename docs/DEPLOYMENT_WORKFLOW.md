@@ -24,7 +24,9 @@ checked during the separate Worker release from its Wrangler config.
    and native-app changes. Do not merge/push to `main` or deploy Production
    without the owner's explicit authorization.
 2. Push the feature branch only when authorized. The configured Pages Preview
-   branch build publishes the Preview website automatically. Check its
+   branch build publishes the Preview website automatically. The December 4 website
+   Preview build emits `dist` with an advanced-mode `_worker.js` containing only
+   the Preview API bridge; repository API handlers are excluded. Check its
    deployment and review the changed flows on
    `https://feature-play-together.opencourts.pages.dev`.
 3. For a local Preview-artifact review, run

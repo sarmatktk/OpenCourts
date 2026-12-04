@@ -1,3 +1,13 @@
+## Website hosted Preview publication — December 4, 2026
+
+Owner authorized pushing the website changes to hosted Preview. Website-only candidate is prepared in `release/website-preview-20261204` at `/private/tmp/opencourts-website-hosted-preview-20261204`, based on reviewed Preview commit `471ebe3d5a7d5c991a2fa1ca6a64b62703b84527`. Only website source, frontend build preparation, focused browser checks and handoff documentation are included. Existing native/API files inherited from that base are unchanged. Canonical checkout remains on `feature/ios-performance-reconciled-20261201` at `e7ee5ae10aefc00e2ece915bdeb0a31104dee4bf`, with no staged, unstaged or untracked paths.
+
+Latest UI includes short creation copy, compact right-aligned owner decisions, membership requests before invitations, green approval/red decline and archive controls, purple private/green public badges, teal member/attendance accents, amber host chips, and feed status above the image with one visible date. Game time uses the saved game timezone, not device timezone.
+
+Validation: frontend TypeScript passed; 24 focused Chromium scenarios passed; automatic Preview build passed locally. The Preview build emits `dist` with an advanced-mode `_worker.js` compiled solely from the existing Preview API middleware; repository API handlers are not packaged. Production build behavior is unchanged. Raw results: `/private/tmp/opencourts-hosted-preview-checks.log` and `/private/tmp/opencourts-hosted-preview-build.log`.
+
+This release does not publish the candidate API, run migrations, enable new hosted recurrence capabilities, change secrets, send notifications, or modify/build iOS. Member counts remain hidden if the hosted API does not supply them. Local recurrence acceptance used the separate in-memory integration server and is not hosted acceptance. Real Google/Apple login and authenticated owner flows need hosted manual acceptance; VoiceOver remains pending. Next product step is native iOS parity work after the website Preview deployment is verified. Earlier no-publication statements below are historical.
+
 # Frontend and backend deployment separation log
 
 **Started:** November 27, 2026

@@ -1,13 +1,13 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {CalendarDays,ChevronLeft,ChevronRight,X} from 'lucide-react';
-type Props={value:string;onChange:(value:string)=>void;required?:boolean;withTime?:boolean;futureOnly?:boolean;timeZone?:string};
+type Props={label?:string;value:string;onChange:(value:string)=>void;required?:boolean;withTime?:boolean;futureOnly?:boolean;timeZone?:string};
 function wallMinute(epoch:number,timeZone?:string){
  const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(epoch).map(p=>[p.type,p.value]));
  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 const pad=(n:number)=>String(n).padStart(2,'0');
-export default function SiteDateField({value,onChange,required,withTime=false,futureOnly=false,timeZone}:Props){
+export default function SiteDateField({label,value,onChange,required,withTime=false,futureOnly=false,timeZone}:Props){
  const wrapper=useRef<HTMLSpanElement>(null),[host,setHost]=useState<Element|null>(null);
  useLayoutEffect(()=>{setHost(wrapper.current?.closest('.app')??document.body);},[]);
  const input=useRef<HTMLInputElement>(null),[clock,setClock]=useState(Date.now);
@@ -24,7 +24,7 @@ export default function SiteDateField({value,onChange,required,withTime=false,fu
  function close(){dialog.current?.close();trigger.current?.focus();}
  function select(day:number){const date=`${month.getFullYear()}-${pad(month.getMonth()+1)}-${pad(day)}`;if(futureOnly&&date<minDate)return;setDraft(date);if(futureOnly&&date===minDate&&time<minimum.slice(11))setTime(minimum.slice(11));if(!withTime){onChange(date);close();}}
  const year=month.getFullYear(),m=month.getMonth(),offset=new Date(year,m,1).getDay(),days=new Date(year,m+1,0).getDate();
- return <span ref={wrapper} className="oc-date-field"><input ref={input} aria-label={withTime?'Start date and time':'Date'} type="text" required={required} value={value} placeholder={withTime?'YYYY-MM-DDTHH:mm':'YYYY-MM-DD'} pattern={withTime?'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}':'[0-9]{4}-[0-9]{2}-[0-9]{2}'} onChange={e=>onChange(e.target.value.replace(' ','T'))}/><button ref={trigger} type="button" aria-label={withTime?'Choose date and time':'Choose date'} onClick={open}><CalendarDays size={18} aria-hidden="true"/></button>
+ return <span ref={wrapper} className="oc-date-field"><input ref={input} aria-label={label??(withTime?'Start date and time':'Date')} type="text" required={required} value={value} placeholder={withTime?'YYYY-MM-DDTHH:mm':'YYYY-MM-DD'} pattern={withTime?'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}':'[0-9]{4}-[0-9]{2}-[0-9]{2}'} onChange={e=>onChange(e.target.value.replace(' ','T'))}/><button ref={trigger} type="button" aria-label={withTime?'Choose date and time':'Choose date'} onClick={open}><CalendarDays size={18} aria-hidden="true"/></button>
  {host&&createPortal(<dialog className="oc-calendar" ref={dialog} aria-label={withTime?'Choose game date and time':'Choose game date'} onClick={e=>{if(e.target===e.currentTarget)close();}} onClose={()=>trigger.current?.focus()}>
  <div className="oc-calendar-title"><strong>{withTime?'Date and time':'Date'}</strong><button type="button" aria-label="Close calendar" onClick={close}><X size={18}/></button></div>
  <div className="oc-calendar-month"><button type="button" aria-label="Previous month" disabled={futureOnly&&`${year}-${pad(m+1)}`<=minDate.slice(0,7)} onClick={()=>setMonth(new Date(year,m-1,1))}><ChevronLeft size={18}/></button><strong aria-live="polite">{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</strong><button type="button" aria-label="Next month" onClick={()=>setMonth(new Date(year,m+1,1))}><ChevronRight size={18}/></button></div>

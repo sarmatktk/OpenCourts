@@ -853,3 +853,71 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-analytics-grid dt{font-size:13px;line-height:1.5;color:var(--text)}
 .pt-analytics-grid dd{margin:8px 0 0;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .app.dark .pt-moderation-tab-analytics[aria-pressed="true"]{--tab-color:var(--text)}
+
+.pt-recurring-controls{border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:12px;min-width:0}.pt-recurring-controls>label:has(input[type=radio]){display:flex;align-items:center;gap:10px;min-height:44px}.pt-form .pt-recurring-controls input[type=radio]{width:19px;min-height:19px;height:19px;padding:0;accent-color:var(--green)}.pt-recurring-controls fieldset{border:0;padding:0;margin:0;min-width:0}
+
+.pt-group-member-count{display:flex;align-items:center;gap:8px}.pt-group-member-count svg{flex-shrink:0}
+
+/* Owner request decisions share one compact, right-aligned treatment. */
+.pt-request-panel>h2{display:flex;align-items:center;gap:9px;font:650 18px/1.4 'DM Sans',sans-serif;letter-spacing:-.3px;margin:0 0 12px}
+.pt-request-count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.pt-request-list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 0}
+.pt-request-list>li>.pt-request-person{display:flex;align-items:center;gap:10px;min-width:0;font-size:14px;font-weight:600;line-height:1.4}
+.pt-request-person>span:last-child{min-width:0;overflow-wrap:anywhere}
+.pt-request-avatar{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:var(--bg);border:1px solid var(--line);color:var(--text);font-size:12px;font-weight:650}
+.pt-request-list time{font-size:11px;font-weight:400;line-height:1.4;margin-top:4px}
+.pt-request-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-shrink:0}
+.app .pt-page .pt-request-actions>button{position:relative;min-height:34px;min-width:68px;width:auto;padding:5px 11px;border-radius:7px;font-size:12px;line-height:22px;font-weight:650;white-space:nowrap;box-shadow:none;flex:0 0 auto}
+/* Extend vertical pointer targets without adding visible button padding. */
+.pt-request-actions>button::after{content:'';position:absolute;inset:-5px 0}
+.app .pt-page .pt-request-actions>.pt-reject-action{color:#a12828;background:#fff3f3;border:1px solid #e6baba}
+.app .pt-page .pt-request-actions>.pt-reject-action:not(:disabled):hover{color:#a12828;background:#fff1f1;border-color:#cf8989}
+.pt-notification-actions:has(.pt-request-actions){justify-content:flex-end;align-items:center;gap:8px}
+.app .pt-page .pt-notification-actions:has(.pt-request-actions)>.pt-muted-action{min-height:34px;padding:5px 10px;font-size:12px;flex:0 0 auto}
+@media(max-width:380px){.pt-request-list>li{grid-template-columns:minmax(0,1fr);gap:9px}.pt-request-actions{justify-self:end}.pt-notification-actions:has(.pt-request-actions){flex-wrap:wrap}}
+
+/* Group visibility follows the native purple/private and green/public palette. */
+.pt-group-visibility--private{--visibility-bg:#eeebfa;--visibility-text:#5940a8;--visibility-border:#e1daf5}
+.pt-group-visibility--public{--visibility-bg:#e7f4ec;--visibility-text:#22613c;--visibility-border:#cce6d5}
+.app.dark .pt-group-visibility--private{--visibility-bg:#302541;--visibility-text:#d5c2ff;--visibility-border:#514065}
+.app.dark .pt-group-visibility--public{--visibility-bg:#1d3528;--visibility-text:#afe5bf;--visibility-border:#355943}
+.app .pt-page .pt-group-visibility{display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border:1px solid var(--visibility-border);border-radius:999px;background:var(--visibility-bg);color:var(--visibility-text);font-size:12px;line-height:18px;font-weight:600;letter-spacing:.1px}
+
+/* Decision colors remain consistent across membership, player and guest requests. */
+.app .pt-page .pt-request-actions>.pt-accept-action{color:#fff;background:#174f3c;border:1px solid #174f3c}
+.app .pt-page .pt-request-actions>.pt-accept-action:not(:disabled):hover{color:#fff;background:#103e2e;border-color:#103e2e}
+.app.dark .pt-page .pt-request-actions>.pt-accept-action{color:#c5f1d5;background:#214b35;border-color:#3d7151}
+.app.dark .pt-page .pt-request-actions>.pt-accept-action:not(:disabled):hover{color:#e2ffeb;background:#2c5d43;border-color:#568768}
+.app.dark .pt-page .pt-request-actions>.pt-reject-action{color:#ffc4c0;background:#402626;border-color:#754744}
+.app.dark .pt-page .pt-request-actions>.pt-reject-action:not(:disabled):hover{color:#ffdedb;background:#563231;border-color:#99605b}
+
+/* Archive is destructive; keep its entry and confirmation consistently red. */
+.app .pt-page .pt-archive-action{color:#a12828;background:#fff3f3;border:1px solid #e6baba;box-shadow:none}
+.app .pt-page .pt-archive-action:not(:disabled):hover{color:#8d2020;background:#ffe8e8;border-color:#cf8989}
+.app.dark .pt-page .pt-archive-action{color:#ffc4c0;background:#402626;border-color:#754744}
+.app.dark .pt-page .pt-archive-action:not(:disabled):hover{color:#ffdedb;background:#563231;border-color:#99605b}
+
+/* Keep feed status with the cover, freeing the title column of a badge row. */
+.pt-feed-event-side{display:flex;flex:0 0 114px;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.pt-feed-event-side>.pt-feed-status{width:auto;max-width:100%;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.pt-feed-event-side>.pt-feed-cover{width:100%}
+.pt-feed-events .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(max-width:620px){.pt-feed-event-side{flex-basis:96px}.pt-feed-event-side>.pt-feed-cover{height:72px}}
+@media(max-width:360px){.pt-feed-event-side{flex-basis:76px}.pt-feed-event-side>.pt-feed-cover{height:64px}}
+
+/* Member totals use a distinct teal accent beside visibility badges. */
+.app .pt-page .pt-group-member-count{display:inline-flex;align-items:center;gap:7px;width:fit-content;max-width:100%;padding:4px 9px;border:1px solid #b8dfdc;border-radius:999px;background:#e7f5f3;color:#176461;font-size:12px;font-weight:600;line-height:18px}
+.pt-group-member-count svg{width:15px;height:15px}
+.app.dark .pt-page .pt-group-member-count{background:#193a39;color:#a0e6df;border-color:#35615e}
+
+/* Reuse the same semantic accents on discovery cards and the feed. */
+.pt-game-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0 12px;min-width:0;max-width:100%}
+.app .pt-page :is(.pt-count-chip,.pt-host-chip,.pt-format-chip){display:inline-flex;align-items:center;gap:6px;width:fit-content;max-width:100%;padding:4px 9px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:600;line-height:18px;overflow-wrap:anywhere}
+.pt-game-card-meta svg{flex-shrink:0}
+.app .pt-page .pt-count-chip{color:#176461;background:#e7f5f3;border-color:#b8dfdc}
+.app .pt-page .pt-host-chip{color:#9b470b;background:#fff1e5;border-color:#f1d8c1}
+.app .pt-page .pt-format-chip{color:#22613c;background:#e7f4ec;border-color:#cce6d5;text-transform:none}
+.app.dark .pt-page .pt-count-chip{color:#a0e6df;background:#193a39;border-color:#35615e}
+.app.dark .pt-page .pt-host-chip{color:#f5c594;background:#3d2e20;border-color:#66503a}
+.app.dark .pt-page .pt-format-chip{color:#afe5bf;background:#1d3528;border-color:#355943}
+.pt-feed-going>strong{color:#176461}.app.dark .pt-feed-going>strong{color:#a0e6df}

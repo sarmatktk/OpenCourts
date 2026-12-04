@@ -21,7 +21,8 @@
     "dev:db:seed": "node scripts/dev-environment.mjs seed",
     "dev:db:seed-games": "node scripts/dev-environment.mjs seed-games",
     "dev:db:verify": "node scripts/dev-environment.mjs verify",
-    "dev:pages": "node scripts/dev-environment.mjs serve"
+    "dev:pages": "node scripts/dev-environment.mjs serve",
+    "build:frontend:preview": "cross-env VITE_PLAY_TOGETHER=true tsc -b && cross-env VITE_PLAY_TOGETHER=true vite build --outDir dist-preview && node scripts/prepare-preview-pages.mjs"
   },
   "dependencies": {
     "@mmmike/web-push": "^1.5.0",
