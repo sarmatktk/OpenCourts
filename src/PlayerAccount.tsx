@@ -124,7 +124,7 @@ export default function PlayerAccount() {
     <PlayTogetherHeader account/>
     <main className="pt-page"><ModeratorLink/>
       <a className="pt-back" href="/play-together"><ArrowLeft size={16}/> Back to Play Together</a>
-      <div className="pt-heading"><span className="section-kicker">PLAY TOGETHER</span><h1>{account?.player ? 'Your player profile.' : 'Create your player account.'}</h1><p>{account?.player ? 'Update the details other players can see.' : 'Sign in or create an account to join games and groups.'}</p></div>
+      <div className="pt-heading"><h1>{account?.player ? 'Your player profile.' : 'Create your player account.'}</h1><p>{account?.player ? 'Update the details other players can see.' : 'Sign in or create an account to join games and groups.'}</p></div>
       {notice && <div className="pt-message" role="status">{notice}</div>}
       {error && <div className="pt-message pt-error" role="alert">{error}<button type="button" className="pt-text-button" disabled={busy} onClick={() => { setLoading(true); void reload(true); }}>Try again</button></div>}
       {loading ? <div className="pt-panel pt-loading" role="status"><LoaderCircle className="search-spinner" size={22}/> Loading your account…</div> : !account?.player ? <div className="pt-layout pt-signin-layout">
@@ -133,7 +133,7 @@ export default function PlayerAccount() {
           {account && (!account.providers.google || !account.providers.apple) && <p className="pt-help">Some sign-in options are temporarily unavailable. You can still explore courts without an account.</p>}
           <p className="pt-help">By continuing, you agree to our <a href="/terms">Terms of Use</a> and acknowledge our <a href="/privacy">Privacy policy</a>. Your email address is never part of your player profile.</p>
         </section>
-        <aside className="pt-panel pt-aside"><span className="section-kicker">OPENCOURTS</span><h2>Find courts, Find players. Play more.</h2><ul><li><Check size={18}/> Free player accounts</li><li><Check size={18}/> One account across your devices</li><li><LockKeyhole size={18}/> Private email and secure sign-in</li></ul><p>Browse courts without an account. Sign in to organize games, join groups and connect with players.</p><a className="pt-back" href="/#explore">Explore courts <ChevronRight size={16}/></a></aside>
+        <aside className="pt-panel pt-aside"><h2>Find courts, Find players. Play more.</h2><ul><li><Check size={18}/> Free player accounts</li><li><Check size={18}/> One account across your devices</li><li><LockKeyhole size={18}/> Private email and secure sign-in</li></ul><p>Browse courts without an account. Sign in to organize games, join groups and connect with players.</p><a className="pt-back" href="/#explore">Explore courts <ChevronRight size={16}/></a></aside>
       </div> : <div className="pt-layout pt-profile-layout">
         <section className="pt-panel" aria-labelledby="profile-title"><h2 id="profile-title">{account.player.displayName ? 'About your game' : 'Let’s introduce you'}</h2><p>Use a display name you’re comfortable sharing. Location is optional unless you opt in to player discovery; bio is optional. Don’t include a private address or contact details.</p>
           <PhotoUpload kind="player" id={account.player.id} csrf={account.csrfToken??''}/><form className="pt-form" onSubmit={save}>
