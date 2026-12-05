@@ -360,6 +360,9 @@ dialog.pt-confirmation p{margin:0 0 18px;line-height:1.6;overflow-wrap:anywhere}
 .pt-account-actions>a{flex:1 0 100%}
 .pt-section-actions,.pt-group-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
 .pt-section-actions{margin-top:12px}
+.pt-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:16px}
+.pt-schedule-filters{margin:0 0 12px}
+.pt-message.pt-success{border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface));color:var(--text);font-weight:600}
 .pt-group-meta>p,.pt-group-meta>.pt-report{margin:0}
 .pt-page .pt-inline-form{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px}
 .pt-inline-form>label{flex:1 1 160px;min-width:0}
@@ -1004,3 +1007,19 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-page .pt-group-card-link:focus-visible{outline:none}
 .pt-group-card-link:focus-visible::after{outline:3px solid var(--text);outline-offset:3px}
 .pt-group-card:has(.pt-group-card-link:hover){border-color:var(--muted)}
+
+/* Reuse the home court-search control on the Create a game screen. */
+.pt-create-game-search > .pt-location-search { flex: 1; min-width: 0; }
+.pt-create-game-searchbox.searchbox { display: flex; width: 100%; height: 60px; margin: 0; }
+.pt-create-game-searchbox .search-pin { flex: none; }
+.pt-create-game-searchbox input { width: auto; min-width: 0; min-height: 0; padding: 0; }
+.pt-create-game-searchbox .search-submit { width: auto; min-height: 46px; margin: 0; grid-column: auto; }
+.pt-create-game-searchbox .search-locate { width: 44px; flex-shrink: 0; }
+.pt-create-game-search .place-suggestions { top: calc(100% + 6px); }
+@media(max-width:620px) {
+ .pt-page .pt-create-game-search { align-items: end; flex-direction: row; gap: 0; }
+ .pt-page .pt-create-game-searchbox.searchbox { width: 100%; margin: 0; }
+}
+@media(max-width:380px) {
+ .pt-create-game-searchbox .search-submit { grid-column: 1 / -1; justify-content: center; margin-top: 3px; }
+}
