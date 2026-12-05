@@ -34,6 +34,17 @@ activity are local-only, or migrations are pending is superseded by this
 snapshot unless a newer dated entry says otherwise. Do not treat submission as
 approval or release; App Review is still in progress per the owner.
 
+## Native recurring schedules — December 4, 2026
+
+The current iOS source includes the 26-week recurring-schedule implementation:
+multi-weekday creation and server-reviewed dates, extension, legacy adoption,
+and modern series management. It was restored from the preserved
+`feature/ios-website-parity-20261204` worktree into the active Xcode checkout.
+The app built and launched in the selected iPhone simulator after restoration.
+This does not establish live API write/recovery, accessibility, physical-device,
+or App Store acceptance. No API, database, website, or store release was made.
+See the [current iOS implementation handoff](../ios-app/IOS_APP_HANDOVER.md).
+
 ## Backend content moderation — November 24, 2026
 
 Local backend slice adds centralized fail-closed moderation for game/series/group chat and group-discussion post/comment/edit submissions. Exact successful retries do not call AI again. The route checks normalized text against a narrow exact-term/phrase filter, then OpenAI `omni-moderation-latest`, using Cloudflare Workers AI `@cf/meta/llama-guard-3-8b` only when OpenAI is unavailable, rate-limited, unconfigured, or at the app cap. Blocked content receives a friendly 422; no provider or quota capacity results in retryable 503. Existing reporting, player blocks and moderator functionality remain intact.

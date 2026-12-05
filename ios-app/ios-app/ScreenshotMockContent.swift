@@ -49,16 +49,16 @@ enum ScreenshotMockContent {
     static let sampleGroups = [
         CommunityGroup(id: "sample-group-1", name: "Riverside Tennis Club",
                        publicDescription: "Friendly local tennis games for players of all levels.",
-                       generalLocation: "Bethesda, MD", visibility: "public", membershipStatus: nil, role: nil, status: "active"),
+                       generalLocation: "Bethesda, MD", visibility: "public", memberCount: 14, membershipStatus: nil, role: nil, status: "active"),
         CommunityGroup(id: "sample-group-2", name: "Weekend Rally Club",
                        publicDescription: "Find a game and meet local players.",
-                       generalLocation: "Bethesda, MD", visibility: "public", membershipStatus: nil, role: nil, status: "active"),
+                       generalLocation: "Bethesda, MD", visibility: "public", memberCount: 8, membershipStatus: nil, role: nil, status: "active"),
         CommunityGroup(id: "sample-group-3", name: "Court Friends",
                        publicDescription: "A welcoming group for casual weekly matches.",
-                       generalLocation: "Bethesda, MD", visibility: "public", membershipStatus: nil, role: nil, status: "active"),
+                       generalLocation: "Bethesda, MD", visibility: "public", memberCount: 3, membershipStatus: nil, role: nil, status: "active"),
         CommunityGroup(id: "sample-group-4", name: "Capital City Tennis",
                        publicDescription: "Meet nearby players and organize a game.",
-                       generalLocation: "Bethesda, MD", visibility: "public", membershipStatus: nil, role: nil, status: "active")
+                       generalLocation: "Bethesda, MD", visibility: "public", memberCount: 21, membershipStatus: nil, role: nil, status: "active")
     ]
 
     nonisolated private static func transform(_ value: Any, key: String, parent: String) -> Any {

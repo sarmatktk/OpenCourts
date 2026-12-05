@@ -32,6 +32,13 @@ nonisolated struct CommunityGame: Decodable, Identifiable, Sendable {
     let joined: Bool?
     let isOrganizer: Bool?
     let requestStatus: String?
+    struct Schedule: Decodable, Sendable {
+        let originalWeek: Int
+        let originalWeekday: Int
+        let originalLocalDate: String
+        let exception: Bool
+    }
+    var schedule: Schedule? = nil
     let seriesId: String?
     let seriesWeek: Int?
     let seriesWeeks: Int?
@@ -88,6 +95,7 @@ nonisolated struct CommunityGroup: Decodable, Identifiable, Sendable {
     let publicDescription: String
     let generalLocation: String
     let visibility: String
+    var memberCount: Int? = nil
     let membershipStatus: String?
     let role: String?
     let status: String?

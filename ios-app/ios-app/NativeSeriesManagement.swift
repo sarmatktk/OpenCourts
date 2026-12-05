@@ -219,7 +219,7 @@ private struct NativeSeriesReviewRows: View {
     }
 }
 
-struct NativeSeriesManagementView: View {
+struct NativeLegacySeriesManagementView: View {
     let gameID: String
     @Environment(NativeAccountStore.self) private var account
     @Environment(\.scenePhase) private var phase
@@ -238,6 +238,7 @@ struct NativeSeriesManagementView: View {
     @State private var notice: LocalizedStringResource?
     @State private var generation = UUID()
     @State private var confirmClose = false
+    @State private var canExtend = false
 
     private var chosen: NativeSeriesPage.Occurrence? { page?.games.first { $0.id == selectedID && $0.editable } }
 
@@ -252,6 +253,13 @@ struct NativeSeriesManagementView: View {
                     }
                     Text("Each date keeps its own players, requests, invitations, guests and waitlist. Schedule changes do not reserve a court.")
                         .font(.footnote).foregroundStyle(.secondary)
+                }
+                if canExtend && review == nil && pending == nil {
+                    Section {
+                        NavigationLink("Extend or review this series") {
+                            NativeSeriesContinuationView(gameID: gameID, adoption: false)
+                        }
+                    }
                 }
                 if let page {
                     Section("Scheduled dates") {
@@ -346,6 +354,10 @@ struct NativeSeriesManagementView: View {
                         }
                     }
                 }
+            }
+            .task {
+                let caps: NativeScheduleCapabilities? = try? await NativeCommunityAPI.shared.request("games/scheduling-capabilities")
+                canExtend = caps?.canExtend == true
             }
             .navigationTitle(page?.seriesId == nil ? Text("Manage schedule") : Text("Manage series"))
             .navigationBarTitleDisplayMode(.inline)

@@ -2,6 +2,26 @@
 
 Current step-by-step plans and status: [implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md).
 
+## Group details and Series chat presentation — December 5, 2026
+
+Group details now keeps the name above the location, places visibility and
+member-count badges at the right of the location row, right-aligns skill/status/
+role badges, and collapses the public description under “About this group.”
+Series chat now has an accent header icon, softly tinted message tiles, stronger
+title hierarchy and a trailing navigation chevron. Chat access, unread
+state/counts, game selection and navigation behavior are unchanged.
+
+## Native recurring-schedule restoration — December 4, 2026
+
+The iOS app now contains the previously implemented 26-week recurring flows:
+multi-weekday creation and review, extension, legacy adoption, and modern
+schedule management. Source was restored from the preserved
+`feature/ios-website-parity-20261204` worktree into the active checkout without
+switching branches. Xcode build and simulator launch pass. Live schedule writes,
+transport/recovery scenarios, VoiceOver/Dynamic Type and physical-device
+acceptance remain open; no API/database/site deployment or store release was
+performed. See [IOS_RECURRING_CONTINUATION_HANDOFF.md](IOS_RECURRING_CONTINUATION_HANDOFF.md).
+
 ## Performance analysis and plan — November 30, 2026
 
 - [x] Review launch, community, maps, private content and image loading sequentially.
@@ -284,7 +304,7 @@ Membership and Share are now separate direct List rows to prevent their tap targ
 4. **Join and manage games.** Add joining/requesting, withdraw/leave with optional private reason, participants, host approval/rejection/removal, attendance and organizer controls, edits, cancellation, capacity and refresh. Follow server-authorized rules for public and private group events (G05–G08, G10, G13).
 5. **Guests, waitlists and invitations.** Add guest request/cancel and independent approval, eligible direct guest controls, waitlist join/queue/offers/accept/leave, game invitations and eligible-player picker, recipient inbox and request flow, unlisted/share links, revocation, expiration and capacity errors (G09, G11–G12, G14–G15, L03–L05).
 6. **Groups and group management — Partial local.** Create/edit public or private groups and their member/public descriptions, location and skill; cover photos; member directory and requests; owner/co-owner/organizer roles and permissions; invites, group games, archive and privacy transitions. Private member content must clear when access changes (R01–R12).
-7. **Recurring games.** Create 2–12 weekly occurrences; show each date and status; support single/future reschedule or cancellation with a server preview, exceptions, conflict recovery and stable request IDs. Attendance and invitations remain per occurrence (S01–S06).
+7. **Recurring games.** Historical baseline: create 2–12 weekly occurrences; show each date and status; support single/future reschedule or cancellation with a server preview, exceptions, conflict recovery and stable request IDs. The current native implementation is documented in the December 4 handoff below; attendance and invitations remain per occurrence (S01–S06).
 8. **Profile photos and shared avatars.** Native image selection, crop preview, upload/replace/remove, initials fallback and authorized avatar display in Players, games, groups and chat. Replace the shared top account icon in Courts and Play Together with the signed-in player’s authorized profile photo; use an initials/person fallback, refresh after photo edits, and clear it on sign-out/account changes or revoked access. One explicit photo-sharing choice applies across these contexts; sharing requires a saved photo and removal disables sharing (P03–P06, R03, L02).
 9. **Game and group-series chat.** Authorized rooms, chronological messages and avatars, reliable latest/earlier scrolling, keyboard-safe composer, unread/read state, mute, retries, system messages and reporting. Follow server access, inactivity and retention rules (H01–H08).
 10. **Group discussions.** Members-only discussions tab/count, posts and one level of replies, editing/deletion and conflict handling, likes, following, role labels, moderation, locking and reporting. Respect current membership and notification permissions (T01–T11).
@@ -530,7 +550,10 @@ Validation: final Xcode build passed. All 612 local backend checks across 33 fil
 
 Read-only simulator at 402×874 light appearance: Upcoming group games showed members-only guidance and the empty state; refresh, back and reopen worked. Existing Owner Edit group changed Private→Public only in the local draft. Save changes opened the readable public-preview/cover/member-only alert with explicit Keep editing. Keep editing, then Cancel→Discard and close worked; no Save visibility change was tapped. Root visually reviewed `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/F5E9F9D8-B7BD-479B-BB80-F59B532C6672/DeviceInteractionSynthesize/Verify Group Visibility Review-08_28_02_069-screenshot.png` and `Verify Group Visibility Review-08_29_05_470-screenshot.png`. No layout issues observed in these scoped checks; no backend/account writes; session ended. Populated/paginated/error/non-member UI, actual visibility saves, live account/access races, dark appearance, accessibility and physical devices remain unverified. R10 remains Partial.
 
-Next implementation batch: recurring-game occurrence list and authorized single/future schedule-management preview/apply (S02–S05), after checking the site's current game-series contracts. Existing weekly creation is already implemented locally; do not recreate it or mark S01 complete without DST/creation acceptance. Keep all group/privacy acceptance and server rollout gates open. Profile photos/shared avatars follow in batch 8.
+At the November 22 checkpoint, the next batch was recurring-game occurrence
+management (S02–S05). That plan has since been implemented locally and expanded
+to the 26-week, multi-weekday flows recorded in the December 4 continuation
+handoff. Live transport, accessibility and device acceptance remain open.
 
 
 ## Native recurring schedule management — November 22, 2026
@@ -547,7 +570,7 @@ UI evidence is NETWORK-FREE PREVIEW FIXTURES, not live schedule acceptance. Swif
 
 Device safeguard for continuation: the user selected a physical iPhone17ProMax in Xcode and configured their development team; the device build subsequently succeeded. Do not assume the current destination is a simulator. DeviceInteractionInstallAndRun describes using the current target, so it was deliberately not invoked for this slice. Preview renders used the explicit known simulator identifier; phone selection/signing were left unchanged. Use explicit simulator-only verification and do not install work-in-progress builds on the phone without a clear user request. BuildProject only builds.
 
-S02–S05 remain Partial local: authorized occurrence UI, fresh preview/plan conflict handling and exact retry are implemented; actual isolated save/refresh/cancel, mixed-role series, expired/lost responses, account/scene races, DST/180-day end-to-end, accessibility and physical-device acceptance remain open. Weekly creation existed before this slice (2–12 dates) and is not newly reimplemented or release-accepted. S06's independent attendance/invitation/guest/waitlist acceptance stays open. No deployment, migration, production change, credentials or signing changes were made by this slice.
+This November 22 checkpoint is historical. The December 4 handoff records the current 1–26-week, multi-weekday native implementation and its build/launch evidence. Live schedule creation, full failure/recovery acceptance, accessibility and physical-device verification remain open. S06's independent attendance/invitation/guest/waitlist acceptance stays open. No deployment, migration, production change, credentials or signing changes were made by this slice.
 
 Next development: batch8 native profile-photo selection/crop/replace/remove and explicit sharing, then authorized shared avatars/account-header integration (P03–P06/L02), checking the current site/media/privacy contracts first. Preserve all series/group/server-rollout acceptance gates; do not mark features complete based on mocks or previews alone.
 

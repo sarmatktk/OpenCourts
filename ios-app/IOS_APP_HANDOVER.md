@@ -2,6 +2,34 @@
 
 Current step-by-step plans and status: [implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md).
 
+## Group details presentation — December 5, 2026
+
+The native group detail card places the group name above its location, aligns
+Private/Public and member-count badges to the trailing side of the location row,
+and right-aligns skill, membership status and role badges beneath. Public group
+description starts collapsed in an “About this group” disclosure. The Series
+chat section uses an accent header icon, softly tinted chat tiles, stronger
+title hierarchy and a trailing navigation chevron. Existing authorization,
+unread state/counts, destination and navigation behavior are preserved.
+
+## Native 26-week schedules — December 4, 2026
+
+The native recurring-schedule implementation is restored in the active Xcode
+checkout on `feature/ios-performance-reconciled-20261201` (base
+`e7ee5ae10aefc00e2ece915bdeb0a31104dee4bf`). It includes 1–26-week,
+multi-weekday creation with server preview/review, schedule extension and legacy
+adoption, and modern series management for rescheduling and scoped cancellation.
+The private source worktree `/private/tmp/opencourts-ios-website-parity-20261204`
+remains intact on `feature/ios-website-parity-20261204`.
+
+After restoration, Xcode BuildProject passed and RunProject launched the app in
+the selected iPhone simulator. These checks establish compilation and launch;
+native schedule submissions, live API recovery, VoiceOver/Dynamic Type and
+physical-device acceptance remain open. No schedule data was written and no API,
+database, website or App Store release was made. See the
+[native schedule continuation](IOS_RECURRING_CONTINUATION_HANDOFF.md) for current
+scope and acceptance gates.
+
 **December 1 release-readiness checkpoint:** local implementation/build checks
 pass, but App Store submission readiness is not yet verified. Signed Release
 archive/validation and real-device/TestFlight acceptance of the exact candidate

@@ -18,6 +18,17 @@ current procedures**. The current deployment and migration instructions are
 centralized in [DEPLOYMENT_WORKFLOW.md](DEPLOYMENT_WORKFLOW.md) and
 [DEPLOYMENT_ARCHITECTURE.md](DEPLOYMENT_ARCHITECTURE.md).
 
+## Native recurring schedules — December 4, 2026
+
+The iOS app source now includes 1–26-week multi-weekday creation and review,
+series extension and legacy adoption, and modern schedule management. The source
+was restored into the active Xcode checkout; BuildProject passed and RunProject
+launched the app in the selected iPhone simulator. Actual schedule writes,
+accessibility/device acceptance and App Store release remain open. Website/API
+and database delivery are separate. See the
+[iOS handover](../ios-app/IOS_APP_HANDOVER.md) and
+[native schedule handoff](../ios-app/IOS_RECURRING_CONTINUATION_HANDOFF.md).
+
 ## November 24, 2026 - Capacity reduction Preview update
 
 Published the game-capacity edit handler to the feature Preview as deployment

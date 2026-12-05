@@ -291,15 +291,12 @@ struct NativeGameParticipationView: View {
                         DisclosureGroup("Join requests (\(requests.count))") {
                             if requests.isEmpty { Text("No pending requests.").foregroundStyle(.secondary) }
                             ForEach(requests) { player in
-                                playerRow(player, showActions: isOpen, requestedAt: player.requestedAt) {
-                                    if isOpen {
-                                        Button("Approve request") {
-                                            Task { _ = await perform("approve", playerID: player.id) }
-                                        }
-                                        Button("Reject request", role: .destructive) {
-                                            confirm(ParticipationConfirmation(route: "reject", title: "Reject request?",
-                                                message: "Decline \(player.displayName)’s request to join this game?", playerID: player.id))
-                                        }
+                                NativeDecisionRow(name: player.displayName, disabled: busy || !isOpen,
+                                    approve: { Task { _ = await perform("approve", playerID: player.id) } },
+                                    decline: { confirm(ParticipationConfirmation(route: "reject", title: "Decline request?",
+                                        message: "Decline \(player.displayName)’s request to join this game?", playerID: player.id)) }) {
+                                    if let pendingAction, pendingAction.playerID == player.id {
+                                        ProgressView { Text(pendingAction.label) }.font(.caption)
                                     }
                                 }
                             }
@@ -446,31 +443,13 @@ struct NativeGameParticipationView: View {
             Text("Guest requests").font(.headline)
             if state.requests.isEmpty { Text("No pending guest requests.").foregroundStyle(.secondary) }
             ForEach(state.requests) { request in
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(request.displayName).font(.headline)
-                        if let pendingAction, pendingAction.playerID == request.playerId,
-                           ["approve-guests", "reject-guests"].contains(pendingAction.route) {
-                            ProgressView { Text(pendingAction.label) }
-                        }
-                        Text("\(request.guestCount) requested guest place(s)")
-                            .font(.caption).foregroundStyle(.secondary)
-                        if let requestedAt = request.requestedAt {
-                            Text("Requested \(Date(timeIntervalSince1970: requestedAt / 1000).formatted(date: .abbreviated, time: .shortened))")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer()
-                    Menu {
-                        Button("Approve guest request") {
-                            Task { _ = await perform("approve-guests", playerID: request.playerId) }
-                        }
-                        Button("Reject guest request", role: .destructive) {
-                            confirm(ParticipationConfirmation(route: "reject-guests", title: "Reject guest request?",
-                                message: "Decline guest places for \(request.displayName). Their own playing place stays confirmed.", playerID: request.playerId))
-                        }
-                    } label: {
-                        AppToolbarIcon(title: "Guest options for \(request.displayName)", icon: "ellipsis")
+                NativeDecisionRow(name: request.displayName, disabled: busy,
+                    approve: { Task { _ = await perform("approve-guests", playerID: request.playerId) } },
+                    decline: { confirm(ParticipationConfirmation(route: "reject-guests", title: "Decline guest request?",
+                        message: "Decline guest places for \(request.displayName). Their own playing place stays confirmed.", playerID: request.playerId)) }) {
+                    Text("\(request.guestCount) requested guest place(s)").font(.caption).foregroundStyle(.secondary)
+                    if let pendingAction, pendingAction.playerID == request.playerId {
+                        ProgressView { Text(pendingAction.label) }.font(.caption)
                     }
                 }
             }

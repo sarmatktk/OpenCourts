@@ -111,6 +111,16 @@ struct NativeCreateGameView: View {
     @State private var courtCount = 1
     @State private var capacity = 4
     @State private var repeatWeeks = 1
+    @State private var scheduleCapabilities: NativeScheduleCapabilities?
+    @State private var repeating = false
+    @State private var scheduleWeeks = 4
+    @State private var weekdays: Set<Int> = []
+    @State private var schedulePreview: NativeSchedulePreview?
+    @State private var scheduleDates: [NativeScheduleDate] = []
+    @State private var scheduleNext: Int?
+    @State private var scheduleDraft: Data?
+    @State private var reviewActor: String?
+    @State private var reviewSession: NativeSessionReadKey?
     @State private var skill = "any"
     @State private var notes = ""
     @State private var confirmAccess = false
@@ -160,6 +170,14 @@ struct NativeCreateGameView: View {
                     ContentUnavailableView("Sign in to create a game", systemImage: "person.crop.circle", description: Text("Sign in from Account, then return to create your game."))
                 } else if account.player?.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true {
                     ContentUnavailableView("Complete your profile", systemImage: "person.crop.circle", description: Text("Add a display name in Account before creating a game."))
+                } else if let schedulePreview {
+                    List {
+                        if let error { Text(error).foregroundStyle(.red) }
+                        NativeScheduleDateReview(preview: schedulePreview, dates: scheduleDates,
+                            next: scheduleNext, busy: busy, uncertain: pendingBody != nil,
+                            more: { Task { await moreScheduleDates() } },
+                            edit: { clearScheduleReview() }, confirm: { Task { await confirmSchedule() } })
+                    }
                 } else {
                     form
                 }
@@ -182,7 +200,7 @@ struct NativeCreateGameView: View {
                 Text("Your game may already have been created. Check My Games before submitting another game.")
             }
             .task(id: "\(account.player?.id ?? "signed-out")-\(scenePhase)") {
-                if scenePhase == .active, account.player != nil { await loadHostingGroups() }
+                if scenePhase == .active, account.player != nil { await loadHostingGroups(); await loadScheduleCapabilities() }
                 else { clearHostingGroups() }
             }
             .onDisappear {
@@ -199,6 +217,8 @@ struct NativeCreateGameView: View {
                 confirmAccess = false
                 createdGame = nil
                 clearHostingGroups()
+                scheduleCapabilities = nil
+                if pendingBody == nil { clearScheduleReview() }
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active {
@@ -371,7 +391,7 @@ struct NativeCreateGameView: View {
                         }
                         if let group = hostingGroups.first(where: { $0.id == selectedGroupID }) {
                             if groupID != nil { Text(group.name).font(.headline) }
-                            Text("Only approved active group members can view or join this game, whether the group is public or private.")
+                            Text("For approved group members only.")
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                     }
@@ -389,7 +409,7 @@ struct NativeCreateGameView: View {
                 Picker("Court time zone", selection: $timeZone) {
                     ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { Text($0.replacingOccurrences(of: "_", with: " ")).tag($0) }
                 }
-                Text("Choose the court's time zone. Games must be within 180 days.").font(.footnote).foregroundStyle(.secondary)
+                Text(repeating && scheduleCapabilities?.canCreate == true ? "Use the court’s time zone. Every date must fit within the current 26-week window." : "Choose the court’s time zone. Games must be within 180 days.").font(.footnote).foregroundStyle(.secondary)
                 Picker("Duration", selection: $duration) {
                     ForEach(Array(stride(from: 30, through: 240, by: 15)), id: \.self) { Text("\($0) minutes").tag($0) }
                 }
@@ -400,9 +420,30 @@ struct NativeCreateGameView: View {
                 Stepper("Courts planned: \(courtCount)", value: $courtCount, in: 1...16)
                 Stepper("Player capacity: \(capacity)", value: $capacity, in: minimumCapacity...128)
                 Text("Capacity includes you and approved guests. This does not reserve courts.").font(.footnote).foregroundStyle(.secondary)
-                Picker("Repeat weekly", selection: $repeatWeeks) {
-                    Text("One game only").tag(1)
-                    ForEach(2...12, id: \.self) { Text("\($0) weeks total").tag($0) }
+                if scheduleCapabilities?.canCreate == true {
+                    Toggle("Repeat weekly", isOn: $repeating)
+                        .onChange(of: repeating) { _, enabled in
+                            if enabled && weekdays.isEmpty {
+                                var calendar = Calendar(identifier: .gregorian)
+                                calendar.timeZone = TimeZone(identifier: timeZone) ?? .current
+                                weekdays = [((calendar.component(.weekday, from: start) + 5) % 7) + 1]
+                            }
+                        }
+                    if repeating {
+                        Stepper("Weeks: \(scheduleWeeks)", value: $scheduleWeeks, in: 1...26)
+                        ForEach(1...7, id: \.self) { day in
+                            Toggle(NativeScheduleWeekday.name(day), isOn: Binding(
+                                get: { weekdays.contains(day) },
+                                set: { if $0 { weekdays.insert(day) } else { weekdays.remove(day) } }))
+                        }
+                        Text("All weekdays use the same court-local start time. Review every date before creating.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Picker("Repeat weekly", selection: $repeatWeeks) {
+                        Text("One game only").tag(1)
+                        ForEach(2...12, id: \.self) { Text("\($0) weeks total").tag($0) }
+                    }
                 }
                 Picker("Skill preference", selection: $skill) {
                     Text("Any skill level").tag("any")
@@ -441,7 +482,7 @@ struct NativeCreateGameView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                     Button("Retry submission") { Task { await submit() } }.disabled(busy)
                 } else {
-                    Button(busy ? "Creating…" : "Create game") { Task { await submit() } }
+                    Button(repeating && scheduleCapabilities?.canCreate == true ? "Review schedule" : "Create game") { Task { await submit() } }
                         .disabled(!canCreate)
                 }
             }
@@ -583,6 +624,58 @@ struct NativeCreateGameView: View {
         } catch { if searchToken == token && !Task.isCancelled { self.courtError = error.localizedDescription } }
     }
 
+    private func clearScheduleReview() {
+        schedulePreview = nil; scheduleDates = []; scheduleNext = nil
+        scheduleDraft = nil; reviewActor = nil; reviewSession = nil; error = nil
+    }
+
+    @MainActor private func loadScheduleCapabilities() async {
+        let actor = account.player?.id
+        let caps: NativeScheduleCapabilities? = try? await NativeCommunityAPI.shared.request("games/scheduling-capabilities")
+        guard account.player?.id == actor, scenePhase == .active, !Task.isCancelled else { return }
+        scheduleCapabilities = caps
+    }
+
+    @MainActor private func moreScheduleDates() async {
+        guard !busy, pendingBody == nil, let next = scheduleNext, let draft = scheduleDraft,
+              let preview = schedulePreview, let actor = reviewActor, account.player?.id == actor,
+              let session = reviewSession, scenePhase == .active else { return }
+        busy = true; error = nil
+        defer { busy = false }
+        do {
+            let body = try NativeScheduleBody.adding(["planHash": preview.planHash], to: draft)
+            let page: NativeSchedulePreview = try await NativeCommunityAPI.shared.request(
+                "games/schedule-preview", query: [URLQueryItem(name: "afterOrdinal", value: String(next))], method: "POST", body: body,
+                expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
+            guard account.player?.id == actor, scenePhase == .active, !Task.isCancelled else { return }
+            try preview.validateNext(page, shown: scheduleDates, position: next, creation: true)
+            scheduleDates += page.occurrences; scheduleNext = page.nextAfterOrdinal
+        } catch { self.error = error.localizedDescription }
+    }
+
+    @MainActor private func confirmSchedule() async {
+        guard !busy, let actor = reviewActor, account.player?.id == actor, scenePhase == .active,
+              let session = reviewSession, let preview = schedulePreview, let draft = scheduleDraft,
+              scheduleNext == nil, scheduleDates.count == preview.totalOccurrences else { return }
+        busy = true; error = nil
+        defer { busy = false }
+        do {
+            let body = try pendingBody ?? NativeScheduleBody.adding(["planHash": preview.planHash], to: draft)
+            pendingBody = body; pendingPlayerID = actor
+            let result: CommunityGameDetail = try await NativeCommunityAPI.shared.request("games", method: "POST", body: body,
+                expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
+            guard account.player?.id == actor, scenePhase == .active, !Task.isCancelled else { return }
+            pendingBody = nil; pendingPlayerID = nil; clearScheduleReview()
+            createdGame = result.game; store.recordValueUse(); created()
+        } catch {
+            let failure = error as NSError
+            if failure.domain == "OpenCourts", (400..<500).contains(failure.code), failure.code != 408 {
+                pendingBody = nil; pendingPlayerID = nil; clearScheduleReview()
+            }
+            self.error = error.localizedDescription
+        }
+    }
+
     @MainActor private func submit() async {
         guard !busy, scenePhase == .active, pendingBody != nil || canCreate else { return }
         guard let playerID = account.player?.id, pendingPlayerID == nil || pendingPlayerID == playerID else {
@@ -632,6 +725,19 @@ struct NativeCreateGameView: View {
                         "address": manualAddress.trimmingCharacters(in: .whitespacesAndNewlines), "lat": manualPlace.lat, "lon": manualPlace.lon]
                 } else if let selected, let selectionToken = selected.selectionToken {
                     payload["courtToken"] = selectionToken
+                }
+                if repeating && scheduleCapabilities?.canCreate == true {
+                    payload.removeValue(forKey: "repeatWeeks")
+                    payload["schedule"] = try NativeScheduleBody.rule(weeks: scheduleWeeks, weekdays: weekdays)
+                    let draft = try JSONSerialization.data(withJSONObject: payload, options: .sortedKeys)
+                    let session = try await NativeCommunityAPI.shared.authenticatedReadSession()
+                    let preview: NativeSchedulePreview = try await NativeCommunityAPI.shared.request(
+                        "games/schedule-preview", method: "POST", body: draft,
+                        expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
+                    guard account.player?.id == playerID, scenePhase == .active, !Task.isCancelled else { return }
+                    scheduleDraft = draft; reviewActor = playerID; reviewSession = session
+                    schedulePreview = preview; scheduleDates = preview.occurrences; scheduleNext = preview.nextAfterOrdinal
+                    return
                 }
                 body = try JSONSerialization.data(withJSONObject: payload)
                 pendingBody = body
