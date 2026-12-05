@@ -353,9 +353,12 @@ actor NativeCommunityAPI {
         }
         guard (200..<300).contains(response.statusCode) else {
             if response.statusCode == 404 && !needsSession { throw NativeAccountError.unavailable }
-            let message = (try? JSONDecoder().decode(ServerError.self, from: data))?.error
-            throw NSError(domain: "OpenCourts", code: response.statusCode,
-                          userInfo: [NSLocalizedDescriptionKey: message ?? "This action could not be completed. Try again."])
+            let failure = try? JSONDecoder().decode(ServerError.self, from: data)
+            var details: [String: Any] = [NSLocalizedDescriptionKey: failure?.error ?? "This action could not be completed. Try again."]
+            if let code = failure?.code { details["serverCode"] = code }
+            if let limit = failure?.limit { details["selectionLimit"] = limit }
+            if let cutoff = failure?.horizonLocal { details["horizonLocal"] = cutoff }
+            throw NSError(domain: "OpenCourts", code: response.statusCode, userInfo: details)
         }
         return try JSONDecoder().decode(T.self, from: data)
     }
@@ -417,7 +420,7 @@ actor NativeCommunityAPI {
         return try NativeCoverSelection.thumbnailData(data)
     }
     nonisolated struct Empty: Decodable, Sendable {}
-    nonisolated private struct ServerError: Decodable, Sendable { let error: String }
+    nonisolated private struct ServerError: Decodable, Sendable { let error: String; let code: String?; let limit: Int?; let horizonLocal: String? }
 }
 
 @MainActor @Observable final class NativeAccountStore {

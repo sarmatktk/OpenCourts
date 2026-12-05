@@ -498,12 +498,19 @@ Source: `Groups`, `GroupDetails`, `GroupFieldsForm`, `GroupInvitations`, `GroupI
 
 Source: `ManageSeries`, `CreateGame`, `functions/lib/game-series.ts`.
 
-- [ ] S01 Partial local: existing native creation supports 2–12 weekly dates and IANA/local time with server DST/180-day validation. Creation/real-device acceptance remains pending; not reimplemented by the schedule-management slice.
-- [ ] S02 Partial local: native authorized occurrence list shows zone-specific dates, effective capacities/attendance, exceptions and cancelled/past/upcoming status. Build, 627 backend checks and light/dark row-preview fixtures pass; populated native runtime/accessibility/device acceptance pending.
-- [ ] S03 Partial local: native single/future reschedule/cancel, IANA date picker, preserve-exceptions default and cancellation-includes-exceptions behavior wired to existing contract. Actual isolated apply, mixed-role/DST/180-day and device acceptance pending.
-- [ ] S04 Partial local: explicit native review of affected old/new dates and skipped reasons, then confirm or keep schedule; immutable planHash/request UUID body and ok acknowledgement validation. Native date/payload fixtures pass; end-to-end confirmation acceptance pending.
-- [ ] S05 Partial local: definitive conflict clears confirmation for refresh/new preview; ambiguous response offers explicit exact-body/original-actor retry or schedule check, with no automatic repeat. Native bearer tests cover idempotency, actor/CSRF, role/archive/version conflicts and unchanged attendance/IDs. Live retry/lifecycle acceptance pending.
+- [ ] S01 Implemented locally: native creation supports the 1–26-week schedule rule, multiple weekdays, court-local time and a paginated server-generated preview/review. The legacy 2–12-week request remains supported. Xcode build and simulator launch pass; actual creation, DST/horizon and device acceptance remain open.
+- [ ] S02 Implemented locally: modern authorized series view shows schedule summary and paginated occurrences, with capability-specific legacy fallback. Populated live runtime and accessibility/device acceptance remain open.
+- [ ] S03 Implemented locally: modern management supports rescheduling and scoped single/future/weekday cancellation, including stopped-weekday persistence and extension closure. Actual API apply, races and device acceptance remain open.
+- [ ] S04 Implemented locally: creation, extension, adoption and management use server preview/review flows with date pages and plan metadata. End-to-end confirmation against a live candidate remains open.
+- [ ] S05 Implemented locally: stale/changed previews and oversized selections have explicit recovery paths; uncertain writes retain an exact retry body and original actor. Live transport/retry and lifecycle acceptance remain open.
 - [ ] S06 Pending: independent invitations/requests/attendance/guests/waitlists per occurrence.
+
+December 4 restoration checkpoint: the source is present in the active Xcode
+checkout on `feature/ios-performance-reconciled-20261201`; the original
+`feature/ios-website-parity-20261204` worktree remains preserved. The build and
+simulator launch pass. No live schedule write, deployment, migration, or App
+Store release was performed. See
+[`IOS_RECURRING_CONTINUATION_HANDOFF.md`](../ios-app/IOS_RECURRING_CONTINUATION_HANDOFF.md).
 
 ## 10. Game chat and shared series chat
 

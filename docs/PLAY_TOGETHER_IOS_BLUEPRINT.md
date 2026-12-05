@@ -59,7 +59,7 @@ Use Feed as the signed-in community landing screen; provide Find Games, My Games
 | Guests | Confirmed participant can add/request up to three guest places. Group Owner/Co-owner/Organizer can directly add their own and decide other group members' requests; standalone host alone decides. Requests do not reserve capacity; full-capacity approval remains pending. Guests gain no group membership/private content/chat access. |
 | Cancellation | Players withdraw requests or leave confirmed games, optionally giving host a private reason; places/guests released and host notified. Host cancels the game. |
 | Invitations | Ten distinct player invitees per game, no reserved capacity; self, blocked and unavailable accounts excluded. Direct unlisted access is recipient-specific, revocable and expires within seven days or at start. Shared links are not addressed to a named recipient and can be forwarded. |
-| Weekly series | 2-12 weekly occurrences, including first, same local weekday/time, every date within 180 days. DST validation server-side. Each occurrence has independent invitations, attendance, guests, waitlist, edits/cancellation. No auto-enrollment. Series management supports single/future schedule edits and cancellations, published in 31bafac6/schema0023. |
+| Recurring schedules | Current creation accepts a 1–26-week rolling window with multiple selected weekdays at one court-local time/duration; the server generates and previews actual dates. Users can explicitly extend the same series, adopt eligible legacy series, and manage/reschedule/cancel occurrences with review. Stopped weekdays stay excluded from extensions; no automatic extension or player auto-enrollment. The legacy `repeatWeeks` 1–12 contract remains supported for older clients. See the [native schedule handoff](../ios-app/IOS_RECURRING_CONTINUATION_HANDOFF.md) for current boundaries and acceptance status. |
 | Waitlist | Group games only; signup order with deterministic tie-breaker. One-player offers reserve capacity for two hours or until start. Accept or leave. Expired offers advance on game/inbox refresh; no scheduled worker. Guests are not queued and follow the role-based approval policy above. |
 | Notifications | In-app polling only; no push/email delivery. Recheck authorization before showing private content. |
 | Player search | Opt-in discovery; city/name and ZIP-to-general-area matching. Not precise-distance matching; results are paginated/capped and exclude blocked/ineligible people. |
@@ -90,7 +90,12 @@ All paths below start with /api/. Consult implementation/types and tests for ful
 
 ### Game creation additions
 
-`courtCount` is planned court count; `capacity` is total attendance; optional `repeatWeeks` is 1-12 (default 1). Include an idempotency `requestId`, format, selected location token or manualCourt, future local date/time, IANA timeZone, durationMinutes, skillPreference, notes and required acknowledgements. Group creation requires authorized groupId. Single-game requests without new fields remain compatible.
+`courtCount` is planned court count; `capacity` is total attendance; optional legacy `repeatWeeks` is 1–12 (default 1). The modern schedule request carries a server-validated rule with a 1–26-week count and selected weekdays; the server owns date generation, preview binding, horizon and DST validation. Include an idempotency `requestId`, format, selected location token or manualCourt, future local date/time, IANA timeZone, durationMinutes, skillPreference, notes and required acknowledgements. Group creation requires authorized groupId. Single-game and older-client requests remain compatible.
+
+The native implementation is restored in the active Xcode checkout and builds
+and launches in the selected iPhone simulator. Live create/extend/adopt/manage
+requests, accessibility and device acceptance remain open; this source status
+does not indicate an API/database/site deployment or App Store release.
 
 Response game includes courtCount, total capacity, and nullable seriesId/seriesWeek/seriesWeeks. Times in game responses are ISO timestamps; waitlist/notification dates use epoch milliseconds. Swift decoding must distinguish them. First occurrence ID identifies a weekly series; each occurrence still has a separate game ID. Show the individual date in invitation and attendance UI.
 

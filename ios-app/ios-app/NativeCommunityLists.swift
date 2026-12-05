@@ -71,6 +71,7 @@ struct NativeMyGroupsView: View {
                 NavigationLink { NativeGroupMembershipView(groupID: group.id) } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(group.name).font(.headline)
+                        if let count = group.memberCount { NativeMemberCountBadge(count: count) }
                         AppLocationLabel(title: group.generalLocation)
                         HStack(spacing: 6) {
                             ForEach(Array([group.membershipStatus, group.role, group.status].compactMap { $0 }.enumerated()), id: \.offset) { item in
@@ -133,8 +134,8 @@ enum NativeGroupCategoryPalette {
         switch title.lowercased() {
         case "private":
             return colorScheme == .dark ? Color(red: 0.66, green: 0.62, blue: 1.0) : Color(red: 0.31, green: 0.27, blue: 0.72)
-        case "public":
-            return colorScheme == .dark ? Color(red: 0.46, green: 0.84, blue: 0.91) : Color(red: 0.02, green: 0.43, blue: 0.52)
+        case "public", "singles", "doubles":
+            return colorScheme == .dark ? Color(red: 0.69, green: 0.90, blue: 0.75) : Color(red: 0.13, green: 0.38, blue: 0.24)
         case "active":
             return colorScheme == .dark ? Brand.lime : Brand.accent
         case "owner", "group owner":
@@ -143,7 +144,7 @@ enum NativeGroupCategoryPalette {
                 : Color(red: 0.43, green: 0.25, blue: 0.70)
         case "coowner", "co-owner":
             return colorScheme == .dark ? Color(red: 0.50, green: 0.75, blue: 1.0) : Color(red: 0.13, green: 0.39, blue: 0.72)
-        case "organizer":
+        case "organizer", "attendance":
             return colorScheme == .dark ? Color(red: 0.38, green: 0.86, blue: 0.80) : Color(red: 0.02, green: 0.48, blue: 0.43)
         case "host":
             return colorScheme == .dark ? Color(red: 1.0, green: 0.70, blue: 0.38) : Color(red: 0.69, green: 0.31, blue: 0.04)
@@ -224,45 +225,81 @@ struct NativeGroupMembershipView: View {
                         Section {
                             VStack(alignment: .leading, spacing: 10) {
                                 if !detail.archived { NativePublicGroupCover(groupID: groupID) }
-                                AppLocationLabel(title: detail.group.generalLocation)
-                                if !detail.group.publicDescription.isEmpty {
-                                    Text(detail.group.publicDescription)
-                                        .font(.subheadline).foregroundStyle(.secondary)
-                                }
-                                if let content = detail.content, !detail.archived {
-                                    HStack {
-                                        Label("Skill", systemImage: "figure.tennis")
-                                            .foregroundStyle(.secondary)
-                                        Spacer()
-                                        Text(content.skillPreference.capitalized)
-                                    }
-                                    .font(.subheadline)
-                                }
+                                Text(detail.group.name)
+                                    .font(.title2.weight(.semibold))
+                                    .fixedSize(horizontal: false, vertical: true)
                                 ViewThatFits(in: .horizontal) {
                                     HStack(spacing: 8) {
-                                        Text(detail.group.name)
-                                            .font(.headline)
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.85)
-                                        Spacer(minLength: 4)
-                                        HStack(spacing: 6) {
+                                        if !detail.group.generalLocation.isEmpty {
+                                            AppLocationLabel(title: detail.group.generalLocation)
+                                                .font(.subheadline)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        Spacer(minLength: 0)
+                                        HStack(spacing: 8) {
                                             NativeGroupMetadataChip(title: detail.archived ? "Archived" : detail.group.visibility.capitalized)
-                                            if let membership = detail.membership {
-                                                NativeGroupMetadataChip(title: membership.status.capitalized)
-                                                if let role = membership.role { NativeGroupMetadataChip(title: role.capitalized) }
+                                            if let memberCount = detail.group.memberCount {
+                                                NativeMemberCountBadge(count: memberCount)
                                             }
                                         }
                                         .fixedSize(horizontal: true, vertical: false)
                                     }
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        Text(detail.group.name).font(.headline)
-                                        HStack(spacing: 6) {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        if !detail.group.generalLocation.isEmpty {
+                                            AppLocationLabel(title: detail.group.generalLocation)
+                                                .font(.subheadline)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        HStack(spacing: 8) {
                                             NativeGroupMetadataChip(title: detail.archived ? "Archived" : detail.group.visibility.capitalized)
-                                            if let membership = detail.membership {
-                                                NativeGroupMetadataChip(title: membership.status.capitalized)
-                                                if let role = membership.role { NativeGroupMetadataChip(title: role.capitalized) }
+                                            if let memberCount = detail.group.memberCount {
+                                                NativeMemberCountBadge(count: memberCount)
                                             }
                                         }
+                                        .frame(maxWidth: .infinity, alignment: .trailing)
+                                    }
+                                }
+                                if let content = detail.content, !detail.archived {
+                                    ViewThatFits(in: .horizontal) {
+                                        HStack(spacing: 8) {
+                                            Spacer(minLength: 0)
+                                            HStack(spacing: 8) {
+                                                NativeGroupMetadataChip(title: content.skillPreference == "any"
+                                                    ? "Any skill level"
+                                                    : "\\(content.skillPreference.capitalized) skill")
+                                                if let membership = detail.membership {
+                                                    NativeGroupMetadataChip(title: membership.status.capitalized)
+                                                    if let role = membership.role {
+                                                        NativeGroupMetadataChip(title: role.capitalized)
+                                                    }
+                                                }
+                                            }
+                                            .fixedSize(horizontal: true, vertical: false)
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                        VStack(alignment: .trailing, spacing: 6) {
+                                            HStack(spacing: 8) {
+                                                NativeGroupMetadataChip(title: content.skillPreference == "any"
+                                                    ? "Any skill level"
+                                                    : "\\(content.skillPreference.capitalized) skill")
+                                                if let membership = detail.membership {
+                                                    NativeGroupMetadataChip(title: membership.status.capitalized)
+                                                }
+                                            }
+                                            if let role = detail.membership?.role {
+                                                NativeGroupMetadataChip(title: role.capitalized)
+                                            }
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .trailing)
+                                    }
+                                }
+                                if !detail.group.publicDescription.isEmpty {
+                                    DisclosureGroup("About this group") {
+                                        Text(detail.group.publicDescription)
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                            .padding(.top, 4)
                                     }
                                 }
                             }
@@ -491,7 +528,7 @@ private struct NativeGroupUpcomingGamesSection: View {
         Group {
             let visibleSeriesChats = seriesChats.filter { authorizedSeriesChats.contains($0.seriesID) }
             if !visibleSeriesChats.isEmpty {
-                Section("Series chat") {
+                Section {
                     ForEach(visibleSeriesChats, id: \.seriesID) { chat in
                         let unread = seriesUnreadCounts[chat.seriesID] ?? 0
                         let unreadMessageLabel = unread == 1 ? "1 new message" : "\(unread) new messages"
@@ -500,8 +537,11 @@ private struct NativeGroupUpcomingGamesSection: View {
                             showingSeriesChat = true
                         } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: unread > 0 ? "bubble.left.and.bubble.right.fill" : "bubble.left.and.bubble.right")
+                                Image(systemName: "bubble.left.and.bubble.right.fill")
+                                    .font(.system(size: 17, weight: .semibold))
                                     .foregroundStyle(Brand.accent)
+                                    .frame(width: 44, height: 44)
+                                    .background(Brand.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                                     .overlay(alignment: .topTrailing) {
                                         if unread > 0 {
                                             Circle()
@@ -513,7 +553,7 @@ private struct NativeGroupUpcomingGamesSection: View {
                                     }
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(visibleSeriesChats.count == 1 ? "Series chat" : chat.title)
-                                        .font(.body.weight(unread > 0 ? .semibold : .regular))
+                                        .font(.body.weight(unread > 0 ? .semibold : .medium))
                                     Text(visibleSeriesChats.count == 1 ? chat.title : "Series chat · \(chat.dateLabel)")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
@@ -522,8 +562,11 @@ private struct NativeGroupUpcomingGamesSection: View {
                                 if unread > 0 {
                                     NativeUnreadChatBadge(message: unreadMessageLabel)
                                 }
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
                             }
-                            .frame(minHeight: 44)
+                            .frame(minHeight: 56)
                             .contentShape(Rectangle())
                             .accessibilityLabel(unread > 0
                                 ? "Series chat, \(unread) unread \(unread == 1 ? "message" : "messages")"
@@ -531,6 +574,15 @@ private struct NativeGroupUpcomingGamesSection: View {
                         }
                         .buttonStyle(.plain)
                     }
+                } header: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "bubble.left.and.bubble.right.fill")
+                            .foregroundStyle(Brand.accent)
+                        Text("Series chat")
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                    }
+                    .textCase(nil)
                 }
             }
 

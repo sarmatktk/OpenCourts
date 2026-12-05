@@ -982,24 +982,41 @@ private struct CommunityGroupRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(group.name)
-                    .font(.headline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .layoutPriority(1)
-                NativeGroupMetadataChip(title: group.visibility.lowercased() == "private" ? "Private" : "Public")
-                    .fixedSize()
-                Spacer(minLength: 0)
-            }
-            HStack(spacing: 8) {
-                if !group.generalLocation.isEmpty {
-                    AppLocationLabel(title: group.generalLocation)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(group.name)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .layoutPriority(1)
+                    Spacer(minLength: 0)
+                    NativeGroupMetadataChip(title: group.visibility.lowercased() == "private" ? "Private" : "Public")
+                        .fixedSize()
+                    if let count = group.memberCount {
+                        NativeMemberCountBadge(count: count)
+                    }
                 }
-                Text("Membership requires approval.")
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(group.name)
+                            .font(.headline)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .layoutPriority(1)
+                        NativeGroupMetadataChip(title: group.visibility.lowercased() == "private" ? "Private" : "Public")
+                            .fixedSize()
+                        Spacer(minLength: 0)
+                    }
+                    if let count = group.memberCount {
+                        NativeMemberCountBadge(count: count)
+                    }
+                }
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            if !group.generalLocation.isEmpty {
+                AppLocationLabel(title: group.generalLocation)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if !group.publicDescription.isEmpty {
                 Text(group.publicDescription)
                     .font(.caption)
@@ -1101,7 +1118,7 @@ struct CommunityGameRow: View {
                         : AnyLayout(HStackLayout(spacing: 6))
                     hostLayout {
                         CommunityGameHostLabel(game: game)
-                        CommunityGameStatusBadge(game: game)
+
                     }
                     HStack(spacing: 8) {
                         AppLocationLabel(title: game.court.name)
@@ -1114,17 +1131,20 @@ struct CommunityGameRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
-                if game.visibility == "group", let groupID = game.groupId {
+                VStack(spacing: 5) {
+                    CommunityGameStatusBadge(game: game)
+                    if game.visibility == "group", let groupID = game.groupId {
                     NativePublicGroupCover(groupID: groupID, aspectRatio: 1.5, compact: true)
                         .frame(width: 66, height: 44)
                         .accessibilityHidden(true)
+                    }
                 }
             }
             let attendanceLayout = dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
                 : AnyLayout(HStackLayout(spacing: 12))
             attendanceLayout {
-                Text("\(game.playerCount)/\(game.capacity) places · \(game.format.capitalized)")
+                NativeGroupMetadataChip(title: game.format.capitalized)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1167,7 +1187,7 @@ private struct CommunityGameHostLabel: View {
     private var isGroupHost: Bool { game.groupName != nil }
     private var title: String {
         if let groupName = game.groupName { return "By \(groupName)" }
-        return "Hosted by \(game.organizer.displayName)"
+        return "Host · \(game.organizer.displayName)"
     }
     private var tint: Color {
         NativeGroupCategoryPalette.color(for: isGroupHost ? "Group host" : "Host", colorScheme: colorScheme)
@@ -1230,14 +1250,14 @@ private struct CommunityGameGoingRow: View {
                         .accessibilityHidden(true)
                 }
             }
-            Text("\(game.playerCount) going")
+            Text("\(game.playerCount) / \(game.capacity) going")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(NativeGroupCategoryPalette.color(for: "Attendance", colorScheme: colorScheme))
                 .padding(.leading, players.isEmpty ? 7 : 12)
         }
         .frame(minHeight: 28, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(game.playerCount) people going")
+        .accessibilityLabel("\(game.playerCount) of \(game.capacity) places filled")
         .task(id: "\(game.id)-\(game.playerCount)-\(account.player?.id ?? "")-\(scenePhase)") {
             await loadPlayers()
         }
@@ -1305,7 +1325,11 @@ struct CommunityDetailView: View {
                         .font(.subheadline)
                         Text("\(game.format.capitalized) · \(game.courtCount ?? 1) court(s) · Skill: \(game.skillPreference.capitalized)")
                             .font(.subheadline).foregroundStyle(.secondary)
-                        if let week = game.seriesWeek, let weeks = game.seriesWeeks {
+                        if let schedule = game.schedule {
+                            Text("Original week \(schedule.originalWeek) · \(NativeScheduleWeekday.name(schedule.originalWeekday)) · \(schedule.originalLocalDate)")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                            if schedule.exception { Label("Individually moved", systemImage: "calendar.badge.exclamationmark").font(.caption) }
+                        } else if let week = game.seriesWeek, let weeks = game.seriesWeeks {
                             Text("Series: week \(week) of \(weeks)")
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
@@ -1581,13 +1605,11 @@ private struct CommunityPublicGroupSummary: View {
                 Spacer(minLength: 0)
             }
             .padding(.bottom, 6)
-            AppLocationLabel(title: group.generalLocation)
+            NativeGroupLocationAndCount(location: group.generalLocation, memberCount: group.memberCount)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             if !group.publicDescription.isEmpty {
-                Text(group.publicDescription)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                NativeExpandableGroupDescription(text: group.publicDescription)
                     .padding(.top, 8)
             }
         }

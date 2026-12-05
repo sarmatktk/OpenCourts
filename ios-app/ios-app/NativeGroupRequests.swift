@@ -91,19 +91,19 @@ struct NativeGroupRequestsView: View {
         }
         .refreshable { if !busy { await load() } }
         .onDisappear { clear() }
-        .alert(decision?.approve == true ? "Approve membership?" : "Reject membership request?",
+        .alert(decision?.approve == true ? "Approve membership?" : "Decline membership request?",
             isPresented: Binding(get: { decision != nil }, set: { if !$0 { decision = nil } }),
             presenting: decision) { selected in
                 if selected.approve {
                     Button("Approve membership") { Task { await perform(selected) } }
                 } else {
-                    Button("Reject request", role: .destructive) { Task { await perform(selected) } }
+                    Button("Decline request", role: .destructive) { Task { await perform(selected) } }
                 }
                 Button("Cancel", role: .cancel) { decision = nil }
         } message: { selected in
             Text(selected.approve
                  ? "Approve \(selected.player.displayName) to access member content and group games?"
-                 : "Reject \(selected.player.displayName)’s membership request? They will not gain member access.")
+                 : "Decline \(selected.player.displayName)’s membership request? They will not gain member access.")
         }
     }
 
@@ -177,7 +177,7 @@ struct NativeGroupRequestsView: View {
             await load(session: session)
             guard pending?.id == operation.id, account.player?.id == actor,
                   phase == .active, !account.isSessionLocked, !Task.isCancelled, authorized else { return }
-            notice = selected.approve ? "Membership approved." : "Membership request rejected."
+            notice = selected.approve ? "Membership approved." : "Membership request declined."
         } catch {
             guard isCurrent(token, actor: actor), pending?.id == operation.id else { return }
             // No mutation was dispatched if its session could not be captured.
@@ -203,29 +203,11 @@ private struct NativeGroupRequestRow: View {
     let reject: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(name).font(.headline)
+        NativeDecisionRow(name: name, disabled: disabled, approve: approve, decline: reject) {
             if let pendingApproval {
-                if pendingApproval { ProgressView("Approving membership…") }
-                else { ProgressView("Rejecting request…") }
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) { actions }
-                VStack(alignment: .leading, spacing: 4) { actions }
+                ProgressView(pendingApproval ? "Approving membership…" : "Declining request…")
+                    .font(.caption)
             }
         }
-        .padding(.vertical, 4)
-        .buttonStyle(.borderless)
-    }
-
-    @ViewBuilder private var actions: some View {
-        Button("Approve", action: approve)
-            .accessibilityLabel("Approve membership for \(name)")
-            .frame(minHeight: 44)
-            .disabled(disabled)
-        Button("Reject", role: .destructive, action: reject)
-            .accessibilityLabel("Reject membership request from \(name)")
-            .frame(minHeight: 44)
-            .disabled(disabled)
     }
 }
