@@ -40,13 +40,11 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `aa4c6e78-8b2a-4add-ba95-ce2bf775545a`
-  (`https://aa4c6e78.opencourts.pages.dev`), built from clean `main` commit
-  `875bd3d` through the guarded static-only workflow on December 5, 2026.
-  It includes the 26-week recurring schedule UI, reviewed group-detail and
-  series-chat refinements, and the latest Play Together copy/status polish.
-  The previous active Pages deployment is
-  `6a32c785-17a1-4c98-ae37-82342013dde0` (source `aa10343`).
+- Static Pages deployment: `8a6326b0-116c-4ca6-9863-f413db87aa58`, built from
+  clean `main` commit `5dc9b12` through the guarded static-only workflow on
+  December 5, 2026. It adds the observed Google Fonts and Cloudflare Analytics
+  origins to the CSP Report-Only policy. The previous active Pages deployment
+  is `956f6b3e-a73b-499e-987c-f694512e5b5d` (source `6eff7c2`).
 - API Worker active version: `8c8a44e6-f1b8-4f37-98d0-4a34355d4989`, deployed
   from API-only commit `d3c2cbc` on
   `release/recurring-schedule-api-20261205`. The recurring schedule production
@@ -112,6 +110,7 @@ in product/QA histories are not deploy instructions.
   archives; use the current workflow above for present-day deployment steps.
 - [Production issue handover](PRODUCTION_ISSUE_HANDOVER.md): current incidents
   and recovery state.
+- [Security audit](SECURITY_AUDIT_2026-12-05.md) and [security release plan](SECURITY_PRODUCTION_RELEASE_PLAN_2026-12-05.md): findings, staged changes, deployments, verification and remaining risks.
 
 Historical rollout and issue entries should be retained as evidence. They are
 not additional live deployment procedures; update the current snapshot at the

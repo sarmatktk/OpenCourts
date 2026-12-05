@@ -1,5 +1,23 @@
 # Frontend and backend deployment separation log
 
+## December 5, 2026 — CSP Report-Only Production tuning
+
+- Promoted the Preview-reviewed static Pages header change as commit
+  `5dc9b12cc507ce83a446a268351574ba5934cbc6` on `main`. Cloudflare Pages
+  deployment `8a6326b0-116c-4ca6-9863-f413db87aa58` is active; the immediate
+  rollback target is deployment `956f6b3e-a73b-499e-987c-f694512e5b5d`.
+- The guarded static-only build and deploy succeeded. Live Production returned
+  HTTP 200 for `/`, `/play-together/`, `/account`, `/privacy`, `/terms`, and
+  `/api/auth/me`; `/account.html` redirects 308 to `/account`. The homepage
+  serves the tuned CSP Report-Only header, X-Frame-Options DENY, compatible
+  COOP, canonical ACAO, HSTS `max-age=2592000`, nosniff and strict-origin
+  Referrer-Policy.
+- The Production API Worker stayed on version
+  `eadedc1e-0866-4b4e-ab87-f4105ef8595b`. No API, database, secrets/bindings,
+  or native app changes were part of this Pages release. CSP remains
+  Report-Only; no reporting collector is configured and enforcement remains
+  future work.
+
 ## December 5, 2026 — recurring schedule Production release
 
 - Owner confirmed authenticated testing of the hosted Preview schedule flows and
