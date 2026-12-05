@@ -2,7 +2,7 @@ import {groupGameAccess} from '../functions/lib/group-game-access';
 import {handleMedia,safeWebp,type MediaEnv} from '../functions/lib/media';
 import {beforeEach,afterEach,it,expect,vi} from 'vitest';
 import {createRequire} from 'node:module';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {handleAuth} from '../functions/lib/auth';
 import {handleGames,courtSelectionToken} from '../functions/lib/games';
 import {handleGroups} from '../functions/lib/groups';
@@ -10,7 +10,7 @@ import {hashToken,type AuthDatabase,type AuthStatement,type AuthEnv} from '../fu
 const {DatabaseSync}=createRequire(import.meta.url)('node:sqlite');
 class DB implements AuthDatabase{
  sqlite=new DatabaseSync(':memory:');
- constructor(){this.sqlite.exec('PRAGMA foreign_keys=ON');for(const f of ['0001_create_tennis_courts.sql','0002_player_auth.sql','0003_public_games.sql','0004_game_participation.sql','0005_game_cancellations.sql','0006_host_notifications.sql','0007_request_notifications.sql','0008_player_notifications.sql','0009_tennis_groups.sql','0010_group_notifications.sql','0011_group_roles.sql','0012_media_assets.sql','0013_group_invitations.sql','0014_group_games.sql','0015_group_game_lifecycle.sql','0016_game_guests.sql','0017_sharing_safety.sql','0018_player_game_invitations.sql','0019_multi_court_events.sql','0020_weekly_game_series.sql','0021_group_game_waitlist.sql','0022_public_group_events.sql','0023_series_management.sql','0024_notification_delivery.sql','0025_notification_action_actor.sql','0026_account_moderation.sql','0027_game_chat.sql','0028_series_chat.sql','0029_series_chat_staff.sql','0030_chat_lifecycle_notices.sql','0031_game_capacity_edit.sql','0036_members_only_group_games.sql','0039_game_capacity_notifications.sql','0040_capacity_chat_access.sql','0041_content_moderation.sql'])this.sqlite.exec(readFileSync('functions/db/migrations/'+f,'utf8'));}
+ constructor(){this.sqlite.exec('PRAGMA foreign_keys=ON');for(const f of readdirSync('functions/db/migrations').filter(file=>file.endsWith('.sql')).sort())this.sqlite.exec(readFileSync('functions/db/migrations/'+f,'utf8'));}
  prepare(sql:string):AuthStatement{let args:unknown[]=[];const s:AuthStatement={bind(...v){args=v;return s;},first:async<T>()=>(this.sqlite.prepare(sql).get(...args)??null) as T|null,all:async<T>()=>({results:this.sqlite.prepare(sql).all(...args) as T[]}),run:async()=>({meta:{changes:Number(this.sqlite.prepare(sql).run(...args).changes)}})};return s;}
  async batch(statements:AuthStatement[]){this.sqlite.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.run());this.sqlite.exec('COMMIT');return r;}catch(e){this.sqlite.exec('ROLLBACK');throw e;}}
 }
