@@ -6,8 +6,8 @@ import {gameApi,type GameAccount} from './game-api';
 import ReportContent from './ReportContent';
 type Message={id:string;seq:number;authorId:string|null;displayName:string;body:string;createdAt:number;hiddenAt:number|null;kind?:'message'|'joined'|'inactive'|'left'};
 type State={audience?:{id:string;displayName:string;role:'organizer'|'player'|'invitee'|'member'|'owner'|'coowner'}[];series?:boolean;roomId?:string;available:boolean;expired?:boolean;canSend:boolean;expiresAt:number;closesAt:number;muted:boolean;unread:number;messages:Message[];hasOlder:boolean;viewerId:string};
-export default function GameChat({gameId,gameStatus,privateGroup=false,groupSeries=false}:{gameId:string;gameStatus:string;privateGroup?:boolean;groupSeries?:boolean}){
- const [state,setState]=useState<State|null>(null),[open,setOpen]=useState(location.hash==='#chat'),[draft,setDraft]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+export default function GameChat({gameId,gameStatus,privateGroup=false,groupSeries=false,initiallyOpen=false,onDismiss}:{gameId:string;gameStatus:string;privateGroup?:boolean;groupSeries?:boolean;initiallyOpen?:boolean;onDismiss?:()=>void}){
+ const [state,setState]=useState<State|null>(null),[open,setOpen]=useState(initiallyOpen||location.hash==='#chat'),[draft,setDraft]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const generation=useRef(0),attempt=useRef({body:'',id:''}),read=useRef(0),pendingRead=useRef(0),expanded=useRef(open);
  const log=useRef<HTMLDivElement>(null),content=useRef<HTMLDivElement>(null),composer=useRef<HTMLTextAreaElement>(null),follow=useRef(true),initial=useRef(true),loadingOlder=useRef(false),historyFloor=useRef<number|null>(null);
  const [away,setAway]=useState(false);
@@ -46,10 +46,10 @@ export default function GameChat({gameId,gameStatus,privateGroup=false,groupSeri
    <span className="pt-chat-title">{title}<span className="pt-chat-subtitle" role="status">{state?.unread?'New messages':series?'One conversation for every date':'Coordinate with your players'}</span></span>
    {!!state?.unread&&<span className="pt-chat-unread">{state.unread}<span className="sr-only"> unread messages</span></span>}<ArrowUpRight size={20} aria-hidden="true"/>
   </button>
-  {open&&<ChatDialog id={dialogId} label={title} onClose={()=>setOpen(false)}>
+  {open&&<ChatDialog id={dialogId} label={title} onClose={()=>{setOpen(false);onDismiss?.();}}>
    <header className="pt-chat-dialog-header"><MessageCircle className="pt-chat-dialog-icon" size={24} aria-hidden="true"/><div><h2 tabIndex={-1} data-chat-initial-focus>{title}</h2><p>{series?'Shared across this series':'Coordinate with your players'}</p></div>
     {state?.available&&!state.expired&&<button className="pt-chat-push-button" disabled={busy} aria-label={state.muted?'Unmute chat push':'Mute chat push'} aria-pressed={state.muted} title={state.muted?title+' push is muted. Click to unmute.':title+' push is on. Click to mute.'} onClick={async()=>{setBusy(true);try{await post('/mute',{muted:!state.muted});await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>{state.muted?<BellOff size={20} aria-hidden="true"/>:<Bell size={20} aria-hidden="true"/>}</button>}
-    <button type="button" className="pt-chat-close" aria-label="Close chat" title="Close chat" onClick={()=>setOpen(false)}><X size={22} aria-hidden="true"/></button>
+    <button type="button" className="pt-chat-close" aria-label="Close chat" title="Close chat" onClick={()=>{setOpen(false);onDismiss?.();}}><X size={22} aria-hidden="true"/></button>
    </header>
    {error&&<p role="alert" className="pt-message pt-error">{error} <button className="pt-secondary" onClick={()=>void refresh()}>Retry chat</button></p>}
    {state&&!state.available?<p className="pt-chat-unavailable">{series?'Confirm a place in a series game to join this chat. Active group membership is required.':'Chat is for the organizer, valid invitees and confirmed players with current game access.'}</p>:state?.expired?<p className="pt-chat-unavailable">This conversation has expired. Game messages are no longer available.</p>:state&&<>
