@@ -14,7 +14,7 @@ function feedGameStatus(game:FeedGame){
  if(game.isOrganizer)return {label:'Organizing',kind:'active'};
  if(game.joined)return {label:'Going',kind:'active'};
  if(game.requestStatus==='pending')return {label:'Awaiting approval',kind:'pending'};
- if(game.visibility==='group')return {label:game.groupVisibility==='public'?'Public-group event':'Private-group event',kind:'group'};
+ if(game.visibility==='group')return {label:'Open to members',kind:'group'};
  return {label:'Public game',kind:'neutral'};
 }
 function Cover({groupId}:{groupId?:string}){
