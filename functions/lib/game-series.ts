@@ -32,7 +32,10 @@ export async function gameSeries(request:Request,env:AuthEnv,db:AuthDatabase,ori
  if(action==='preview')return json({affected,skipped,planHash});
  if(b.planHash!==planHash||typeof b.requestId!=='string'||!/^[0-9a-f-]{36}$/i.test(b.requestId))throw new AuthError(409,'The schedule changed. Preview the dates again before confirming.');
 
- try{await notificationBatch(db,actor.id,[db.prepare('INSERT INTO game_series_changes VALUES (?,?,?,?,?)').bind(b.requestId,actor.id,actor.token_hash,planHash,now),...affected.map(g=>db.prepare('INSERT INTO game_series_change_targets VALUES (?,?,?,?,?,?,?)').bind(b.requestId,g.id,g.version,g.newStart,g.newEnd,g.status,g.exception))]);}catch{throw new AuthError(409,'The series or permissions changed. Preview again; no partial changes were saved.');}
+ const cancellationContext=b.operation==='cancel'&&b.scope==='future'&&anchor.series_id
+  ? (()=>{const first=affected[0];const date=first?new Intl.DateTimeFormat('en-US',{timeZone:String(first.timeZone),dateStyle:'medium'}).format(Number(first.oldStart)):'';const text=`The series “${anchor.title}” was cancelled starting ${date}. ${affected.length} future game${affected.length===1?'':'s'} were removed from the schedule.`;return db.prepare("INSERT INTO game_series_cancel_context(change_id,operation,scope,anchor_game_id,group_id,notice_text,session_hash) VALUES (?,'cancel','future',?,?,?,?)").bind(b.requestId,id,anchor.group_id,text,actor.token_hash);})()
+  : null;
+ try{await notificationBatch(db,actor.id,[db.prepare('INSERT INTO game_series_changes VALUES (?,?,?,?,?)').bind(b.requestId,actor.id,actor.token_hash,planHash,now),...(cancellationContext?[cancellationContext]:[]),...affected.map(g=>db.prepare('INSERT INTO game_series_change_targets VALUES (?,?,?,?,?,?,?)').bind(b.requestId,g.id,g.version,g.newStart,g.newEnd,g.status,g.exception))]);}catch{throw new AuthError(409,'The series or permissions changed. Preview again; no partial changes were saved.');}
  return json({ok:true,changed:affected.length});
 }
 

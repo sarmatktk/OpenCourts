@@ -8,7 +8,7 @@ import type {Dependencies} from './game-schedule-http';
 // A bounded confirmation, not a lifetime-series limit. Never silently truncate.
 export const MAX_SCHEDULE_CANCEL_TARGETS=512;
 type Root={series_id:string;version:number;status:'active'|'closed';origin_local_date:string;start_time:string;time_zone:string;duration_minutes:number;weekdays_mask:number;covered_weeks:number;coverage_end_local_date:string;last_ordinal:number};
-type Anchor={id:string;series_id:string;organizer_id:string;group_id:string|null;visibility:string;ordinal:number;original_weekday:number};
+type Anchor={id:string;series_id:string;organizer_id:string;group_id:string|null;visibility:string;title:string;time_zone:string;ordinal:number;original_weekday:number};
 type Target={id:string;title:string;starts_at:number;ends_at:number;time_zone:string;version:number;series_exception:number;ordinal:number;original_weekday:number;original_local_date:string;can_manage:number};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Source-controlled aliases only; no request input is interpolated as SQL.
@@ -24,7 +24,7 @@ export async function cancelSchedule(request:Request,env:AuthEnv,db:AuthDatabase
   const body=await readJson(request,8192);
   if(Object.keys(body).some(k=>!['scope','expectedVersion','requestId','planHash'].includes(k))||typeof body.scope!=='string'||!['single','weekday','future'].includes(body.scope)||typeof body.requestId!=='string'||!uuid.test(body.requestId)||!Number.isSafeInteger(body.expectedVersion)||Number(body.expectedVersion)<1)throw new AuthError(400,'Choose a cancellation scope and current series version.');
   await dependencies.getGame(anchorId,actor.id);
-  const anchor=await db.prepare('SELECT g.id,g.series_id,g.organizer_id,g.visibility,g.group_id,m.ordinal,m.original_weekday FROM games g JOIN game_schedule_occurrences m ON m.game_id=g.id AND m.series_id=g.series_id WHERE g.id=?').bind(anchorId).first<Anchor>();
+  const anchor=await db.prepare('SELECT g.id,g.series_id,g.organizer_id,g.visibility,g.group_id,g.title,g.time_zone,m.ordinal,m.original_weekday FROM games g JOIN game_schedule_occurrences m ON m.game_id=g.id AND m.series_id=g.series_id WHERE g.id=?').bind(anchorId).first<Anchor>();
   if(!anchor)throw new AuthError(409,'Review this series for adoption before using recurring cancellation.');
   const authorize=async()=>{
     if(requireSession(await session(request,db,origin,env)).id!==actor.id)throw new AuthError(401,'Sign in again.');
@@ -74,7 +74,9 @@ export async function cancelSchedule(request:Request,env:AuthEnv,db:AuthDatabase
   if(body.planHash!==planHash)throw new AuthError(409,'The games or repeat pattern changed. Review the cancellations again.');
   const kind=body.scope==='single'?'cancel_single':body.scope==='weekday'?'stop_weekday':'close';
   const operationId=crypto.randomUUID();
-  const result={ok:true,seriesId:root.series_id,version:root.version+1,anchorId,fromOrdinal:anchor.ordinal,originalWeekday:anchor.original_weekday,changed:selected.length,pattern};
+  const firstDate=selected[0]?new Intl.DateTimeFormat('en-US',{timeZone:anchor.time_zone,dateStyle:'medium'}).format(selected[0].starts_at):null;
+  const noticeText=`The series “${anchor.title}” was cancelled${firstDate?` starting ${firstDate}`:''}. ${selected.length?`${selected.length} future game${selected.length===1?'':'s'} were removed from the schedule.`:'Its future games were removed from the schedule.'}`;
+  const result={ok:true,seriesId:root.series_id,version:root.version+1,anchorId,fromOrdinal:anchor.ordinal,originalWeekday:anchor.original_weekday,changed:selected.length,pattern,...(kind==='close'&&anchor.group_id?{groupId:anchor.group_id,noticeText}:{})};
   const statements=[
     db.prepare(`UPDATE game_schedule_series SET version=CASE WHEN version=? AND (SELECT COUNT(*) FROM game_schedule_operations WHERE actor_id=? AND kind IN ('cancel_single','stop_weekday','close') AND created_at>?)<10 THEN version+1 ELSE NULL END,
       weekdays_mask=?,status=?,updated_at=? WHERE series_id=?`).bind(root.version,actor.id,now-60000,mask,nextStatus,now,root.series_id),
