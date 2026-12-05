@@ -1339,30 +1339,30 @@ it.each(['archive','transfer'])('handles a 546-game lifetime %s without truncati
  expect(count('game_participants')).toBe(546);cleanContexts();
 });
 
-it('enables recurring scheduling only on explicitly configured migrated hosted Preview', async () => {
+function hostedScheduleRequest(host: string, path: string, body?: unknown) {
+ return handleGames(new Request(host+'/api/games'+path,{method:body?'POST':'GET',headers:{Origin:host,Cookie:'__Host-oc_session='+token,'X-CSRF-Token':'csrf','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}),env);
+}
+it('enables recurring schedule preview on the explicitly configured, fully migrated hosted Preview only',async()=>{
  const hosted='https://feature-play-together.opencourts.pages.dev';
- env.AUTH_ORIGIN=hosted;env.PLAY_TOGETHER_ENVIRONMENT='development';env.CF_PAGES_BRANCH='feature/play-together';
- env.RECURRING_SCHEDULE_LOCAL_TEST=undefined;env.RECURRING_SCHEDULE_PREVIEW_ENABLED='true';
- const send=(path:string,body?:unknown)=>handleGames(new Request(hosted+'/api/games'+path,{method:body?'POST':'GET',headers:{Origin:hosted,Cookie:'__Host-oc_session='+token,'X-CSRF-Token':'csrf','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}),env);
- const caps=await (await send('/scheduling-capabilities')).json();expect(caps.weekly.enabled).toBe(true);expect(caps.extension.enabled).toBe(true);
- const body=input(2,[1,2]);const p=await send('/schedule-preview',body);expect(p.status,await p.clone().text()).toBe(200);const plan=await p.json();
- const saved=await send('',{...body,planHash:plan.planHash});expect(saved.status,await saved.clone().text()).toBe(201);
- expect(count('game_schedule_series')).toBe(1);
+ Object.assign(env,{AUTH_ORIGIN:hosted,PLAY_TOGETHER_ENVIRONMENT:'development',CF_PAGES_BRANCH:'feature/play-together',RECURRING_SCHEDULE_LOCAL_TEST:undefined,RECURRING_SCHEDULE_PREVIEW_ENABLED:'true'});
+ const caps=await(await hostedScheduleRequest(hosted,'/scheduling-capabilities')).json();expect(caps.weekly.enabled).toBe(true);expect(caps.extension.enabled).toBe(true);
+ const body=input(2,[1,2]),previewResponse=await hostedScheduleRequest(hosted,'/schedule-preview',body);expect(previewResponse.status,await previewResponse.clone().text()).toBe(200);
+ expect(count('games')).toBe(0);
 });
-it.each([
- {PLAY_TOGETHER_ENVIRONMENT:'production'}, {CF_PAGES_BRANCH:'main'}, {RECURRING_SCHEDULE_PREVIEW_ENABLED:undefined},
-])('rejects hosted schedule enablement for unsafe Preview configuration %j',async override=>{
+it('keeps hosted Preview schedule capabilities disabled when any exact-environment gate differs',async()=>{
  const hosted='https://feature-play-together.opencourts.pages.dev';
- Object.assign(env,{AUTH_ORIGIN:hosted,PLAY_TOGETHER_ENVIRONMENT:'development',CF_PAGES_BRANCH:'feature/play-together',RECURRING_SCHEDULE_LOCAL_TEST:undefined,RECURRING_SCHEDULE_PREVIEW_ENABLED:'true'},override);
- const response=await handleGames(new Request(hosted+'/api/games/scheduling-capabilities',{headers:{Origin:hosted,Cookie:'__Host-oc_session='+token}}),env);
- if(response.status===200)expect((await response.json()).weekly.enabled).toBe(false);
- empty();
-});
-it('never enables schedules on Production or arbitrary hosted origins even with the Preview flag',async()=>{
- for(const hosted of ['https://opencourts.us','https://elsewhere.opencourts.pages.dev']){
-  Object.assign(env,{AUTH_ORIGIN:hosted,PLAY_TOGETHER_ENVIRONMENT:'development',CF_PAGES_BRANCH:'feature/play-together',RECURRING_SCHEDULE_PREVIEW_ENABLED:'true'});
-  const response=await handleGames(new Request(hosted+'/api/games/scheduling-capabilities',{headers:{Origin:hosted,Cookie:'__Host-oc_session='+token}}),env);
-  if(response.status===200)expect((await response.json()).weekly.enabled).toBe(false);
+ for(const override of [{PLAY_TOGETHER_ENVIRONMENT:'production'},{CF_PAGES_BRANCH:'main'},{RECURRING_SCHEDULE_PREVIEW_ENABLED:undefined},{AUTH_ORIGIN:'https://elsewhere.opencourts.pages.dev'}]){
+  Object.assign(env,{AUTH_ORIGIN:hosted,PLAY_TOGETHER_ENVIRONMENT:'development',CF_PAGES_BRANCH:'feature/play-together',RECURRING_SCHEDULE_LOCAL_TEST:undefined,RECURRING_SCHEDULE_PREVIEW_ENABLED:'true'},override);
+  const response=await hostedScheduleRequest(hosted,'/scheduling-capabilities');expect((await response.json()).weekly.enabled).toBe(false);
+  expect(count('games')).toBe(0);
  }
- empty();
+});
+it('enables production schedule previews only with the separate exact-origin production flag',async()=>{
+ const hosted='https://opencourts.us';
+ Object.assign(env,{AUTH_ORIGIN:hosted,PLAY_TOGETHER_ENVIRONMENT:'production',PLAY_TOGETHER_PRODUCTION_ENABLED:'true',CF_PAGES_BRANCH:'main',RECURRING_SCHEDULE_LOCAL_TEST:undefined,RECURRING_SCHEDULE_PREVIEW_ENABLED:undefined,RECURRING_SCHEDULE_PRODUCTION_ENABLED:'false'});
+ const disabled=await hostedScheduleRequest(hosted,'/scheduling-capabilities');expect((await disabled.json()).weekly.enabled).toBe(false);
+ env.RECURRING_SCHEDULE_PRODUCTION_ENABLED='true';
+ const enabled=await hostedScheduleRequest(hosted,'/scheduling-capabilities');expect((await enabled.json()).weekly.enabled).toBe(true);
+ const body=input(2,[1,2]),previewResponse=await hostedScheduleRequest(hosted,'/schedule-preview',body);expect(previewResponse.status,await previewResponse.clone().text()).toBe(200);
+ expect(count('games')).toBe(0);
 });

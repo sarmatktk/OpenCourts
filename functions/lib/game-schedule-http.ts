@@ -21,7 +21,7 @@ export type Dependencies = {
   createLegacy(body: Record<string,unknown>): Promise<Response>;
   validateSaved(value: unknown, actor: string, requestId: string): Promise<Details>;
 };
-type LocalEnv = AuthEnv & {RECURRING_SCHEDULE_LOCAL_TEST?: string; RECURRING_SCHEDULE_PREVIEW_ENABLED?: string};
+type LocalEnv = AuthEnv & {RECURRING_SCHEDULE_LOCAL_TEST?: string; RECURRING_SCHEDULE_PREVIEW_ENABLED?: string; RECURRING_SCHEDULE_PRODUCTION_ENABLED?: string};
 type Operation = {request_hash: string; plan_hash: string; result_json: string};
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -32,12 +32,26 @@ function hostedPreview(request: Request, env: LocalEnv, origin: string) {
     env.PLAY_TOGETHER_ENVIRONMENT === 'development' && env.CF_PAGES_BRANCH === 'feature/play-together' &&
     origin === HOSTED_PREVIEW_ORIGIN && new URL(request.url).origin === HOSTED_PREVIEW_ORIGIN;
 }
+const HOSTED_PRODUCTION_ORIGIN = 'https://opencourts.us';
+function hostedProduction(request: Request, env: LocalEnv, origin: string) {
+  return env.RECURRING_SCHEDULE_PRODUCTION_ENABLED === 'true' &&
+    env.PLAY_TOGETHER_ENVIRONMENT === 'production' && env.PLAY_TOGETHER_PRODUCTION_ENABLED === 'true' &&
+    env.CF_PAGES_BRANCH === 'main' && origin === HOSTED_PRODUCTION_ORIGIN &&
+    new URL(request.url).origin === HOSTED_PRODUCTION_ORIGIN;
+}
 function localTest(request: Request, env: LocalEnv, origin: string) {
   const local = (host: string) => host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
   return env.RECURRING_SCHEDULE_LOCAL_TEST === 'true' && local(new URL(request.url).hostname) && local(new URL(origin).hostname);
 }
 async function schemaReady(db: AuthDatabase) {
-  return Boolean(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='game_schedule_series'").first());
+  const tables = await db.prepare(`SELECT COUNT(DISTINCT name) AS count FROM sqlite_master
+    WHERE type='table' AND name IN ('game_schedule_series','game_schedule_occurrences','game_schedule_operations',
+      'game_schedule_management_context','game_schedule_cancel_targets','game_schedule_archive_context',
+      'game_schedule_transfer_context','game_schedule_reschedule_targets')`).first<{count:number}>();
+  const gameColumns = await db.prepare('PRAGMA table_info(games)').all<{name:string}>();
+  const notificationColumns = await db.prepare('PRAGMA table_info(game_notifications)').all<{name:string}>();
+  return tables?.count === 8 && gameColumns.results.some(column => column.name === 'removed_from_schedule_at') &&
+    notificationColumns.results.some(column => column.name === 'expires_at');
 }
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
@@ -87,11 +101,12 @@ function occurrenceWrites(db:AuthDatabase,actor:Session,organizerId:string,detai
 }
 
 export async function gameScheduleHttp(request: Request, env: LocalEnv, db: AuthDatabase, origin: string, path: string, dependencies: Dependencies): Promise<Response|null> {
+  const hosted = hostedPreview(request, env, origin) || hostedProduction(request, env, origin);
   if (path === 'scheduling-capabilities' && request.method === 'GET') {
     requireSession(await session(request, db, origin, env));
-    return json(gameSchedulingCapabilities(hostedPreview(request, env, origin) && await schemaReady(db)));
+    return json(gameSchedulingCapabilities(hosted && await schemaReady(db)));
   }
-  if (!localTest(request, env, origin) && !(hostedPreview(request, env, origin) && await schemaReady(db))) return null;
+  if (!localTest(request, env, origin) && !(hosted && await schemaReady(db))) return null;
   const management = path.match(/^([0-9a-f-]{36})\/series\/schedule$/i);
   if (management) return readSchedule(request,env,db,origin,management[1],dependencies);
   const reschedule = path.match(/^([0-9a-f-]{36})\/series\/reschedule\/(preview|apply)$/i);

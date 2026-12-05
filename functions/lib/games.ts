@@ -16,7 +16,7 @@ import { gameStart } from './game-time';
 import {gameScheduleHttp} from './game-schedule-http';
 import {GameScheduleError,MAX_SCHEDULE_WEEKS} from './game-schedule';
 
-export type GamesEnv = AuthEnv & { GEOAPIFY_API_KEY?: string; RECURRING_SCHEDULE_LOCAL_TEST?: string; RECURRING_SCHEDULE_PREVIEW_ENABLED?: string };
+export type GamesEnv = AuthEnv & { GEOAPIFY_API_KEY?: string; RECURRING_SCHEDULE_LOCAL_TEST?: string; RECURRING_SCHEDULE_PREVIEW_ENABLED?: string; RECURRING_SCHEDULE_PRODUCTION_ENABLED?: string };
 type Court = { id:string; name:string; lat:number; lon:number; access:'public'|'unknown'; courtCount?:number };
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail=(message:string):never=>{throw new AuthError(400,message);};
