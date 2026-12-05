@@ -160,3 +160,15 @@ Verification on the matching source: Xcode project build passed (18.2 seconds).
 Testing cases. `git diff --check` passed. This checkpoint authorizes and records
 Git source publication only; it is not an App Store/TestFlight upload or device
 acceptance. No signed binary or store release is performed here.
+
+### Git publication — December 5, 2026
+
+Committed the isolated iOS source as `c01d30f4e72bcf7aa37f04022f86e142ce19d6cb`
+(`Add native 26-week recurring schedule flows`) on
+`release/ios-schedule-source-20261205`, then pushed that branch to
+`origin/release/ios-schedule-source-20261205`. The branch is clean and tracks its
+remote. It is available for review at
+https://github.com/sarmatktk/OpenCourts/tree/release/ios-schedule-source-20261205.
+This is source publication only. It does not merge into `main`, submit a signed
+binary, or publish to TestFlight/App Store; those platform acceptance/signing
+steps remain separate.
