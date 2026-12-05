@@ -41,4 +41,13 @@ const shell=await readFile(new URL('index.html',output),'utf8');
 for(const path of Object.keys(communityRoutes)){const target=path.slice(1)+'.html';await writeFile(new URL(target,output),communityHtml(shell,path));}
 await writeFile(new URL('play-together/index.html',output),communityHtml(shell,'/play-together'));
 // Feature Preview must never compete with production in search.
-const headersUrl=new URL('_headers',output);await writeFile(headersUrl,(await readFile(headersUrl,'utf8'))+'\n/*\n  X-Robots-Tag: noindex, nofollow\n');
+const headersUrl=new URL('_headers',output);
+let headers=await readFile(headersUrl,'utf8');
+const allRoutesHeader=headers.search(/^\/\*\s*$/m);
+if(allRoutesHeader>=0){
+  const rulesStart=headers.indexOf('\n',allRoutesHeader)+1;
+  headers=headers.slice(0,rulesStart)+'  X-Robots-Tag: noindex, nofollow\n'+headers.slice(rulesStart);
+}else{
+  headers+='\n/*\n  X-Robots-Tag: noindex, nofollow\n';
+}
+await writeFile(headersUrl,headers);
