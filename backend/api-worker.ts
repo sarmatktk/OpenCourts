@@ -57,6 +57,14 @@ function methodNotAllowed(allow: string) {
   return new Response('Method not allowed.', { status: 405, headers: { Allow: allow } });
 }
 
+function withSecurityHeaders(response: Response) {
+  const headers = new Headers(response.headers);
+  headers.set('X-Frame-Options', 'DENY');
+  if (!headers.has('X-Content-Type-Options')) headers.set('X-Content-Type-Options', 'nosniff');
+  if (!headers.has('Referrer-Policy')) headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export default {
   async fetch(request: Request, env: ApiEnv, execution: Execution): Promise<Response> {
     const url = new URL(request.url);
@@ -64,32 +72,32 @@ export default {
     const context = contextFor(request, env, execution);
 
     try {
-      if (!path.startsWith('/api/')) return new Response('Not found.', { status: 404 });
+      if (!path.startsWith('/api/')) return withSecurityHeaders(new Response('Not found.', { status: 404 }));
 
-      if (path === '/api/auth' || path.startsWith('/api/auth/')) return invoke(authRequest, context);
-      if (path === '/api/games' || path.startsWith('/api/games/')) return invoke(gamesRequest, context);
-      if (path === '/api/players' || path.startsWith('/api/players/')) return invoke(playersRequest, context);
-      if (path === '/api/groups' || path.startsWith('/api/groups/')) return invoke(groupsRequest, context);
-      if (path === '/api/discussions' || path.startsWith('/api/discussions/')) return invoke(discussionsRequest, context);
-      if (path === '/api/media' || path.startsWith('/api/media/')) return invoke(mediaRequest, context);
-      if (path === '/api/push' || path.startsWith('/api/push/')) return invoke(pushRequest, context);
+      if (path === '/api/auth' || path.startsWith('/api/auth/')) return withSecurityHeaders(await invoke(authRequest, context));
+      if (path === '/api/games' || path.startsWith('/api/games/')) return withSecurityHeaders(await invoke(gamesRequest, context));
+      if (path === '/api/players' || path.startsWith('/api/players/')) return withSecurityHeaders(await invoke(playersRequest, context));
+      if (path === '/api/groups' || path.startsWith('/api/groups/')) return withSecurityHeaders(await invoke(groupsRequest, context));
+      if (path === '/api/discussions' || path.startsWith('/api/discussions/')) return withSecurityHeaders(await invoke(discussionsRequest, context));
+      if (path === '/api/media' || path.startsWith('/api/media/')) return withSecurityHeaders(await invoke(mediaRequest, context));
+      if (path === '/api/push' || path.startsWith('/api/push/')) return withSecurityHeaders(await invoke(pushRequest, context));
 
-      if (path === '/api/courts') return request.method === 'GET' ? invoke(courtsGet, context) : methodNotAllowed('GET');
-      if (path === '/api/suggest') return request.method === 'GET' ? invoke(suggestionsGet, context) : methodNotAllowed('GET');
-      if (path === '/api/geocode') return request.method === 'GET' ? invoke(geocodeGet, context) : methodNotAllowed('GET');
-      if (path === '/api/weather') return request.method === 'GET' ? invoke(weatherGet, context) : methodNotAllowed('GET');
-      if (path === '/api/weather-alerts') return request.method === 'GET' ? invoke(weatherAlertsGet, context) : methodNotAllowed('GET');
+      if (path === '/api/courts') return withSecurityHeaders(request.method === 'GET' ? await invoke(courtsGet, context) : methodNotAllowed('GET'));
+      if (path === '/api/suggest') return withSecurityHeaders(request.method === 'GET' ? await invoke(suggestionsGet, context) : methodNotAllowed('GET'));
+      if (path === '/api/geocode') return withSecurityHeaders(request.method === 'GET' ? await invoke(geocodeGet, context) : methodNotAllowed('GET'));
+      if (path === '/api/weather') return withSecurityHeaders(request.method === 'GET' ? await invoke(weatherGet, context) : methodNotAllowed('GET'));
+      if (path === '/api/weather-alerts') return withSecurityHeaders(request.method === 'GET' ? await invoke(weatherAlertsGet, context) : methodNotAllowed('GET'));
       if (path === '/api/court-context') {
-        if (request.method === 'GET') return invoke(courtContextGet, context);
-        if (request.method === 'POST') return invoke(courtContextPost, context);
-        return methodNotAllowed('GET, POST');
+        if (request.method === 'GET') return withSecurityHeaders(await invoke(courtContextGet, context));
+        if (request.method === 'POST') return withSecurityHeaders(await invoke(courtContextPost, context));
+        return withSecurityHeaders(methodNotAllowed('GET, POST'));
       }
-      if (path === '/api/rain') return request.method === 'POST' ? invoke(rainPost, context) : methodNotAllowed('POST');
+      if (path === '/api/rain') return withSecurityHeaders(request.method === 'POST' ? await invoke(rainPost, context) : methodNotAllowed('POST'));
 
-      return new Response('Not found.', { status: 404 });
+      return withSecurityHeaders(new Response('Not found.', { status: 404 }));
     } catch {
       console.error('[OpenCourts API Worker] Unhandled request failure', { method: request.method, path });
-      return Response.json({ error: 'The request could not be completed.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
+      return withSecurityHeaders(Response.json({ error: 'The request could not be completed.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } }));
     }
   },
 };
