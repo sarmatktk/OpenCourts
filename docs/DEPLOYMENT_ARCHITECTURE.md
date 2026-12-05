@@ -40,12 +40,13 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `6a32c785-17a1-4c98-ae37-82342013dde0`
-  (`https://6a32c785.opencourts.pages.dev`), built from clean `main` commit
-  `aa10343` through the guarded static-only workflow on December 5, 2026.
-  It includes the 26-week recurring schedule UI and the reviewed group-detail
-  and series-chat refinements. The previous active Pages deployment is
-  `48801f7c-5588-406f-9541-0697f441a47e` (source `6cb5905`).
+- Static Pages deployment: `aa4c6e78-8b2a-4add-ba95-ce2bf775545a`
+  (`https://aa4c6e78.opencourts.pages.dev`), built from clean `main` commit
+  `875bd3d` through the guarded static-only workflow on December 5, 2026.
+  It includes the 26-week recurring schedule UI, reviewed group-detail and
+  series-chat refinements, and the latest Play Together copy/status polish.
+  The previous active Pages deployment is
+  `6a32c785-17a1-4c98-ae37-82342013dde0` (source `aa10343`).
 - API Worker active version: `8c8a44e6-f1b8-4f37-98d0-4a34355d4989`, deployed
   from API-only commit `d3c2cbc` on
   `release/recurring-schedule-api-20261205`. The recurring schedule production

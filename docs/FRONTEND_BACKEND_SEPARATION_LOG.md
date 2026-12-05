@@ -111,6 +111,36 @@ A submodule separates source history, but Cloudflare Pages would still package t
 
 ## Activity log
 
+### 2026-12-05 — Play Together frontend copy and status polish
+
+- Preserved the canonical iOS checkout and its user-owned staged/unstaged
+  changes. Prepared the website release in the isolated clone
+  `/private/tmp/opencourts-frontend-copy-production-20261205`.
+- Starting point was `origin/main` `a82782eb258e6e2a8172964e45c2bcb6b1fd92b4`,
+  which already contains the recurring schedule release. Reviewed the scoped
+  frontend diff; commit `875bd3df3492e533631bf246586415029755dd34`
+  (`Polish Play Together page copy and statuses`) changes only eight `src/*.tsx`
+  files. No API, Worker, D1, security-header, or native-app source was included.
+- `npm run build:frontend:release` succeeded and produced `dist-frontend/`.
+  The artifact contains 78 files and no Functions, backend, or Worker entry
+  point. `git diff --check origin/main...HEAD` passed. The existing MapLibre
+  large-chunk warning remains. `npm ci` reported four existing dependency
+  advisories (3 high, 1 critical); no dependency changes or auto-fixes were
+  made as security updates were explicitly deferred.
+- Fast-forwarded the isolated `main` to the reviewed commit and pushed
+  `875bd3d` to `origin/main`. The guarded command
+  `ALLOW_PRODUCTION_PAGES_ASSET_DEPLOY=opencourts.us npm run deploy:pages:assets`
+  completed successfully. Production Pages deployment is
+  `aa4c6e78-8b2a-4add-ba95-ce2bf775545a`
+  (`https://aa4c6e78.opencourts.pages.dev`). The previous active deployment
+  was `6a32c785-17a1-4c98-ae37-82342013dde0`.
+- Post-deploy HTTP checks returned 200 for `/`, `/play-together`,
+  `/play-together/groups`, `/play-together/my-games`,
+  `/play-together/players`, `/play-together/create`,
+  `/play-together/manage-series`, and `/api/auth/me` (JSON). Production HSTS,
+  `nosniff`, and Referrer-Policy response headers were unchanged. The security
+  audit fixes remain deferred and were not deployed.
+
 ### 2026-11-27 — initial read-only discovery
 
 - Confirmed the active branch is `feature/play-together`, HEAD `99f03f6`. The working tree contains many unrelated user changes; all were preserved.
