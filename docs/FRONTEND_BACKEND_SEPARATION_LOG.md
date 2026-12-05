@@ -1,5 +1,44 @@
 # Frontend and backend deployment separation log
 
+## December 5, 2026 — recurring schedule Production release
+
+- Owner confirmed authenticated testing of the hosted Preview schedule flows and
+  authorized the Production release. The Pages, API Worker and D1 changes were
+  deployed separately; the iOS native source remains a separate published Git
+  branch and was not built or submitted to an app store as part of this web/API
+  release.
+- **Database:** Fresh private export was captured before migration at
+  `/private/tmp/opencourts-production-schedule-backup-20261205-final.sql`
+  (mode `0600`, 97,587,504 bytes, SHA-256
+  `90eadc0190760a2440ee5f82f3b31f3f6a073b4810e4d0332ffde2b708934b9d`). On
+  Production D1 `opencourts-courts`
+  (`56c414b7-aca5-429b-acfa-b9e8e87b052b`), only migrations 0045–0048 were
+  pending; all four were applied successfully. Follow-up read-only checks
+  report no pending migrations and confirm the schedule tables and triggers.
+- **API:** API-only commit `d3c2cbc` enables the Production schedule feature
+  flag; `npm run typecheck:api` passed. Worker `opencourts-api-production`
+  version `8c8a44e6-f1b8-4f37-98d0-4a34355d4989` is active on
+  `opencourts.us/api/*`. Previous version `ca83b2f3-02a1-407c-a382-bf9894984683`
+  is the code rollback target. Post-deploy `/api/auth/me` returned 200 and
+  scheduling capabilities returned 401 while signed out, confirming the
+  authenticated route remains protected.
+- **Website:** Reviewed frontend-only commit `f883d85` was merged into `main`
+  as `aa10343`. Clean `main` production build and preparation passed. Guarded
+  static-only Pages deployment `6a32c785-17a1-4c98-ae37-82342013dde0` is
+  active at `https://opencourts.us`; prior deployment
+  `48801f7c-5588-406f-9541-0697f441a47e` is the Pages rollback target. Both
+  `https://opencourts.us/` and the deployment-specific hostname return 200.
+  Served JS `index-DGOqheNY.js` SHA-256 is
+  `68f083e4a4369533ac9d2b529f7bf9a41f6ab52ee89addb72ea049e10bd04a37`; it
+  contains the 26-week and group series-chat UI. The artifact contains no Pages
+  Functions or Worker entry point.
+- `npm ci` and `npm run build:frontend:release` passed. The build emitted the
+  existing large-chunk advisory; npm reported four dependency advisories (3
+  high, 1 critical), and no dependency changes or auto-fixes were made. The
+  canonical shared checkout was not switched or modified. Detailed commands,
+  hashes and step outcomes are recorded in
+  `SCHEDULE_PRODUCTION_RELEASE_LOG_2026-12-05.md`.
+
 **Started:** November 27, 2026
 **Owner request:** Make frontend releases unable to replace or regress the Production API, document each step, and use a sustainable engineering approach.
 **Status — complete:** Dedicated API Workers are active in Preview and Production, Production `opencourts.us/api/*` routes to `opencourts-api-production`, and the current Production Pages artifact is static-only. Frontend and API deployments have separate build/deploy paths. Production Pages automatic Git deployments are disabled; Preview Git deployments remain enabled. No D1 schema/data migration was part of this separation. The owner confirmed Apple and Google sign-in work on the Production website and native iOS app after the Apple private-key PEM correction. Preview's server-side Apple flow starts, but its full provider callback was not separately confirmed.

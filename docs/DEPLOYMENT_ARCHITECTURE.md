@@ -1,6 +1,6 @@
 # OpenCourts deployment architecture
 
-**Current as of November 29, 2026.** This is the short operational handoff for
+**Current as of December 5, 2026.** This is the short operational handoff for
 agents and maintainers. For the full migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
@@ -40,17 +40,24 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `402e69ea-987f-4ba1-8f4d-2de66d2306de`, built from
-  clean `main` commit `7d8cae7` (mobile game maps and compact phone game lists).
-  Published November 29, 2026 through the guarded static-only workflow.
-- API Worker active version: `144cc518-b575-497b-8f1a-447df4916b32`, including
-  game-invitee activity status and nearby-location ordering. The Worker serves
-  both the website and native iOS clients; this API deployment did not publish
-  a native app build.
+- Static Pages deployment: `6a32c785-17a1-4c98-ae37-82342013dde0`
+  (`https://6a32c785.opencourts.pages.dev`), built from clean `main` commit
+  `aa10343` through the guarded static-only workflow on December 5, 2026.
+  It includes the 26-week recurring schedule UI and the reviewed group-detail
+  and series-chat refinements. The previous active Pages deployment is
+  `48801f7c-5588-406f-9541-0697f441a47e` (source `6cb5905`).
+- API Worker active version: `8c8a44e6-f1b8-4f37-98d0-4a34355d4989`, deployed
+  from API-only commit `d3c2cbc` on
+  `release/recurring-schedule-api-20261205`. The recurring schedule production
+  flag is enabled. The previous active Worker version, `ca83b2f3-02a1-407c-a382-bf9894984683`,
+  is the code rollback target; leave the API route attached.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
-- Production D1 migration `0044_player_location_coordinates.sql` is applied to
-  `opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`). A private
-  pre-migration export was saved outside the repository.
+- Production D1 database `opencourts-courts`
+  (`56c414b7-aca5-429b-acfa-b9e8e87b052b`) has migrations 0045–0048 applied;
+  read-only verification reports no pending migrations and confirms the
+  schedule tables/triggers. A current private pre-migration export is at
+  `/private/tmp/opencourts-production-schedule-backup-20261205-final.sql`
+  (SHA-256 `90eadc0190760a2440ee5f82f3b31f3f6a073b4810e4d0332ffde2b708934b9d`).
 - Cloudflare's current `opencourts` Pages configuration has automatic
   Production deployments disabled and Preview branch deployments enabled for
   all branches. A Git push to `main` may be recorded as a skipped deployment;
@@ -67,15 +74,15 @@ shared handler code.
   inline validation message and the API enforces the same rule for all clients;
   the native app source is separate and is not changed by website releases.
 
-The Player search migration and separate Preview/Production Worker releases are
-tracked in the separation log. Migration 0044 only adds coordinate columns and
-an index; it does not geocode profile locations. During the Production rollout,
-five eligible discoverable profiles were backfilled from their saved general
-locations. After the owner confirmed the remaining county-level and city-level
-general areas, all seven had coordinates. Future profile saves populate
-coordinates. The existing scheduler, APNs/push sender, media
-processor and other independent Workers remain separate deployments; changing
-website assets does not release those services.
+The Player search migration, recurring schedule release, and separate
+Preview/Production Worker releases are tracked in the separation log. Migration
+0044 only adds coordinate columns and an index; it does not geocode profile
+locations. During the Production rollout, five eligible discoverable profiles
+were backfilled from their saved general locations. After the owner confirmed
+the remaining county-level and city-level general areas, all seven had
+coordinates. Future profile saves populate coordinates. The existing scheduler,
+APNs/push sender, media processor and other independent Workers remain separate
+deployments; changing website assets does not release those services.
 
 ## Canonical procedure
 
