@@ -1,3 +1,35 @@
+## Website Preview UI update — December 5, 2026
+
+- Owner authorized publishing the Create game court-search consistency update,
+  invitation text cleanup, recurring-series button spacing, and explicit
+  extension/cancellation success notices to hosted Preview. Prepared in the
+  isolated website worktree `/private/tmp/opencourts-mobile-create-game-court-search-20261205`.
+- Reviewed and committed only the eight affected `src/` website files as
+  `c6024051a884c7a217c8a3c37126f34c2baac5a1` (`Polish create game and recurring
+  series flows`), based on current Preview branch commit `2811bdcd`. No API
+  handler, Worker configuration, migration, secret, native app, or Production
+  source was included. The local Preview artifact build passed with 1,666
+  modules; only the existing large MapLibre chunk advisory was emitted. The
+  artifact contained static assets and the Preview API bridge at
+  `dist/_worker.js/index.js`.
+- Pushed the reviewed commit to `origin/feature/play-together`. Cloudflare Pages
+  deployment `500ab620-14c2-474f-88c3-1eb2df70a8d7` reported Preview/Active,
+  source `c602405`. Stable review URL:
+  https://feature-play-together.opencourts.pages.dev . The served JS
+  `assets/index-wbXnsdJV.js` SHA-256 is
+  `a0f15721b7e9d8266d0136922594264a7e09a6c5ada374a91fb5d656edf53390`; CSS
+  `assets/index-DyyFi9v9.css` SHA-256 is
+  `0d03a708a210cfdd04feeaf889d413e384726aca3a85cd1b34f747296a15a31e`; both
+  match the local artifact. The JS contains the corrected invitation heading,
+  location action, extension confirmation and cancellation confirmation.
+- The home, Create game, group invitation, and game invitation routes returned
+  HTTP 200 with `X-Robots-Tag: noindex, nofollow`. Preview `/api/auth/me`
+  returned HTTP 200 with `private, no-store`. The signed-out
+  `/api/games/scheduling-capabilities` request returned 401, so authenticated
+  schedule operations still need owner acceptance in Preview. No Worker or
+  database change was made. Production Pages/API and native apps were not
+  changed.
+
 ## Verified hosted website Preview — December 4, 2026
 
 Published website source `10aae9f8e307fae034cd1d002b4691cb7aefbb24` plus build-format correction `3d7a44c339b9e02955bdccc39c84a549f59f1d5b` to `feature/play-together`. Automatic Pages deployment `fa3d737a-3b9a-42ce-98d6-44609237f9c0` succeeded. Stable review URL: https://feature-play-together.opencourts.pages.dev . Prior working Preview rollback point: `471ebe3d5a7d5c991a2fa1ca6a64b62703b84527`, deployment `dcdc2873-b7d7-48ea-a961-2e65b5905c83`.
