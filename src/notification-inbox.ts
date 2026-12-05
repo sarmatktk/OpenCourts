@@ -1,7 +1,7 @@
 import {useEffect,useSyncExternalStore} from 'react';
 import {gameApi,readGameAccount,invalidateAccountRead,hasInboxMutation,type GameAccount} from './game-api';
 
-export type InboxNote={postId?:string;oldStart?:number;newStart?:number;timeZone?:string;id:string;gameId?:string;gameTitle?:string;groupId?:string;groupName?:string;displayName?:string|null;kind:string;reason?:string;placesReleased?:number;guestCount?:number;createdAt:number;readAt:number|null;actionPlayerId?:string|null;requestStatus?:string|null;invitationStatus?:string;archived?:boolean};
+export type InboxNote={postId?:string;oldStart?:number;newStart?:number;timeZone?:string;id:string;gameId?:string;gameTitle?:string;groupId?:string;groupName?:string;expiresAt?:number|null;displayName?:string|null;kind:string;reason?:string;placesReleased?:number;guestCount?:number;createdAt:number;readAt:number|null;actionPlayerId?:string|null;requestStatus?:string|null;invitationStatus?:string;archived?:boolean};
 type Snapshot={account:GameAccount|null;notes:InboxNote[];loaded:boolean;error:string};
 const empty:Snapshot={account:null,notes:[],loaded:false,error:''};
 let snapshot=empty,revision=0;
