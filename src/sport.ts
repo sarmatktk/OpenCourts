@@ -9,7 +9,7 @@ export function rememberSport(sport: Sport) { try { localStorage.setItem(sportSt
 export function sportRequest(path: string, options: RequestInit, sport: Sport = selectedSport()): {path: string; options: RequestInit} {
   const url = new URL(path, 'https://local.invalid/');
   const method = (options.method ?? 'GET').toUpperCase();
-  if (method === 'GET' && /^(games|games\/courts|games\/feed|groups|groups\/mine|players)$/.test(url.pathname.slice(1)) && !url.searchParams.has('sport')) url.searchParams.set('sport', sport);
+  if (!(url.pathname === '/groups/mine' && url.searchParams.get('scope') === 'all') && method === 'GET' && /^(games|games\/courts|games\/feed|groups|groups\/mine|players)$/.test(url.pathname.slice(1)) && !url.searchParams.has('sport')) url.searchParams.set('sport', sport);
   if (method === 'POST' && /^(games|games\/schedule-preview|groups)$/.test(url.pathname.slice(1)) && typeof options.body === 'string') {
     const body = JSON.parse(options.body);
     options = {...options, body: JSON.stringify({sport, ...body})};

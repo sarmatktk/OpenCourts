@@ -36,3 +36,9 @@ describe('dual sport client contracts',()=>{
   expect(sportPlayScore(f,'pickleball','covered_outdoor')).toBe(sportPlayScore(f,'pickleball','outdoor'));
  });
 });
+
+it('does not attach browsing sport to combined memberships but keeps group choices scoped',()=>{
+ expect(sportRequest('groups/mine?scope=all',{},'pickleball').path).toBe('groups/mine?scope=all');
+ expect(sportRequest('groups/mine',{},'pickleball').path).toBe('groups/mine?sport=pickleball');
+ expect(sportRequest('groups',{},'tennis').path).toBe('groups?sport=tennis');
+});
