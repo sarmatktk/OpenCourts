@@ -77,15 +77,14 @@ export default function GamesMapDialog({source, query, label, onClose}: {source:
         button.className = 'pt-games-map-marker';
         button.type = 'button';
         // Static icon markup only; game and court text is assigned with textContent.
-        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        icon.setAttribute('viewBox', '0 0 24 24');
-        icon.setAttribute('width', '24'); icon.setAttribute('height', '24');
-        icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 4.9c2.5 2.2 4 4.6 4 7.1s-1.5 4.9-4 7.1M18 4.9c-2.5 2.2-4 4.6-4 7.1s1.5 4.9 4 7.1" fill="none" stroke="currentColor" stroke-width="1.5"/>';
+        const sports = (['tennis','pickleball'] as const).filter(sport => location.games.some(game => (game.sport ?? 'tennis') === sport));
+        const icon = document.createElement('span');
+        // Render only our static sport artwork; no user-provided markup.
+        icon.innerHTML = sports.map(sport => `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${sport === 'tennis' ? '<g transform="rotate(35 12 12)"><ellipse cx="12" cy="8" rx="5.5" ry="7"/><path d="M10 14.5v7h4v-7M9 3v10M12 1v14M15 3v10M7 6h10M7 10h10"/></g>' : '<g transform="rotate(-28 10 11)"><rect x="4" y="2" width="12" height="13" rx="4"/><path d="M8.5 15v6h3v-6"/></g><circle cx="19" cy="17" r="3"/><path d="M18 16h.1M20 17h.1M18.5 18h.1"/>'}</svg>`).join('');
         const label = document.createElement('span');
         label.textContent = markerLabel(location.games);
         button.append(icon, label);
-        button.setAttribute('aria-label', `${location.name}, ${markerLabel(location.games)}. View games.`);
+        button.setAttribute('aria-label', `${location.name}, ${sports.join(" and ")}, ${markerLabel(location.games)}. View games.`);
         button.addEventListener('click', () => setSelected(location.id));
         markers.push(new ml.Marker({element: button, anchor: 'bottom'}).setLngLat([location.lon, location.lat]).addTo(instance));
       }
