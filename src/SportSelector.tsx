@@ -1,8 +1,9 @@
+import {sportArtwork} from './sport-artwork';
 import {useEffect, useRef, useState} from 'react';
 import {Check, ChevronDown} from 'lucide-react';
 import {selectedSport, rememberSport, type Sport} from './sport';
 export function SportMark({sport}:{sport:Sport}) {
-  return <span className={`sport-mark sport-mark-${sport}`} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round">{sport==='tennis'?<><circle cx="12" cy="12" r="8"/><path d="M6 6c7 0 5 12 12 12"/><path d="M18 6c-7 0-5 12-12 12"/></>:<g strokeWidth="1.65"><g transform="rotate(-28 10 11)"><path d="M7.5 2.5h5A3.5 3.5 0 0 1 16 6v4.5a4.5 4.5 0 0 1-4.5 4.5h-3A4.5 4.5 0 0 1 4 10.5V6a3.5 3.5 0 0 1 3.5-3.5Z"/><path d="M8.5 15v5a1.5 1.5 0 0 0 3 0v-5M8.5 18h3"/></g><circle cx="19" cy="16.5" r="3"/><g fill="currentColor" stroke="none"><circle cx="18.4" cy="15.5" r=".4"/><circle cx="20" cy="16.3" r=".4"/><circle cx="18.6" cy="17.6" r=".4"/></g></g>}</svg></span>;
+  return <span className={`sport-mark sport-mark-${sport}`} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{__html:sportArtwork(sport)}}/></span>;
 }
 export default function SportSelector() {
   const [sport,setSport]=useState(selectedSport);
