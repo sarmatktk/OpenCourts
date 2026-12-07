@@ -8,7 +8,7 @@ import type {Dependencies} from './game-schedule-http';
 // A bounded confirmation, not a lifetime-series limit. Never silently truncate.
 export const MAX_SCHEDULE_CANCEL_TARGETS=512;
 type Root={series_id:string;version:number;status:'active'|'closed';origin_local_date:string;start_time:string;time_zone:string;duration_minutes:number;weekdays_mask:number;covered_weeks:number;coverage_end_local_date:string;last_ordinal:number};
-type Anchor={id:string;series_id:string;organizer_id:string;group_id:string|null;visibility:string;title:string;time_zone:string;ordinal:number;original_weekday:number};
+type Anchor={sport?:string;id:string;series_id:string;organizer_id:string;group_id:string|null;visibility:string;title:string;time_zone:string;ordinal:number;original_weekday:number};
 type Target={id:string;title:string;starts_at:number;ends_at:number;time_zone:string;version:number;series_exception:number;ordinal:number;original_weekday:number;original_local_date:string;can_manage:number};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Source-controlled aliases only; no request input is interpolated as SQL.
@@ -24,7 +24,7 @@ export async function cancelSchedule(request:Request,env:AuthEnv,db:AuthDatabase
   const body=await readJson(request,8192);
   if(Object.keys(body).some(k=>!['scope','expectedVersion','requestId','planHash'].includes(k))||typeof body.scope!=='string'||!['single','weekday','future'].includes(body.scope)||typeof body.requestId!=='string'||!uuid.test(body.requestId)||!Number.isSafeInteger(body.expectedVersion)||Number(body.expectedVersion)<1)throw new AuthError(400,'Choose a cancellation scope and current series version.');
   await dependencies.getGame(anchorId,actor.id);
-  const anchor=await db.prepare('SELECT g.id,g.series_id,g.organizer_id,g.visibility,g.group_id,g.title,g.time_zone,m.ordinal,m.original_weekday FROM games g JOIN game_schedule_occurrences m ON m.game_id=g.id AND m.series_id=g.series_id WHERE g.id=?').bind(anchorId).first<Anchor>();
+  const anchor=await db.prepare('SELECT g.sport,g.id,g.series_id,g.organizer_id,g.visibility,g.group_id,g.title,g.time_zone,m.ordinal,m.original_weekday FROM games g JOIN game_schedule_occurrences m ON m.game_id=g.id AND m.series_id=g.series_id WHERE g.id=?').bind(anchorId).first<Anchor>();
   if(!anchor)throw new AuthError(409,'Review this series for adoption before using recurring cancellation.');
   const authorize=async()=>{
     if(requireSession(await session(request,db,origin,env)).id!==actor.id)throw new AuthError(401,'Sign in again.');
@@ -32,7 +32,7 @@ export async function cancelSchedule(request:Request,env:AuthEnv,db:AuthDatabase
     if(anchor.visibility==='group'?!(await groupGameAccess(db,anchor.group_id!,actor.id,anchor.organizer_id)).canManage:anchor.organizer_id!==actor.id)throw new AuthError(404,'Game management unavailable.');
   };
   await authorize();
-  const requestHash=await hashToken(JSON.stringify({cancelV1:true,actor:actor.id,anchorId,seriesId:anchor.series_id,scope:body.scope,expectedVersion:body.expectedVersion,requestId:body.requestId}));
+  const requestHash=await hashToken(JSON.stringify({cancelV1:true,sport:anchor.sport??'tennis',actor:actor.id,anchorId,seriesId:anchor.series_id,scope:body.scope,expectedVersion:body.expectedVersion,requestId:body.requestId}));
   const replay=async()=>{
     const previous=await db.prepare('SELECT request_hash,plan_hash,result_json FROM game_schedule_operations WHERE actor_id=? AND request_id=?').bind(actor.id,body.requestId).first<{request_hash:string;plan_hash:string;result_json:string}>();
     if(!previous)return null;
@@ -68,7 +68,7 @@ export async function cancelSchedule(request:Request,env:AuthEnv,db:AuthDatabase
   const affected=selected.map(row=>({id:row.id,title:row.title,startsAt:new Date(row.starts_at).toISOString(),endsAt:new Date(row.ends_at).toISOString(),timeZone:row.time_zone,version:row.version,exception:Boolean(row.series_exception),ordinal:row.ordinal,originalWeekday:row.original_weekday,originalLocalDate:row.original_local_date}));
   const skippedCounts={alreadyCancelled:skipped?.cancelled??0,pastOrStarted:skipped?.past??0,notManaged:candidates.length-selected.length};
   const pattern={weekdays:remaining,status:nextStatus};
-  const plan={seriesId:root.series_id,anchorId,scope:body.scope,expectedVersion:root.version,nextVersion:root.version+1,affected,affectedCount:affected.length,skippedCounts,includesExceptions:true,pattern};
+  const plan={sport:anchor.sport??'tennis',seriesId:root.series_id,anchorId,scope:body.scope,expectedVersion:root.version,nextVersion:root.version+1,affected,affectedCount:affected.length,skippedCounts,includesExceptions:true,pattern};
   const planHash=await hashToken(JSON.stringify({actor:actor.id,requestHash,root,plan}));
   if(action==='preview')return json({...plan,planHash});
   if(body.planHash!==planHash)throw new AuthError(409,'The games or repeat pattern changed. Review the cancellations again.');

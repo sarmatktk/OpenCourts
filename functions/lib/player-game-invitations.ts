@@ -8,7 +8,7 @@ const eligible=`FROM games g JOIN players host ON host.id=g.organizer_id
  JOIN players recipient ON recipient.id=?
  WHERE g.organizer_id=? AND (g.visibility IN ('public','unlisted') OR (g.visibility='group' AND ${groupEventViewSql('g','recipient.id')} AND ${groupEventViewSql('g','g.organizer_id')})) AND g.status='scheduled'
  AND g.starts_at>? AND host.status='active' AND recipient.status='active'
- AND recipient.discoverable=1 AND recipient.id!=g.organizer_id
+ AND ((g.sport='tennis' AND recipient.discoverable=1) OR (g.sport='pickleball' AND EXISTS(SELECT 1 FROM player_sport_preferences ps WHERE ps.player_id=recipient.id AND ps.sport='pickleball' AND ps.discoverable=1))) AND recipient.id!=g.organizer_id
  AND NOT EXISTS(SELECT 1 FROM player_blocks b WHERE
  (b.blocker_id=g.organizer_id AND b.blocked_id=recipient.id)
  OR (b.blocker_id=recipient.id AND b.blocked_id=g.organizer_id))
@@ -16,11 +16,11 @@ const eligible=`FROM games g JOIN players host ON host.id=g.organizer_id
  AND NOT EXISTS(SELECT 1 FROM game_join_requests r WHERE r.game_id=g.id AND r.player_id=recipient.id AND r.status IN ('pending','approved','removed'))
  AND (SELECT COALESCE(SUM(1+guest_count),0) FROM game_participants p WHERE p.game_id=g.id)<COALESCE(g.event_capacity,g.capacity)`;
 
-export async function invitableGames(db:AuthDatabase,senderId:string,recipientId:string){
+export async function invitableGames(db:AuthDatabase,senderId:string,recipientId:string,modern=true){
  if(senderId===recipientId)return []; 
- return (await db.prepare(`SELECT g.id,g.title,g.starts_at AS startsAt,g.time_zone AS timeZone,
+ return (await db.prepare(`SELECT g.sport,g.id,g.title,g.starts_at AS startsAt,g.time_zone AS timeZone,
  EXISTS(SELECT 1 FROM player_game_invitations i WHERE i.game_id=g.id AND i.recipient_id=recipient.id AND NOT EXISTS(SELECT 1 FROM game_join_requests r WHERE r.game_id=g.id AND r.player_id=recipient.id AND r.status='rejected' AND i.created_at<=r.updated_at)) AS invited
- ${eligible} AND (g.visibility='public' OR (g.visibility='group' AND ${groupEventViewSql('g','recipient.id')} AND ${groupEventViewSql('g','g.organizer_id')})) AND ((SELECT COUNT(*) FROM player_game_invitations i WHERE i.game_id=g.id)<10 OR EXISTS(SELECT 1 FROM player_game_invitations i WHERE i.game_id=g.id AND i.recipient_id=recipient.id)) ORDER BY g.starts_at,g.id LIMIT 50`).bind(recipientId,senderId,Date.now()).all()).results;
+ ${eligible} AND ${modern?'1=1':"g.sport='tennis'"} AND (g.visibility='public' OR (g.visibility='group' AND ${groupEventViewSql('g','recipient.id')} AND ${groupEventViewSql('g','g.organizer_id')})) AND ((SELECT COUNT(*) FROM player_game_invitations i WHERE i.game_id=g.id)<10 OR EXISTS(SELECT 1 FROM player_game_invitations i WHERE i.game_id=g.id AND i.recipient_id=recipient.id)) ORDER BY g.starts_at,g.id LIMIT 50`).bind(recipientId,senderId,Date.now()).all()).results;
 }
 
 export async function invitePlayer(db:AuthDatabase,senderId:string,recipientId:string,gameId:string){
@@ -61,7 +61,7 @@ export async function invitePlayer(db:AuthDatabase,senderId:string,recipientId:s
 }
 
 export async function invitationNotifications(db:AuthDatabase,recipientId:string,badgeOnly=false){
- const rows=(await db.prepare(inboxProjection(`SELECT 'invite:'||i.id AS id,g.id AS gameId,g.title AS gameTitle,
+ const rows=(await db.prepare(inboxProjection(`SELECT 'invite:'||i.id AS id,g.id AS gameId,g.sport,g.title AS gameTitle,
  host.display_name AS displayName,'game_invited' AS kind,i.created_at AS createdAt,i.read_at AS readAt,
  CASE WHEN g.status='cancelled' THEN 'cancelled'
  WHEN g.ends_at<=? THEN CASE WHEN EXISTS(SELECT 1 FROM game_participants p WHERE p.game_id=g.id AND p.player_id=i.recipient_id) THEN 'completed' ELSE 'expired' END

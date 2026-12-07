@@ -15,7 +15,7 @@ import {hashToken,type AuthDatabase,type AuthStatement} from '../functions/lib/a
 const {DatabaseSync}=createRequire(import.meta.url)('node:sqlite');
 class DB implements AuthDatabase{
  sqlite=new DatabaseSync(':memory:');
- constructor(actorMigration=true){this.sqlite.exec('PRAGMA foreign_keys=ON');for(const f of readdirSync('functions/db/migrations').filter(f=>f.endsWith('.sql')&&(actorMigration||!['0025_notification_action_actor.sql','0039_game_capacity_notifications.sql'].includes(f))).sort())this.sqlite.exec(readFileSync('functions/db/migrations/'+f,'utf8'));}
+ constructor(actorMigration=true){this.sqlite.exec('PRAGMA foreign_keys=ON');for(const f of readdirSync('functions/db/migrations').filter(f=>f.endsWith('.sql')&&(actorMigration||(!['0025_notification_action_actor.sql','0039_game_capacity_notifications.sql'].includes(f)&&f<'0045'))).sort())this.sqlite.exec(readFileSync('functions/db/migrations/'+f,'utf8'));}
  prepare(sql:string):AuthStatement{let args:unknown[]=[];const s:AuthStatement={bind(...v){args=v;return s;},first:async<T>()=>(this.sqlite.prepare(sql).get(...args)??null) as T|null,all:async<T>()=>({results:this.sqlite.prepare(sql).all(...args) as T[]}),run:async()=>({meta:{changes:Number(this.sqlite.prepare(sql).run(...args).changes)}})};return s;}
  async batch(ops:AuthStatement[]){this.sqlite.exec('BEGIN');try{const r=[];for(const o of ops)r.push(await o.run());this.sqlite.exec('COMMIT');return r;}catch(e){this.sqlite.exec('ROLLBACK');throw e;}}
 }

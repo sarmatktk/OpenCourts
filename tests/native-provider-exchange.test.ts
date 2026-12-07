@@ -2,13 +2,13 @@ import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 vi.mock('../functions/lib/native-apple-exchange',()=>({redeemNativeAppleCode:vi.fn(async()=>('encrypted-native-token'))}));
 vi.mock('../functions/lib/native-provider-verification',()=>({verifyNativeProviderToken:vi.fn(async()=>({issuer:'https://appleid.apple.com',subject:'verified-subject'}))}));
 import {createRequire} from 'node:module';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {handleAuth,hashToken,session,type AuthDatabase,type AuthEnv,type AuthStatement} from '../functions/lib/auth';
 import {nativeReturnPath,pkceChallenge} from '../functions/lib/native-auth';
 const {DatabaseSync}=createRequire(import.meta.url)('node:sqlite');
 class Database implements AuthDatabase {
  sqlite=new DatabaseSync(':memory:');
- constructor(){this.sqlite.exec('PRAGMA foreign_keys=ON');for(const name of ['0002_player_auth.sql','0009_tennis_groups.sql','0034_native_auth_development.sql','0035_native_provider_challenges.sql','0038_native_provider_linking.sql'])this.sqlite.exec(readFileSync('functions/db/migrations/'+name,'utf8'));}
+ constructor(){this.sqlite.exec('PRAGMA foreign_keys=ON');for(const name of readdirSync('functions/db/migrations').filter(f=>f.endsWith('.sql')).sort())this.sqlite.exec(readFileSync('functions/db/migrations/'+name,'utf8'));}
  prepare(sql:string):AuthStatement{let values:any[]=[];const s:AuthStatement={bind(...v){values=v;return s;},first:async<T>()=>(this.sqlite.prepare(sql).get(...values)??null) as T|null,all:async<T>()=>({results:this.sqlite.prepare(sql).all(...values) as T[]}),run:async()=>({meta:{changes:Number(this.sqlite.prepare(sql).run(...values).changes)}})};return s;}
  async batch(statements:AuthStatement[]){this.sqlite.exec('BEGIN');try{for(const s of statements)await s.run();this.sqlite.exec('COMMIT');return [];}catch(e){this.sqlite.exec('ROLLBACK');throw e;}}
 }

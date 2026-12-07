@@ -153,7 +153,7 @@ describe('venue court grouping', () => {
   it('counts differently named courts at one cataloged park, as iOS does', () => {
     const elements = ['Court A', 'Court B'].map((name, index) => normalizeCourt({
       type: 'node', id: 100 + index, lat: 38.8462 + index * 0.0001, lon: -77.3064,
-      tags: { name, 'opencourts:nearby_place': 'Fox Valley Park', 'opencourts:nearby_place_miles': '0.02' },
+      tags: { leisure:'pitch',sport:'tennis',name, 'opencourts:nearby_place': 'Fox Valley Park', 'opencourts:nearby_place_miles': '0.02' },
     }));
     expect(groupCourtsByVenue(elements)).toMatchObject([{ name: 'Fox Valley Park', address: 'At Fox Valley Park', courts: 2 }]);
   });
@@ -167,13 +167,13 @@ describe('venue court grouping', () => {
   });
   it('groups courts before assigning display suffixes after live context arrives', () => {
     const courts = [1, 2].map(id => ({ id: `osm-node-${id}`, name: 'Court', lat: 38.8462 + id * 0.0001, lon: -77.3064,
-      lighting: 'unknown', access: 'unknown', sheltered: false, sourceUrl: `https://www.openstreetmap.org/node/${id}` } as any));
+      courts:1,lighting: 'unknown', access: 'unknown', sheltered: false, sourceUrl: `https://www.openstreetmap.org/node/${id}` } as any));
     const nearby = [{ type: 'node', id: 99, lat: 38.8463, lon: -77.3064, tags: { leisure: 'park', name: 'Fox Valley Park' } }];
     expect(groupCourtsByVenue(enrichNearbyCourtDetails(courts, nearby, 'Fairfax'))).toMatchObject([{ name: 'Fox Valley Park', courts: 2 }]);
   });
   const court = (id: number, surface?: string) => ({
     id: `osm-node-${id}`, name: `Court ${id}`, lat: 38.97 + id * 0.0001, lon: -77.38,
-    contextName: 'At Herndon High School', lighting: 'unknown', access: 'unknown', sheltered: false,
+    contextName: 'At Herndon High School', courts:1,lighting: 'unknown', access: 'unknown', sheltered: false,
     surface, sourceUrl: `https://www.openstreetmap.org/node/${id}`,
   } as any);
   it('combines nearby courts at one named venue and reports their count', () => {
@@ -448,4 +448,24 @@ describe('daylight estimate', () => {
     expect(sunset).not.toBeNull();
     expect(sunset!.toISOString()).toContain('2026-06-22');
   });
+});
+
+it('preserves shared OSM source identity and never groups ambiguous shared counts', () => {
+  const source = (id: number, leisure: string) => normalizeCourt({type:'way',id,lat:40,lon:-74,tags:{leisure,sport:'tennis;pickleball',name:'Shared Park Courts',count:'4'}});
+  const sources=[source(1,'pitch'),source(2,'sports_centre')];
+  const grouped=groupCourtsByVenue(sources);
+  expect(grouped.map(c=>c.id)).toEqual(['osm-way-1','osm-way-2']);
+  expect(grouped.every(c=>c.courts===undefined)).toBe(true);
+});
+it('does not merge incompatible environments or sport membership', () => {
+  const base=normalizeCourt({type:'way',id:1,lat:40,lon:-74,tags:{leisure:'pitch',sport:'tennis',name:'Local Park Courts'}});
+  expect(groupCourtsByVenue([base,{...base,id:'outdoor',environment:'outdoor'}])).toHaveLength(2);
+  expect(groupCourtsByVenue([base,{...base,id:'covered',environment:'covered_outdoor'}])).toHaveLength(2);
+  expect(groupCourtsByVenue([base,{...base,id:'pickleball',sports:['pickleball']}])).toHaveLength(2);
+});
+it('keeps merged dedicated venue count unknown when any source count is unknown', () => {
+  const base=normalizeCourt({type:'way',id:1,lat:40,lon:-74,tags:{leisure:'pitch',sport:'tennis',name:'Local Park Courts'}});
+  const result=groupCourtsByVenue([base,{...base,id:'osm-way-2',courts:undefined}]);
+  expect(result).toHaveLength(1);
+  expect(result[0].courts).toBeUndefined();
 });

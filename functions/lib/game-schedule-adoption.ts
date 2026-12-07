@@ -34,7 +34,7 @@ export async function adoptLegacySchedule(request:Request,env:AuthEnv,db:AuthDat
     await dependencies.getGame(anchorId,actor.id);
   };
   await authorized();
-  const requestHash=await hashToken(JSON.stringify({adoptV1:true,actor:actor.id,anchorId,seriesId:anchor.series_id,requestId:body.requestId,templateGameId:body.templateGameId,originalStartLocal:body.originalStartLocal??null,acknowledgeOriginalSchedule:true}));
+  const requestHash=await hashToken(JSON.stringify({adoptV1:true,sport:anchor.sport??'tennis',actor:actor.id,anchorId,seriesId:anchor.series_id,requestId:body.requestId,templateGameId:body.templateGameId,originalStartLocal:body.originalStartLocal??null,acknowledgeOriginalSchedule:true}));
   const replay=async()=>{
     const prior=await db.prepare('SELECT request_hash,plan_hash,result_json FROM game_schedule_operations WHERE actor_id=? AND request_id=?').bind(actor.id,body.requestId).first<{request_hash:string;plan_hash:string;result_json:string}>();
     if(!prior)return null;
@@ -49,7 +49,7 @@ export async function adoptLegacySchedule(request:Request,env:AuthEnv,db:AuthDat
   if(await db.prepare('SELECT 1 FROM games WHERE organizer_id=? AND request_id=?').bind(actor.id,body.requestId).first())review('Choose a new submission ID for this adoption.');
   const rows=(await db.prepare('SELECT * FROM games WHERE series_id=? ORDER BY series_week,id LIMIT 13').bind(anchor.series_id).all<LegacyRow>()).results;
   const weeks=rows[0]?.series_weeks;
-  if(!weeks||weeks<2||weeks>12||rows.length!==weeks||rows.some((r,i)=>r.series_week!==i+1||r.series_weeks!==weeks||r.organizer_id!==anchor.organizer_id||r.visibility!==anchor.visibility||r.group_id!==anchor.group_id||r.time_zone!==anchor.time_zone))review('This legacy series has missing or inconsistent identities. It needs a separate repair review before adoption.');
+  if(!weeks||weeks<2||weeks>12||rows.length!==weeks||rows.some((r,i)=>r.series_week!==i+1||r.series_weeks!==weeks||r.sport!==anchor.sport||r.organizer_id!==anchor.organizer_id||r.visibility!==anchor.visibility||r.group_id!==anchor.group_id||r.time_zone!==anchor.time_zone))review('This legacy series has missing or inconsistent identities. It needs a separate repair review before adoption.');
   const template=rows.find(r=>r.id===body.templateGameId);
   if(!template)throw new AuthError(400,'Choose defaults from a game in this series.');
   const now=Date.now();
@@ -62,12 +62,12 @@ export async function adoptLegacySchedule(request:Request,env:AuthEnv,db:AuthDat
   const originLocal=String(original),end=shift(originLocal,weeks*7).slice(0,10);
   if(end<=wall(now,anchor.time_zone).slice(0,10))review('The covered period has expired. Adoption cannot silently restart or backfill it.');
   const weekday=((new Date(originLocal.slice(0,10)+'T00:00:00Z').getUTCDay()+6)%7)+1;
-  const details=await dependencies.validateSaved({version:1,title:template.title,notes:template.notes,groupId:template.group_id,visibility:template.visibility,joinPolicy:template.join_policy,duration:(template.ends_at-template.starts_at)/60000,format:template.format,capacity:template.event_capacity??template.capacity,courtCount:template.court_count,skill:template.skill_preference,court:{id:template.court_id,name:template.court_name,lat:template.court_lat,lon:template.court_lon,access:template.court_access}},actor.id,body.requestId);
+  const details=await dependencies.validateSaved({version:1,sport:template.sport,title:template.title,notes:template.notes,groupId:template.group_id,visibility:template.visibility,joinPolicy:template.join_policy,duration:(template.ends_at-template.starts_at)/60000,format:template.format,capacity:template.event_capacity??template.capacity,courtCount:template.court_count,skill:template.skill_preference,court:{id:template.court_id,name:template.court_name,lat:template.court_lat,lon:template.court_lon,access:template.court_access}},actor.id,body.requestId);
   const occurrences=rows.map(r=>({gameId:r.id,ordinal:r.series_week!,week:r.series_week!,originalWeekday:weekday,originalStartLocal:shift(originLocal,(r.series_week!-1)*7),currentStartLocal:wall(r.starts_at,r.time_zone),status:r.status,exception:Boolean(r.series_exception),version:r.version}));
   // Validate even historical original wall times without applying a creation
   // horizon. Adoption adds metadata only; later extension validates its new dates.
   for(const row of occurrences)resolveGameLocalStart(row.originalStartLocal,anchor.time_zone);
-  const plan={kind:'legacy-adoption',seriesId:anchor.series_id,version:1,source:body.originalStartLocal===undefined?'consistent-legacy-labels':'reviewer-supplied',originLocalDate:originLocal.slice(0,10),startTime:originLocal.slice(11),timeZone:resolved.timeZone,weekdays:[weekday],coveredWeeks:weeks,coverageEndLocalDate:end,lastOrdinal:weeks,defaults:details,occurrences};
+  const plan={sport:anchor.sport??'tennis',kind:'legacy-adoption',seriesId:anchor.series_id,version:1,source:body.originalStartLocal===undefined?'consistent-legacy-labels':'reviewer-supplied',originLocalDate:originLocal.slice(0,10),startTime:originLocal.slice(11),timeZone:resolved.timeZone,weekdays:[weekday],coveredWeeks:weeks,coverageEndLocalDate:end,lastOrdinal:weeks,defaults:details,occurrences};
   const planHash=await hashToken(JSON.stringify({actor:actor.id,requestHash,plan,snapshot:rows}));
   if(action==='preview')return json({...plan,planHash});
   if(body.planHash!==planHash)review('The saved games or original rule changed. Review adoption again.');

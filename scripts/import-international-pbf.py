@@ -12,7 +12,7 @@ import osmium
 
 
 def is_court(tags):
-    return tags.get('leisure') in ('pitch', 'sports_centre') and 'tennis' in tags.get('sport', '').split(';')
+    return tags.get('leisure') in ('pitch', 'sports_centre') and bool({'tennis', 'pickleball'} & {sport.strip() for sport in tags.get('sport', '').split(';')})
 
 
 def is_place(tags):

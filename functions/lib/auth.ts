@@ -15,6 +15,7 @@ export interface AuthDatabase {
   batch(statements: AuthStatement[]): Promise<unknown[]>;
 }
 export interface AuthEnv {
+  PICKLEBALL_CREATION_ENABLED?: string;
   COURTS_DB?: AuthDatabase;
   PLAY_TOGETHER_MEDIA?: MediaCleanupBucket;
   PLAY_TOGETHER_ENABLED?: string;
@@ -202,6 +203,11 @@ export function validateProfile(body: Record<string, unknown>) {
   if (body.discoverable && !generalLocation) fail(400, 'Add a general location before making your profile discoverable.');
   return { displayName, bio, generalLocation, skillLevel: body.skillLevel as string, discoverable: body.discoverable as boolean };
 }
+async function sportPreferences(db:AuthDatabase,player:Player) {
+  const available=await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='player_sport_preferences'").first();
+  const pickleball=available?await db.prepare("SELECT skill_level,discoverable FROM player_sport_preferences WHERE player_id=? AND sport='pickleball'").bind(player.id).first<{skill_level:string;discoverable:number}>():null;
+  return {tennis:{skillLevel:player.skill_level,discoverable:Boolean(player.discoverable)},pickleball:{skillLevel:pickleball?.skill_level??'unspecified',discoverable:Boolean(pickleball?.discoverable)}};
+}
 function profile(player: Player) { return { id: player.id, displayName: player.display_name, bio: player.bio, generalLocation: player.general_location, skillLevel: player.skill_level, discoverable: Boolean(player.discoverable) }; }
 async function createSession(db: AuthDatabase, playerId: string, origin: string, response: Response) {
   const token = randomToken();
@@ -358,20 +364,40 @@ export async function handleAuth(request: Request, env: AuthEnv): Promise<Respon
       if(origin==='https://opencourts.us'&&env.CF_PAGES_BRANCH==='main'&&current){
         console.info('[Production auth] profile identity check',{client:authorization?.startsWith('Bearer ')?'native':'web',playerTag:(await hashToken(current.id)).slice(0,12),displayNamePresent:Boolean(current.display_name.trim()),connectedProviders:connected.map(row=>row.provider)});
       }
-      return json({ player: current ? profile(current) : null, csrfToken: current?.csrf_token ?? null, providers: available, connectedProviders: connected.map(row=>row.provider), connectedAccounts: connected.map(({provider,email})=>({provider,email})) });
+      const preferences=current?await sportPreferences(db,current):null;
+      const sportsReady=await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='player_sport_preferences'").first();
+      return json({ supportedSports:sportsReady?['tennis','pickleball']:['tennis'],sportPreferences:preferences, player: current ? {...profile(current),sportPreferences:preferences} : null, csrfToken: current?.csrf_token ?? null, providers: available, connectedProviders: connected.map(row=>row.provider), connectedAccounts: connected.map(({provider,email})=>({provider,email})) });
     }
     checkOrigin(request, origin);
     if (match?.[2] === 'start' && request.method === 'POST') return await start(request, env, db, origin, current, match[1] as Provider);
     const signedIn = requireSession(current); checkCsrf(request, signedIn);
     if (path === 'me' && request.method === 'PATCH') {
-      const p = validateProfile(await readJson(request));
+      const body = await readJson(request);
+      const preferences = body.sportPreferences;
+      delete body.sportPreferences;
+      const supplied = preferences === undefined ? {} : preferences;
+      if (!supplied || typeof supplied !== 'object' || Array.isArray(supplied) || Object.keys(supplied).some(k=>!['tennis','pickleball'].includes(k))) fail(400,'Invalid sport preferences.');
+      const pref = supplied as Record<string,unknown>;
+      for (const value of Object.values(pref)) {
+        const p=value as Record<string,unknown>;
+        if(!p || typeof p!=='object' || Array.isArray(p) || Object.keys(p).some(k=>!['skillLevel','discoverable'].includes(k)) || !['unspecified','beginner','intermediate','advanced'].includes(String(p.skillLevel)) || typeof p.discoverable!=='boolean') fail(400,'Invalid sport preferences.');
+      }
+      const tennis=pref.tennis as {skillLevel:string;discoverable:boolean}|undefined;
+      const legacy={...profile(signedIn),...body,...(tennis??{})};delete (legacy as Record<string,unknown>).id;
+      const p = validateProfile(legacy);
+      const pickleball=pref.pickleball as {skillLevel:string;discoverable:boolean}|undefined;
+      const savedPreferences=await sportPreferences(db,signedIn);
+      if((pickleball?.discoverable??savedPreferences.pickleball.discoverable)&&!p.generalLocation)fail(400,'Add a general location before making your profile discoverable.');
       const locationChanged = p.generalLocation !== signedIn.general_location;
       const coordinates = locationChanged || signedIn.general_location_lat === null || signedIn.general_location_lon === null
         ? await resolveGeneralLocation(p.generalLocation, origin)
         : { latitude: signedIn.general_location_lat, longitude: signedIn.general_location_lon };
-      await db.prepare("UPDATE players SET display_name=?,bio=?,general_location=?,general_location_lat=?,general_location_lon=?,skill_level=?,discoverable=?,updated_at=? WHERE id=? AND status='active'")
-        .bind(p.displayName, p.bio, p.generalLocation, coordinates.latitude, coordinates.longitude, p.skillLevel, p.discoverable ? 1 : 0, Date.now(), signedIn.id).run();
-      return json({ player: { id: signedIn.id, ...p } });
+      const writes=[db.prepare("UPDATE players SET display_name=?,bio=?,general_location=?,general_location_lat=?,general_location_lon=?,skill_level=?,discoverable=?,updated_at=? WHERE id=? AND status='active'")
+        .bind(p.displayName, p.bio, p.generalLocation, coordinates.latitude, coordinates.longitude, p.skillLevel, p.discoverable ? 1 : 0, Date.now(), signedIn.id)];
+      if(pickleball) writes.push(db.prepare("INSERT INTO player_sport_preferences(player_id,sport,skill_level,discoverable) VALUES (?,'pickleball',?,?) ON CONFLICT(player_id,sport) DO UPDATE SET skill_level=excluded.skill_level,discoverable=excluded.discoverable").bind(signedIn.id,pickleball.skillLevel,pickleball.discoverable?1:0));
+      await db.batch(writes);
+      const preferencesNow=await sportPreferences(db,{...signedIn,skill_level:p.skillLevel,discoverable:p.discoverable?1:0});
+      return json({ sportPreferences:preferencesNow,player: { id: signedIn.id, ...p,sportPreferences:preferencesNow } });
     }
     if (['logout','logout-all'].includes(path) && request.method === 'POST') {
       await db.prepare(`UPDATE auth_sessions SET revoked_at=? WHERE ${path === 'logout' ? 'token_hash' : 'player_id'}=?`)

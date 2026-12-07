@@ -50,7 +50,7 @@ describe('D1 court catalog', () => {
     const courts = await findCourtsInCatalog(db, { south: 40.7, west: -74.1, north: 40.8, east: -73.9 });
 
     expect(prepare.mock.calls[0][0]).toContain('lat BETWEEN ?1 AND ?2 AND lon BETWEEN ?3 AND ?4');
-    expect(bind).toHaveBeenCalledWith(40.7, 40.8, -74.1, -73.9);
+    expect(bind).toHaveBeenCalledWith(40.7, 40.8, -74.1, -73.9, 'tennis');
     expect(courts).toEqual([{ type: 'way', id: 42, lat: 40.72, lon: -73.99, tags: { leisure: 'pitch', sport: 'tennis' } }]);
   });
 
@@ -114,18 +114,11 @@ describe('D1 court catalog', () => {
       { type: 'node', id: 18, lat: 40.7, lon: -74, tags: { leisure: 'pitch', sport: 'basketball' } },
     ] };
     const records = normalizeCourtRecords(parseOverpassResponse(data));
-    const files = await writeCatalogFiles(records, output, 250, [
+    await expect(writeCatalogFiles(records, output, 250, [
       { osm_type: 'way', osm_id: 17, lat: 40.7, lon: -74, tags_json: JSON.stringify(records[0].tags) },
       { osm_type: 'node', osm_id: 19, lat: 40, lon: -74, tags_json: '{}' },
-    ]);
-    const insert = await readFile(path.join(output, '0001-courts.sql'), 'utf8');
-
+    ])).rejects.toThrow(/blocked/);
     expect(records).toHaveLength(1);
-    expect(files.chunks).toBe(1);
-    expect(files.changed).toBe(0);
-    expect(files.removed).toBe(1);
-    expect(insert).toContain('DELETE FROM tennis_courts WHERE osm_type=\'node\' AND osm_id=19');
-    expect(insert).not.toContain('way');
     const changed = await writeCatalogFiles(records, output, 250, []);
     expect(changed.changed).toBe(1);
     expect(await readFile(path.join(output, '0001-courts.sql'), 'utf8')).toContain("O''Brien Courts");

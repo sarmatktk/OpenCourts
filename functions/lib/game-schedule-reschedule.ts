@@ -6,7 +6,7 @@ import {gameScheduleWindow,GameScheduleError} from './game-schedule';
 import {resolveGameLocalStart,GameLocalTimeError} from './game-time';
 import type {Dependencies} from './game-schedule-http';
 
-type Anchor={id:string;series_id:string;organizer_id:string;group_id:string|null;visibility:string;title:string;starts_at:number;ends_at:number;time_zone:string;status:string;version:number;series_exception:number;ordinal:number;original_weekday:number;original_local_date:string;root_version:number;root_status:string;start_time:string;weekdays_mask:number;can_manage?:number};
+type Anchor={sport?:string;id:string;series_id:string;organizer_id:string;group_id:string|null;visibility:string;title:string;starts_at:number;ends_at:number;time_zone:string;status:string;version:number;series_exception:number;ordinal:number;original_weekday:number;original_local_date:string;root_version:number;root_status:string;start_time:string;weekdays_mask:number;can_manage?:number};
 export const MAX_RESCHEDULE_TARGETS=512;
 const targetAuthority=`((g.visibility!='group' AND g.organizer_id=?) OR (g.visibility='group' AND EXISTS(
  SELECT 1 FROM tennis_groups t JOIN group_memberships gm ON gm.group_id=t.id WHERE t.id=g.group_id AND t.status='active'
@@ -33,7 +33,7 @@ export async function rescheduleGame(request:Request,env:AuthEnv,db:AuthDatabase
     if(!current||(current.visibility==='group'?!(await groupGameAccess(db,current.group_id!,actor.id,current.organizer_id)).canManage:current.organizer_id!==actor.id))throw new AuthError(404,'Game management unavailable.');
   };
   await authorize();
-  const requestHash=await hashToken(JSON.stringify({rescheduleSingleV1:true,actor:actor.id,anchorId,seriesId:anchor.series_id,scope:body.scope,startLocal:body.startLocal,expectedVersion:body.expectedVersion,requestId:body.requestId,...(body.scope==='single'?{}:{preserveExceptions})}));
+  const requestHash=await hashToken(JSON.stringify({rescheduleSingleV1:true,sport:anchor.sport??'tennis',actor:actor.id,anchorId,seriesId:anchor.series_id,scope:body.scope,startLocal:body.startLocal,expectedVersion:body.expectedVersion,requestId:body.requestId,...(body.scope==='single'?{}:{preserveExceptions})}));
   const replay=async()=>{
     const old=await db.prepare('SELECT request_hash,plan_hash,result_json FROM game_schedule_operations WHERE actor_id=? AND request_id=?').bind(actor.id,body.requestId).first<{request_hash:string;plan_hash:string;result_json:string}>();
     if(!old)return null;
@@ -99,7 +99,7 @@ export async function rescheduleGame(request:Request,env:AuthEnv,db:AuthDatabase
   if(await db.prepare("SELECT g.id FROM games g JOIN json_each(?) proposed ON proposed.value=g.starts_at WHERE g.series_id=? AND g.status='scheduled' AND g.id NOT IN (SELECT value FROM json_each(?)) LIMIT 1")
     .bind(JSON.stringify(affected.map(row=>row.newStart)),anchor.series_id,JSON.stringify(affected.map(row=>row.id))).first())throw new AuthError(409,'Another scheduled game in this series already starts at a proposed time.');
   const repeatPattern={unchanged:true,startTime:anchor.start_time,weekdays:Array.from({length:7},(_,i)=>i+1).filter(day=>Boolean(anchor.weekdays_mask&(1<<(day-1)))),status:anchor.root_status};
-  const plan={seriesId:anchor.series_id,anchorId,scope:body.scope,preserveExceptions,expectedVersion:anchor.root_version,nextVersion:anchor.root_version+1,affected,affectedCount:affected.length,skippedCounts,repeatPattern};
+  const plan={sport:anchor.sport??'tennis',seriesId:anchor.series_id,anchorId,scope:body.scope,preserveExceptions,expectedVersion:anchor.root_version,nextVersion:anchor.root_version+1,affected,affectedCount:affected.length,skippedCounts,repeatPattern};
   const planHash=await hashToken(JSON.stringify({actor:actor.id,requestHash,plan}));
   if(action==='preview')return json({...plan,planHash});
   if(body.planHash!==planHash)throw new AuthError(409,'The game changed. Review the date again.');

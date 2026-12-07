@@ -4,7 +4,7 @@ import {groupGameAccess} from './group-game-access';
 import type {Dependencies} from './game-schedule-http';
 
 export const SERIES_MANAGEMENT_PAGE_SIZE=20;
-type Root={series_id:string;organizer_id:string;version:number;status:string;origin_local_date:string;start_time:string;time_zone:string;duration_minutes:number;weekdays_mask:number;covered_weeks:number;coverage_end_local_date:string;last_ordinal:number;anchor_visibility:string;anchor_group_id:string|null};
+type Root={sport?:string;series_id:string;organizer_id:string;version:number;status:string;origin_local_date:string;start_time:string;time_zone:string;duration_minutes:number;weekdays_mask:number;covered_weeks:number;coverage_end_local_date:string;last_ordinal:number;anchor_visibility:string;anchor_group_id:string|null};
 type Row={id:string;title:string;starts_at:number;ends_at:number;time_zone:string;status:string;version:number;series_exception:number;ordinal:number;original_week:number;original_weekday:number;original_local_date:string;capacity:number;player_count:number};
 type Counts={storedOccurrences:number;scheduled:number;cancelled:number;upcoming:number;pastOrStarted:number;exceptions:number;firstOriginalLocalDate:string|null;lastOriginalLocalDate:string|null};
 // Shared source-controlled aliases only. A root URL never grants row authority.
@@ -37,7 +37,7 @@ export async function readSchedule(request:Request,env:AuthEnv,db:AuthDatabase,o
   if(!['all','upcoming'].includes(filter))throw new AuthError(400,'Choose all games or upcoming games.');
   await dependencies.getGame(anchorId,actor.id);
   if(!await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='game_schedule_series'").first())throw new AuthError(409,'Series management is not available on this server.');
-  const load=()=>db.prepare(`SELECT s.*,g.visibility AS anchor_visibility,g.group_id AS anchor_group_id FROM game_schedule_series s JOIN games g ON g.series_id=s.series_id AND g.organizer_id=s.organizer_id JOIN game_schedule_occurrences anchor ON anchor.game_id=g.id AND anchor.series_id=s.series_id WHERE g.id=?`).bind(anchorId).first<Root>();
+  const load=()=>db.prepare(`SELECT s.*,g.sport,g.visibility AS anchor_visibility,g.group_id AS anchor_group_id FROM game_schedule_series s JOIN games g ON g.series_id=s.series_id AND g.organizer_id=s.organizer_id JOIN game_schedule_occurrences anchor ON anchor.game_id=g.id AND anchor.series_id=s.series_id WHERE g.id=?`).bind(anchorId).first<Root>();
   const authorize=async()=>{
     if(requireSession(await session(request,db,origin,env)).id!==actor.id)throw new AuthError(401,'Sign in again.');
     await dependencies.getGame(anchorId,actor.id);
@@ -77,7 +77,7 @@ export async function readSchedule(request:Request,env:AuthEnv,db:AuthDatabase,o
     .setProtectedHeader({alg:'HS256'}).setIssuer(origin).setAudience('series-management').setSubject(actor.id).setIssuedAt(Math.floor(asOf/1000)).setExpirationTime(Math.floor(asOf/1000)+900).sign(await cursorKey(env,origin)):null;
   const editableAt=Date.now();
   return json({seriesId:root.series_id,version:root.version,filter,asOf:new Date(asOf).toISOString(),pageSize:SERIES_MANAGEMENT_PAGE_SIZE,
-    summary:{status:root.status,originLocalDate:root.origin_local_date,startTime:root.start_time,timeZone:root.time_zone,durationMinutes:root.duration_minutes,
+    summary:{sport:root.sport??'tennis',status:root.status,originLocalDate:root.origin_local_date,startTime:root.start_time,timeZone:root.time_zone,durationMinutes:root.duration_minutes,
       weekdays:Array.from({length:7},(_,i)=>i+1).filter(day=>Boolean(root.weekdays_mask&(1<<(day-1)))),coveredWeeks:root.covered_weeks,coverageEndLocalDate:root.coverage_end_local_date,...counts},
     games:shown.map(row=>({id:row.id,title:row.title,startsAt:new Date(row.starts_at).toISOString(),endsAt:new Date(row.ends_at).toISOString(),startLocal:wall(row.starts_at,row.time_zone),timeZone:row.time_zone,status:row.status,version:row.version,exception:Boolean(row.series_exception),
       original:{ordinal:row.ordinal,week:row.original_week,weekday:row.original_weekday,localDate:row.original_local_date},playerCount:row.player_count,capacity:row.capacity,editable:row.status==='scheduled'&&row.starts_at>editableAt})),nextCursor,

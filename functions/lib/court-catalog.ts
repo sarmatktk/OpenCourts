@@ -32,14 +32,15 @@ export interface OverpassElement {
 export async function findCourtsInCatalog(
   db: D1Database,
   bounds: { south: number; west: number; north: number; east: number },
+  sport: 'tennis' | 'pickleball' = 'tennis',
 ): Promise<OverpassElement[]> {
   const result = await db.prepare(
     `SELECT osm_type, osm_id, lat, lon, tags_json
        FROM tennis_courts
-      WHERE lat BETWEEN ?1 AND ?2 AND lon BETWEEN ?3 AND ?4
+      WHERE EXISTS (SELECT 1 FROM court_sports cs WHERE cs.osm_type=tennis_courts.osm_type AND cs.osm_id=tennis_courts.osm_id AND cs.sport=?5) AND lat BETWEEN ?1 AND ?2 AND lon BETWEEN ?3 AND ?4
       ORDER BY lat, lon
       LIMIT 5000`,
-  ).bind(bounds.south, bounds.north, bounds.west, bounds.east).all<CatalogRow>();
+  ).bind(bounds.south, bounds.north, bounds.west, bounds.east, sport).all<CatalogRow>();
 
   if (result.success === false) throw new Error(result.error || 'D1 court catalog query failed.');
   const elements: OverpassElement[] = [];

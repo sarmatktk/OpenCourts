@@ -10,6 +10,7 @@ import {rescheduleGame} from './game-schedule-reschedule';
 import {readSchedule} from './game-schedule-read';
 
 export type Details = {
+  sport?: 'tennis'|'pickleball';
   groupId: string|null; visibility: 'public'|'unlisted'|'group'; joinPolicy: 'approval'|'instant';
   court: {id: string; name: string; lat: number; lon: number; access: 'public'|'unknown'};
   title: string; notes: string; duration: number; courtCount: number; perCourt: number;
@@ -85,13 +86,13 @@ function occurrenceWrites(db:AuthDatabase,actor:Session,organizerId:string,detai
   for (const [index, occurrence] of occurrences.entries()) {
     // A denied conditional INSERT...SELECT would silently succeed with zero rows.
     // Force a NOT NULL failure instead so D1 rolls the entire batch back.
-    statements.push(db.prepare(`INSERT INTO games(id,organizer_id,visibility,group_id,title,court_id,court_name,court_lat,court_lon,court_access,starts_at,ends_at,time_zone,format,capacity,skill_preference,notes,request_id,request_hash,created_at,updated_at,join_policy,court_count,event_capacity,series_id,series_week,series_weeks)
-      VALUES (?,CASE WHEN EXISTS(SELECT 1 FROM auth_sessions s JOIN players p ON p.id=s.player_id WHERE p.id=? AND p.status='active' AND s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>?)
+    statements.push(db.prepare(`INSERT INTO games(sport,id,organizer_id,visibility,group_id,title,court_id,court_name,court_lat,court_lon,court_access,starts_at,ends_at,time_zone,format,capacity,skill_preference,notes,request_id,request_hash,created_at,updated_at,join_policy,court_count,event_capacity,series_id,series_week,series_weeks)
+      VALUES (?,?,CASE WHEN EXISTS(SELECT 1 FROM auth_sessions s JOIN players p ON p.id=s.player_id WHERE p.id=? AND p.status='active' AND s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>?)
         AND EXISTS(SELECT 1 FROM players WHERE id=? AND status='active')
         AND (? IS NULL OR EXISTS(SELECT 1 FROM tennis_groups t JOIN group_memberships m ON m.group_id=t.id WHERE t.id=? AND t.status='active' AND m.player_id=? AND m.status='active' AND (t.owner_id=m.player_id OR (COALESCE(m.assigned_role,m.role)='coowner' OR (COALESCE(m.assigned_role,m.role)='organizer' AND m.player_id=?)))))
         AND (? > 0 OR (SELECT COUNT(*) FROM games WHERE organizer_id=? AND created_at>? AND (series_id IS NULL OR series_id=id))<10)
         THEN ? ELSE NULL END,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,NULL)`)
-      .bind(ids[index], actor.id, actor.token_hash, now, organizerId, details.groupId, details.groupId, actor.id, organizerId, rateLimited ? index : 1, organizerId, now-60000, organizerId,
+      .bind(details.sport??'tennis',ids[index], actor.id, actor.token_hash, now, organizerId, details.groupId, details.groupId, actor.id, organizerId, rateLimited ? index : 1, organizerId, now-60000, organizerId,
         details.visibility, details.groupId, details.title, details.court.id, details.court.name, details.court.lat, details.court.lon, details.court.access,
         occurrence.startsAt, occurrence.endsAt, timeZone, details.format, details.perCourt, details.skill, details.notes, index === 0 ? requestId : crypto.randomUUID(), gameHash, now, now, details.joinPolicy, details.courtCount, details.capacity, seriesId));
     statements.push(db.prepare('INSERT INTO game_participants(game_id,player_id,joined_at) VALUES (?,?,?)').bind(ids[index], organizerId, now));
@@ -104,7 +105,7 @@ export async function gameScheduleHttp(request: Request, env: LocalEnv, db: Auth
   const hosted = hostedPreview(request, env, origin) || hostedProduction(request, env, origin);
   if (path === 'scheduling-capabilities' && request.method === 'GET') {
     requireSession(await session(request, db, origin, env));
-    return json(gameSchedulingCapabilities(hosted && await schemaReady(db)));
+    return json({...gameSchedulingCapabilities(hosted && await schemaReady(db)),supportedSports:(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='player_sport_preferences'").first())?['tennis','pickleball']:['tennis']});
   }
   if (!localTest(request, env, origin) && !(hosted && await schemaReady(db))) return null;
   const management = path.match(/^([0-9a-f-]{36})\/series\/schedule$/i);
@@ -128,6 +129,7 @@ export async function gameScheduleHttp(request: Request, env: LocalEnv, db: Auth
   if (!preview && !Object.hasOwn(body, 'schedule')) return dependencies.createLegacy(body);
   if (!actor.display_name.trim()) throw new AuthError(403, 'Complete your player display name in Account before creating a game.');
   if (typeof body.requestId !== 'string' || !uuid.test(body.requestId)) throw new AuthError(400, 'Invalid submission ID.');
+  if(body.sport==='pickleball'&&env.PICKLEBALL_CREATION_ENABLED==='false')throw new AuthError(403,'New pickleball activities are temporarily disabled.');
   if (!Object.hasOwn(body, 'schedule')) throw new AuthError(400, 'Choose a weekly schedule.');
   const now = Date.now();
   const requestHash = await hashToken(JSON.stringify({actor: actor.id, createV1: submission(body)}));
@@ -164,7 +166,7 @@ export async function gameScheduleHttp(request: Request, env: LocalEnv, db: Auth
 
   const id = crypto.randomUUID();
   const ids = plan.occurrences.map((_,i) => i === 0 ? id : crypto.randomUUID());
-  const series = plan.isSeries ? {id, version: 1, totalOccurrences: plan.totalOccurrences, weeks: plan.weeks, weekdays: plan.weekdays, coverageEndLocalDate: plan.coverageEndLocalDate} : null;
+  const series = plan.isSeries ? {sport:details.sport??'tennis',id, version: 1, totalOccurrences: plan.totalOccurrences, weeks: plan.weeks, weekdays: plan.weekdays, coverageEndLocalDate: plan.coverageEndLocalDate} : null;
   const result = {gameId: id, series};
   const gameHash = await hashToken(JSON.stringify({requestHash, planHash}));
   const statements = [];

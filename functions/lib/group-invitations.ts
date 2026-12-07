@@ -1,3 +1,4 @@
+import {requireSportCapability} from './sport';
 import {AuthError,checkOrigin,checkCsrf,requireSession,session,readJson,hashToken,json,type AuthDatabase,type AuthEnv} from './auth';
 const fail=(status:number,message:string):never=>{throw new AuthError(status,message);};
 export async function groupInvites(request:Request,env:AuthEnv,db:AuthDatabase,origin:string,path:string):Promise<Response|null>{
@@ -6,8 +7,9 @@ export async function groupInvites(request:Request,env:AuthEnv,db:AuthDatabase,o
  const now=Date.now();
  const valid=`i.revoked_at IS NULL AND (i.expires_at IS NULL OR i.expires_at>?) AND g.status='active' AND EXISTS(SELECT 1 FROM group_memberships m JOIN players p ON p.id=m.player_id WHERE m.group_id=g.id AND m.player_id=i.creator_id AND m.status='active' AND p.status='active' AND (g.owner_id=m.player_id OR COALESCE(m.assigned_role,m.role)='coowner'))`;
  if(publicAction){if(request.method!=='POST')return fail(405,'Method not allowed.');const body=await readJson(request);if(typeof body.token!=='string'||!/^[a-f0-9]{64}$/.test(body.token))return fail(404,'Invitation unavailable.');const hash=await hashToken(body.token);
- const invite=await db.prepare(`SELECT i.id,g.id AS group_id,g.name,g.public_description,g.general_location,g.visibility FROM group_invitations i JOIN tennis_groups g ON g.id=i.group_id WHERE i.token_hash=? AND ${valid}`).bind(hash,now).first<{id:string;group_id:string;name:string;public_description:string;general_location:string;visibility:string}>();if(!invite)return fail(404,'Invitation expired, revoked or unavailable.');
- if(path==='invitation-preview')return json({group:{id:invite.group_id,name:invite.name,publicDescription:invite.public_description,generalLocation:invite.general_location,visibility:invite.visibility}});
+ const invite=await db.prepare(`SELECT g.sport,i.id,g.id AS group_id,g.name,g.public_description,g.general_location,g.visibility FROM group_invitations i JOIN tennis_groups g ON g.id=i.group_id WHERE i.token_hash=? AND ${valid}`).bind(hash,now).first<{sport:'tennis'|'pickleball';id:string;group_id:string;name:string;public_description:string;general_location:string;visibility:string}>();if(!invite)return fail(404,'Invitation expired, revoked or unavailable.');
+ requireSportCapability(request,invite.sport);
+ if(path==='invitation-preview')return json({group:{sport:invite.sport,id:invite.group_id,name:invite.name,publicDescription:invite.public_description,generalLocation:invite.general_location,visibility:invite.visibility}});
  const me=requireSession(actor);if(!me.display_name.trim())return fail(403,'Save a display name in Account first.');
  const live=`EXISTS(SELECT 1 FROM auth_sessions s JOIN players p ON p.id=s.player_id WHERE s.player_id=? AND s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND p.status='active')`;
  await db.batch([
