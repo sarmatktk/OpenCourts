@@ -1,3 +1,4 @@
+import SportSelector from './SportSelector';
 import SiteBrand from './SiteBrand';
 import {focusSearch} from './search-focus';
 import AccountAvatar from './AccountAvatar';
@@ -14,7 +15,7 @@ export default function PlayTogetherHeader({ account = false }: { account?: bool
     { href: '/play-together/players', label: 'Players', Icon: UserRound, active: path.endsWith('/players') },
   ];
   return <><header className="topbar">
-    <SiteBrand/>
+    <SiteBrand/><SportSelector/>
     <nav className="nav" aria-label="Main navigation"><a href="/#explore">Courts</a>{tabs.map(({href,label,active})=><a key={href} href={href==='/play-together'?href+'#search':href} aria-current={active?'page':undefined}>{label}</a>)}</nav>
     <div className="top-actions"><a className="site-area-switch" href="/#explore"><MapIcon size={17} aria-hidden="true"/><span>Courts</span></a><NotificationBell/><a className="pt-account-link" href="/account" aria-label="Account and settings" aria-current={account || path==='/account' ? 'page' : undefined}><AccountAvatar/></a></div>
   </header><nav className="mobile-bottom-nav pt-bottom-nav" aria-label="Play Together quick navigation">

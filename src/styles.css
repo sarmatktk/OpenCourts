@@ -487,3 +487,30 @@
  .app{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
  .app .review-prompt{bottom:calc(86px + env(safe-area-inset-bottom))}
 }
+
+/* Sport is a persistent navigation context, with a quiet branded control. */
+.sport-selector{position:relative;display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:5px 13px 5px 6px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);box-shadow:0 2px 5px #123d3205;flex-shrink:0;transition:border-color .18s,box-shadow .18s}
+.sport-selector:hover{border-color:var(--muted);box-shadow:0 3px 12px #123d3210}
+.sport-selector:focus-within{outline:2px solid var(--text);outline-offset:3px}
+.sport-mark{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#eaf0df;color:#36553b}
+.sport-mark-pickleball{background:#e1eeeb;color:#27544b}
+.sport-mark svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.3}
+.sport-selector-name{font-size:13px;font-weight:700;letter-spacing:-.15px}
+.sport-selector-chevron{color:var(--muted);margin-left:3px}
+.sport-selector select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+.dark .sport-mark{background:#34452c;color:#dbeba9}.dark .sport-mark-pickleball{background:#263e37;color:#bdd9ce}
+@media(max-width:380px){.sport-selector{gap:6px;padding-right:9px}.sport-selector-name{font-size:12px}.sport-mark{width:26px;height:26px}}
+.sport-selector-wrap{position:relative;flex-shrink:0}
+.sport-choice-menu{position:absolute;top:calc(100% + 9px);left:0;z-index:100;width:210px;padding:7px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:0 12px 36px #0002;color:var(--text)}
+.sport-choice-caption{display:block;padding:8px 10px 7px;font-size:9px;font-weight:700;letter-spacing:1.4px;color:var(--muted)}
+.sport-choice-menu button{display:flex;align-items:center;gap:11px;min-height:52px;width:100%;padding:7px 10px;border:0;border-radius:13px;background:transparent;text-align:start;font-size:14px;font-weight:600;color:var(--text)}
+.sport-choice-menu button>svg:last-child{margin-left:auto;color:var(--text)}
+.sport-choice-menu button[aria-checked=true]{background:color-mix(in srgb,var(--text) 6%,var(--surface))}
+.sport-choice-menu button:hover,.sport-choice-menu button:focus-visible{background:color-mix(in srgb,var(--text) 10%,var(--surface));outline:2px solid var(--muted);outline-offset:-2px}
+/* On phones, the sport context occupies the leading brand position. */
+@media(max-width:620px){
+  .topbar:has(.sport-selector-wrap)>.brand{display:none}
+  .topbar>.sport-selector-wrap{margin-right:auto}
+}
+
+.pt-sport-choices{border:0;padding:0;margin:0 0 1.25rem;min-width:0}.pt-sport-choices legend{font-weight:650;margin-bottom:.75rem}.pt-sport-choices>div{display:flex;gap:.75rem;flex-wrap:wrap}.pt-sport-choices label{display:flex;align-items:center;gap:.65rem;padding:.65rem 1rem;border:1px solid var(--border);border-radius:16px;cursor:pointer}.pt-sport-choices label.selected{outline:2px solid currentColor;outline-offset:-2px}.pt-sport-choices input{width:auto;accent-color:var(--accent)}

@@ -1,3 +1,4 @@
+import {sportName} from './sport';
 import {apiMutation,invalidateAccountRead} from './game-api';
 import ModeratorLink from './ModeratorLink';
 import SiteBrand from './SiteBrand';
@@ -13,14 +14,15 @@ import './play-together.css';
 
 type Provider = 'google' | 'apple';
 type Player = { id: string; displayName: string; bio: string; generalLocation: string; skillLevel: string; discoverable: boolean };
-type Account = { player: Player | null; csrfToken: string | null; providers: Record<Provider, boolean>; connectedProviders: string[]; connectedAccounts?:{provider:Provider;email:string|null}[] };
+type SportPreference = {skillLevel: string; discoverable: boolean};
+type Account = { supportedSports?:string[]; sportPreferences?: Partial<Record<'tennis'|'pickleball', SportPreference>>; player: Player | null; csrfToken: string | null; providers: Record<Provider, boolean>; connectedProviders: string[]; connectedAccounts?:{provider:Provider;email:string|null}[] };
 const providerName = { google: 'Google', apple: 'Apple' };
 const emptyProfile: Omit<Player, 'id'> = { displayName: '', bio: '', generalLocation: '', skillLevel: 'unspecified', discoverable: false };
 async function accountRequest(path: string, options: RequestInit = {}, csrf?: string | null) {
   const mutation=(options.method??'GET')!=='GET';
   if(mutation){invalidateAccountRead();apiMutation('start',true);}
   try{
-  const response = await fetch(`/api/auth/${path}`, { ...options, credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRF-Token': csrf } : {}), ...options.headers } });
+  const response = await fetch(`/api/auth/${path}`, { ...options, credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-OpenCourts-Sports': 'tennis,pickleball', ...(csrf ? { 'X-CSRF-Token': csrf } : {}), ...options.headers } });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(response.status === 404 ? 'Player accounts are temporarily unavailable. Please try again later.' : data.error || 'Account service is unavailable. Please try again.');
   return data;
@@ -34,6 +36,7 @@ export default function PlayerAccount() {
   const { dark } = useTheme();
   const [account, setAccount] = useState<Account | null>(null);
   const [draft, setDraft] = useState(emptyProfile);
+  const [pickleball,setPickleball]=useState<SportPreference>({skillLevel:'unspecified',discoverable:false});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [adultConfirmed, setAdultConfirmed] = useState(false);
@@ -45,6 +48,8 @@ export default function PlayerAccount() {
   useEffect(() => { if(deleteError){deleteAlert.current?.focus({preventScroll:true});deleteAlert.current?.scrollIntoView({block:'nearest'});} }, [deleteError]);
   const [confirmation, setConfirmation] = useState('');
   const draftDirty = useRef(false);
+  const pickleballDirty=useRef(false);
+  const tennisDirty=useRef(false);
   const generation = useRef(0);
   const previousPlayer = useRef<string | null>(null);
   const reload = useCallback(async (initial = false) => {
@@ -56,7 +61,7 @@ export default function PlayerAccount() {
       const changedPlayer = previousPlayer.current !== (data.player?.id ?? null);
       if (changedPlayer) { draftDirty.current = false; setDeleteOpen(false); setDeleteError(''); setConfirmation(''); }
       previousPlayer.current = data.player?.id ?? null;
-      if (initial || changedPlayer || !data.player || !draftDirty.current) setDraft(data.player ? { displayName: data.player.displayName, bio: data.player.bio, generalLocation: data.player.generalLocation, skillLevel: data.player.skillLevel, discoverable: data.player.discoverable } : emptyProfile);
+      if (initial || changedPlayer || !data.player || !draftDirty.current) {pickleballDirty.current=false;tennisDirty.current=false;setPickleball(data.sportPreferences?.pickleball ?? {skillLevel:'unspecified',discoverable:false});setDraft(data.player ? { displayName: data.player.displayName, bio: data.player.bio, generalLocation: data.player.generalLocation, skillLevel:data.player.skillLevel, discoverable:data.player.discoverable } : emptyProfile);}
       if (!data.player) { draftDirty.current = false; setDeleteOpen(false); }
       setError('');
     } catch (e) { if (ticket === generation.current) { setAccount(null); setDraft(emptyProfile); previousPlayer.current = null; draftDirty.current = false; setError((e as Error).message); } }
@@ -92,6 +97,7 @@ export default function PlayerAccount() {
     finally { setBusy(false); }
   }
   function edit<K extends keyof typeof emptyProfile>(key: K, value: typeof emptyProfile[K]) {
+    if(key==='skillLevel'||key==='discoverable')tennisDirty.current=true;
     draftDirty.current = true; setDraft(previous => ({ ...previous, [key]: value }));
   }
   async function start(provider: Provider, link = false) {
@@ -105,7 +111,7 @@ export default function PlayerAccount() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     await run(async () => {
-      await accountRequest('me', { method: 'PATCH', body: JSON.stringify(draft) }, account?.csrfToken);
+      await accountRequest('me', { method: 'PATCH', body: JSON.stringify({displayName:draft.displayName,bio:draft.bio,generalLocation:draft.generalLocation,...(tennisDirty.current?{skillLevel:draft.skillLevel,discoverable:draft.discoverable}:{}),...(pickleballDirty.current&&account?.supportedSports?.includes('pickleball')?{sportPreferences:{pickleball}}:{})}) }, account?.csrfToken);
       draftDirty.current = false; await reload(true); setNotice('Your player profile has been saved.');
     });
   }
@@ -118,8 +124,10 @@ export default function PlayerAccount() {
     catch(e) { setDeleteError((e as Error).message); }
     finally { setBusy(false); }
   }
-  const hasChanges = Boolean(account?.player) && Object.keys(emptyProfile).some(key => draft[key as keyof typeof emptyProfile] !== account!.player![key as keyof typeof emptyProfile]);
-  const discoverableLocationMissing = draft.discoverable && !draft.generalLocation.trim();
+  const savedProfile=account?.player;
+  const savedPickleball=account?.sportPreferences?.pickleball ?? {skillLevel:'unspecified',discoverable:false};
+  const hasChanges=Boolean(savedProfile)&&(Object.keys(emptyProfile).some(key=>draft[key as keyof typeof emptyProfile]!==savedProfile![key as keyof typeof emptyProfile])||pickleball.skillLevel!==savedPickleball.skillLevel||pickleball.discoverable!==savedPickleball.discoverable);
+  const discoverableLocationMissing=(draft.discoverable||pickleball.discoverable)&&!draft.generalLocation.trim();
   return <div className={dark ? 'app dark' : 'app'}>
     <PlayTogetherHeader account/>
     <main className="pt-page"><ModeratorLink/>
@@ -138,10 +146,11 @@ export default function PlayerAccount() {
         <section className="pt-panel" aria-labelledby="profile-title"><h2 id="profile-title">{account.player.displayName ? 'About your game' : 'Let’s introduce you'}</h2><p>Use a display name you’re comfortable sharing. Location is optional unless you opt in to player discovery; bio is optional. Don’t include a private address or contact details.</p>
           <PhotoUpload kind="player" id={account.player.id} csrf={account.csrfToken??''}/><form className="pt-form" onSubmit={save}>
             <label>Display name <input required maxLength={60} autoComplete="nickname" value={draft.displayName} onChange={e => edit('displayName', e.target.value)}/></label>
-            <LocationAutocomplete label="General location" value={draft.generalLocation} onChange={value=>edit('generalLocation',value)} required={draft.discoverable} error={discoverableLocationMissing?'Add a city or ZIP code before making your profile discoverable.':undefined} help="Enter a city or ZIP code. Address suggestions save only the general city/area, never the street address."/>
-            <label>Skill level <SiteSelect value={draft.skillLevel} onValueChange={value => edit('skillLevel', value)}><option value="unspecified">Prefer not to say</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></SiteSelect><span className="pt-help">Self-reported; you can change it anytime.</span></label>
-            <label>About you <textarea rows={4} maxLength={500} value={draft.bio} onChange={e => edit('bio', e.target.value)} placeholder="What do you enjoy about tennis?"/></label>
-            <label className="pt-check"><input type="checkbox" checked={draft.discoverable} onChange={e => edit('discoverable', e.target.checked)}/><span>Allow my profile to appear in player discovery.<small>Off by default. Signed-in players can see approximate activity recency to help decide whether to invite you. Group membership and private activities stay separate.</small></span></label>
+            <LocationAutocomplete label="General location" value={draft.generalLocation} onChange={value=>edit('generalLocation',value)} required={draft.discoverable||pickleball.discoverable} error={discoverableLocationMissing?'Add a city or ZIP code before making your profile discoverable.':undefined} help="Enter a city or ZIP code. Address suggestions save only the general city/area, never the street address."/>
+            <label>{sportName('tennis')} skill level <SiteSelect value={draft.skillLevel} onValueChange={value => edit('skillLevel', value)}><option value="unspecified">Prefer not to say</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></SiteSelect><span className="pt-help">Self-reported; you can change it anytime.</span></label>
+            <label>About you <textarea rows={4} maxLength={500} value={draft.bio} onChange={e => edit('bio', e.target.value)} placeholder={`What do you enjoy about ${sportName('tennis').toLowerCase()}?`}/></label>
+            <label className="pt-check"><input type="checkbox" checked={draft.discoverable} onChange={e => edit('discoverable', e.target.checked)}/><span>Allow my profile to appear in {sportName('tennis').toLowerCase()} player discovery.<small>Off by default. Signed-in players can see approximate activity recency to help decide whether to invite you. Group membership and private activities stay separate.</small></span></label>
+            <fieldset className="pt-sport-choices" disabled={!account.supportedSports?.includes('pickleball')||busy}><legend>Pickleball</legend><label>Pickleball skill level <SiteSelect value={pickleball.skillLevel} onValueChange={skillLevel=>{draftDirty.current=true;pickleballDirty.current=true;setPickleball(previous=>({...previous,skillLevel}));}}><option value="unspecified">Prefer not to say</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></SiteSelect></label><label className="pt-check"><input type="checkbox" checked={pickleball.discoverable} onChange={event=>{draftDirty.current=true;pickleballDirty.current=true;setPickleball(previous=>({...previous,discoverable:event.target.checked}));}}/><span>Allow my profile to appear in pickleball player discovery.</span></label><p className="pt-help">You can play both sports. Skill and discovery are independent for each sport; joining a game does not enable discovery.</p>{!account.supportedSports?.includes('pickleball')&&<p className="pt-help">Pickleball preferences require the updated account service.</p>}</fieldset>
             <button className="pt-primary" type="submit" disabled={busy || !hasChanges}>{busy ? <LoaderCircle size={17} className="search-spinner"/> : <Check size={17}/>} {busy ? 'Saving...' : hasChanges ? 'Save profile' : 'Profile saved'}</button>
           </form>
         </section>

@@ -46,6 +46,8 @@ export function internationalCountryCode(query: string): string | undefined {
 }
 export function normalizeCourt(element: any, roads: any[] = [], locality = '', nearbyPlaces: any[] = []): Court {
   const tags = element.tags ?? {};
+  const sports = String(tags.sport ?? 'tennis').split(';').map(s => s.trim()).filter((s): s is 'tennis' | 'pickleball' => s === 'tennis' || s === 'pickleball');
+  const environment = tags.indoor === 'yes' ? 'indoor' : tags.covered === 'yes' ? 'covered_outdoor' : tags.indoor === 'no' || tags.covered === 'no' ? 'outdoor' : 'unknown';
   const lat = element.lat ?? element.center?.lat; const lon = element.lon ?? element.center?.lon;
   const addressLine = tags['addr:full'] || [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
   const cityLine = [tags['addr:city'], tags['addr:state'], tags['addr:postcode']].filter(Boolean).join(', ') || usefulLocality(locality);
@@ -67,7 +69,7 @@ export function normalizeCourt(element: any, roads: any[] = [], locality = '', n
   const nearbyPlace = nearbyPlaces.map(place => ({ place, lat: place.lat ?? place.center?.lat, lon: place.lon ?? place.center?.lon })).filter(item => (item.place.tags?.name || item.place.tags?.['name:en']) && Number.isFinite(item.lat) && Number.isFinite(item.lon)).map(item => ({ ...item, distance: milesBetween({ lat, lon }, item) })).filter(item => item.distance <= 0.02).sort((a, b) => a.distance - b.distance)[0];
   const placeName = nearbyPlace?.place.tags?.name || nearbyPlace?.place.tags?.['name:en'];
   const placeLabel = nearbyPlace ? `${nearbyPlace.distance <= 0.05 ? 'At' : 'Near'} ${placeName}` : undefined;
-  let name = mappedName || 'Tennis courts';
+  let name = mappedName || (sports.length === 1 && sports[0] === 'pickleball' ? 'Pickleball courts' : 'Tennis courts');
   let contextName: string | undefined = catalogPlace ? `At ${catalogPlace}` : undefined;
   if (genericMappedName && catalogPlace) {
     name = 'Tennis courts';
@@ -81,8 +83,10 @@ export function normalizeCourt(element: any, roads: any[] = [], locality = '', n
     contextName = placeLabel;
   }
   const explicitCount = Number(tags.count || tags['courts:count'] || tags.courts) || undefined;
-  const courts = explicitCount ?? (tags.leisure === 'pitch' && /(^|;)tennis(;|$)/.test(tags.sport || '') ? 1 : undefined);
-  return { id: `osm-${element.type}-${element.id}`, name, lat, lon, lighting: classifyLighting(tags), access: classifyAccess(tags), surface: tags.surface, courts, sheltered: tags.indoor === 'yes' || tags.covered === 'yes', address, addressApprox, contextName, contextCached: tags['opencourts:context_version'] === '2' && Boolean(address || contextName), sourceUrl: typeof element.id === 'string' && element.id.startsWith('geo-') ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}` : `https://www.openstreetmap.org/${element.type}/${element.id}` };
+  const sportCourtCounts: Partial<Record<'tennis'|'pickleball',number>> = {};
+  for(const sport of sports){const raw=tags[`courts:count:${sport}`]??tags[`courts:${sport}`]??tags[`count:${sport}`];if(/^[1-9][0-9]*$/.test(String(raw??'')))sportCourtCounts[sport]=Number(raw);}
+  const courts = sports.length > 1 ? undefined : explicitCount ?? (tags.leisure === 'pitch' && sports.length === 1 ? 1 : undefined);
+  return { id: `osm-${element.type}-${element.id}`, name, lat, lon, sports, environment,sportCourtCounts, lighting: classifyLighting(tags), access: classifyAccess(tags), surface: tags.surface, courts, sheltered: tags.indoor === 'yes' || tags.covered === 'yes', address, addressApprox, contextName, contextCached: tags['opencourts:context_version'] === '2' && Boolean(address || contextName), sourceUrl: typeof element.id === 'string' && element.id.startsWith('geo-') ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}` : `https://www.openstreetmap.org/${element.type}/${element.id}` };
 }
 export function distinguishCourtNames(courts: Court[]): Court[] {
   const groups = new Map<string, Court[]>();
@@ -122,9 +126,14 @@ export function groupCourtsByVenue(courts: Court[]): Court[] {
 
   for (const court of courts) {
     const venue = venueNameFor(court);
-    if (!venue) { groups.push([court]); continue; }
+    // Shared source objects retain their OSM identity and explicit per-sport counts.
+    if (!venue || (court.sports?.length ?? 1) > 1) { groups.push([court]); continue; }
     const group = groups.find(members => {
       const first = members[0];
+      if ((first.sports?.length ?? 1) > 1) return false;
+      const sportKey = (value: Court) => [...(value.sports ?? ['tennis'])].sort().join(';');
+      if (sportKey(first) !== sportKey(court)) return false;
+      if ((first.environment ?? 'unknown') !== (court.environment ?? 'unknown')) return false;
       if (venueNameFor(first)?.toLocaleLowerCase() !== venue.toLocaleLowerCase()) return false;
       if ((first.surface || '').trim().toLowerCase() !== (court.surface || '').trim().toLowerCase()) return false;
       if (first.lighting !== court.lighting) return false;
@@ -139,9 +148,11 @@ export function groupCourtsByVenue(courts: Court[]): Court[] {
     const first = members[0];
     const venue = venueNameFor(first) || first.name;
     const multiCourtCounts = members.map(member => member.courts ?? 0).filter(count => count > 1);
-    const courtsCount = multiCourtCounts.length
+    // An unknown source count cannot contribute an assumed playing court.
+    const countsKnown = members.every(member => typeof member.courts === 'number' && Number.isFinite(member.courts) && member.courts > 0);
+    const courtsCount = !countsKnown ? undefined : multiCourtCounts.length
       ? Math.max(members.length, ...multiCourtCounts)
-      : members.reduce((total, member) => total + (member.courts || 1), 0);
+      : members.reduce((total, member) => total + (member.courts ?? 0), 0);
     const addresses = new Map<string, { count: number; approximate: boolean }>();
     for (const member of members) if (member.address) {
       const existing = addresses.get(member.address) || { count: 0, approximate: false };
@@ -326,7 +337,7 @@ export async function getSelectedCourtContext(court: Court, locality: string, si
   const enriched = enrichNearbyCourtDetails([court], data.elements, locality)[0];
   return enriched ? { ...enriched, contextCached: true } : null;
 }
-function refreshCourtContext(courts: Court[], lat: number, lon: number, locality: string, signal?: AbortSignal, onUpdate?: (courts: Court[]) => void, countryCode?: string) {
+function refreshCourtContext(courts: Court[], lat: number, lon: number, locality: string, signal?: AbortSignal, onUpdate?: (courts: Court[]) => void, countryCode?: string, sport: 'tennis'|'pickleball' = 'tennis') {
   if (courts.length > 0 && courts.every(court => court.contextCached)) return;
   const url = new URL('/api/court-context', window.location.origin);
   const nearbyCourts = [...courts].filter(court => !court.contextCached)
@@ -354,19 +365,19 @@ function refreshCourtContext(courts: Court[], lat: number, lon: number, locality
     const missingDetails = enriched.filter(court => !court.address && !court.contextName).length;
     if (enriched.length === 0 || missingDetails < enriched.length * 0.8) {
       const cacheKey = countryCode && countryCode !== 'us'
-        ? `opencourts-courts-v21-${countryCode}-${lat.toFixed(3)}-${lon.toFixed(3)}`
-        : `opencourts-courts-v26-${lat.toFixed(3)}-${lon.toFixed(3)}`;
+        ? `opencourts-courts-v27-${sport}-${countryCode}-${lat.toFixed(3)}-${lon.toFixed(3)}`
+        : `opencourts-courts-v27-${sport}-${lat.toFixed(3)}-${lon.toFixed(3)}`;
       try { sessionStorage.setItem(cacheKey, JSON.stringify({savedAt:Date.now(),courts:enriched})); } catch { /* storage can be disabled */ }
     }
     onUpdate?.(enriched);
   }).catch(error => { if (error.name !== 'AbortError') console.info('[OpenCourts] Nearby court details are still unavailable.'); });
 }
-export async function getCourts(lat: number, lon: number, signal?: AbortSignal, locality = '', onUpdate?: (courts: Court[]) => void, selectedCountryCode?: string, refresh = false): Promise<Court[]> {
+export async function getCourts(lat: number, lon: number, signal?: AbortSignal, locality = '', onUpdate?: (courts: Court[]) => void, selectedCountryCode?: string, refresh = false, sport: 'tennis' | 'pickleball' = (() => { try { return localStorage.getItem('opencourts-sport-v1') === 'pickleball' ? 'pickleball' : 'tennis'; } catch { return 'tennis'; } })()): Promise<Court[]> {
   const countryCode = selectedCountryCode?.toLowerCase();
   const international = Boolean(countryCode && countryCode !== 'us');
   const key = international
-    ? `opencourts-courts-v25-${countryCode}-${lat.toFixed(3)}-${lon.toFixed(3)}`
-    : `opencourts-courts-v26-${lat.toFixed(3)}-${lon.toFixed(3)}`;
+    ? `opencourts-courts-v27-${sport}-${countryCode}-${lat.toFixed(3)}-${lon.toFixed(3)}`
+    : `opencourts-courts-v27-${sport}-${lat.toFixed(3)}-${lon.toFixed(3)}`;
   // International Overpass is backed by shared public endpoints, so retain a
   // successful result across visits for this user. The US catalog/cache path
   // remains unchanged.
@@ -394,8 +405,8 @@ export async function getCourts(lat: number, lon: number, signal?: AbortSignal, 
       const age=Date.now()-entry.savedAt;
       if(Array.isArray(courts)&&Number.isFinite(entry.savedAt)&&age>=0&&age<=24*60*60_000){
         if(age>6*60*60_000){
-          void getCourts(lat,lon,signal,locality,onUpdate,selectedCountryCode,true).then(fresh=>{if(!signal?.aborted)onUpdate?.(fresh);}).catch(()=>{/* Keep bounded saved results if the refresh fails. */});
-        }else refreshCourtContext(courts,lat,lon,locality,signal,onUpdate,countryCode);
+          void getCourts(lat,lon,signal,locality,onUpdate,selectedCountryCode,true,sport).then(fresh=>{if(!signal?.aborted)onUpdate?.(fresh);}).catch(()=>{/* Keep bounded saved results if the refresh fails. */});
+        }else refreshCourtContext(courts,lat,lon,locality,signal,onUpdate,countryCode,sport);
         return courts;
       }
       sessionStorage.removeItem(key);
@@ -412,7 +423,7 @@ export async function getCourts(lat: number, lon: number, signal?: AbortSignal, 
     } catch { /* storage can be disabled */ }
   }
   try {
-  const res = await fetch(`/api/courts?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}${international ? `&country=${countryCode}` : ''}`, { signal, ...(refresh?{cache:'reload' as RequestCache}:{}) });
+  const res = await fetch(`/api/courts?sport=${sport}&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}${international ? `&country=${countryCode}` : ''}`, { signal, ...(refresh?{cache:'reload' as RequestCache}:{}) });
   if (!res.ok) {
     const failure = await res.json().catch(() => ({} as Record<string, unknown>));
     const diagnostic = typeof failure.diagnostic === 'string' && failure.diagnostic ? ` (${failure.diagnostic})` : '';
@@ -423,8 +434,8 @@ export async function getCourts(lat: number, lon: number, signal?: AbortSignal, 
   if (international && !Array.isArray(data.elements)) throw new Error('Court data could not be read. Please try again.');
   const elements = Array.isArray(data.elements) ? data.elements : []; const roads = elements.filter((item: any) => item.tags?.highway && item.tags?.name);
   const places = elements.filter((item: any) => item.tags?.name && (['park', 'recreation_ground'].includes(item.tags?.leisure) || ['school', 'college', 'university', 'community_centre', 'community_hall'].includes(item.tags?.amenity) || item.tags?.landuse === 'school'));
-  const courtElements = elements.filter((item: any) => ['pitch', 'sports_centre'].includes(item.tags?.leisure) && /(^|;)tennis(;|$)/.test(item.tags?.sport || ''));
-  const courts = distinguishCourtNames(groupCourtsByVenue(courtElements.map((element: any) => ({ element, court: normalizeCourt(element, roads, locality, places) }))
+  const courtElements = elements.filter((item: any) => ['pitch', 'sports_centre'].includes(item.tags?.leisure) && String(item.tags?.sport || '').split(';').map(s => s.trim()).includes(sport));
+  const courts = distinguishCourtNames(groupCourtsByVenue(courtElements.map((element: any) => ({ element, court: (()=>{const court=normalizeCourt(element, roads, locality, places);return {...court,courts:court.sportCourtCounts?.[sport]??court.courts};})() }))
     .filter(({ element, court }: { element: any; court: Court }) => Number.isFinite(court.lat) && Number.isFinite(court.lon) && !isLikelyMembersClub(court, element.tags))
     .map(({ court }: { court: Court }) => court))).map(court => international ? { ...court, dataStale: data.stale === true, dataUpdatedAt: data.dataUpdatedAt || new Date().toISOString() } : court);
   const missingDetails = courts.filter(court => !court.address && !court.contextName).length;
@@ -433,7 +444,7 @@ export async function getCourts(lat: number, lon: number, signal?: AbortSignal, 
     try { sessionStorage.setItem(key, JSON.stringify({ savedAt, courts })); } catch { /* storage can be disabled */ }
     if (international) try { localStorage.setItem(persistentKey, JSON.stringify({ savedAt, courts })); } catch { /* storage can be disabled */ }
   }
-  if (!international) refreshCourtContext(courts, lat, lon, locality, signal, onUpdate, countryCode);
+  if (!international) refreshCourtContext(courts, lat, lon, locality, signal, onUpdate, countryCode,sport);
   return courts;
   } catch (error) {
     if (international && fallback && !signal?.aborted) return fallback.courts.map(court => ({ ...court, dataStale: true, dataUpdatedAt: court.dataUpdatedAt || new Date(fallback!.savedAt).toISOString() }));
@@ -649,7 +660,7 @@ export function withWinterSurfaceCaution(periods: Forecast[], seed?: WinterCauti
     return { ...period, winterCaution: { type: lingering.type, lingering: true } };
   });
 }
-export function weeklyPlayWindows(periods: Forecast[], timeZone = 'UTC', lat?: number, lon?: number, international = false): DailyPlayWindows[] {
+export function weeklyPlayWindows(periods: Forecast[], timeZone = 'UTC', lat?: number, lon?: number, international = false, scoreForecast: (f: Forecast) => number = playScore): DailyPlayWindows[] {
   const partsFor = (time: string) => new Intl.DateTimeFormat('en-CA', {
     timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date(time));
@@ -713,7 +724,7 @@ export function weeklyPlayWindows(periods: Forecast[], timeZone = 'UTC', lat?: n
     } : undefined;
     type PoorCondition = 'ice' | 'snow' | 'rain' | 'wind' | 'heat' | 'cold';
     const poorCondition = (period: Forecast): PoorCondition | null => {
-      if (playScore(period) >= 55) return null;
+      if (scoreForecast(period) >= 55) return null;
       if (period.winterRisk?.includes('ice') || period.winterCaution?.type === 'ice') return 'ice';
       if (period.winterRisk === 'snow' || period.winterCaution?.type === 'snow') return 'snow';
       const thermalPenalty = temperaturePenalty(period);
@@ -735,7 +746,7 @@ export function weeklyPlayWindows(periods: Forecast[], timeZone = 'UTC', lat?: n
         ...(humidity === undefined ? {} : { humidity, heatIndex: heatIndexFahrenheit(average(stretch.map(period => period.temp)), humidity) }),
         ...(condition === 'snow' || condition === 'ice' ? { winterRisk: condition, winterCaution: { type: condition, lingering: stretch.every(period => !period.winterRisk) } } : {}),
         short: `${condition === 'ice' ? 'Ice risk' : condition === 'wind' ? 'Windy' : condition === 'heat' ? 'Hot' : condition === 'cold' ? 'Cold' : condition === 'rain' ? 'Rain' : 'Snow'} ${fullDay ? 'throughout the day' : 'during this period'}`,
-        score: average(stretch.map(playScore)),
+        score: average(stretch.map(scoreForecast)),
       };
     };
     const windows: PlayWindow[] = [];
@@ -758,7 +769,7 @@ export function weeklyPlayWindows(periods: Forecast[], timeZone = 'UTC', lat?: n
       const next = hours[i + 1];
       const second = next && !poorCondition(next) && Math.abs(new Date(next.time).getTime() - getEnd(first)) <= 60_000 && getEnd(next) - new Date(first.time).getTime() <= 150 * 60_000 ? next : undefined;
       if (!second) {
-        windows.push({ ...first, endTime: new Date(getEnd(first)).toISOString(), score: playScore(first) });
+        windows.push({ ...first, endTime: new Date(getEnd(first)).toISOString(), score: scoreForecast(first) });
         i++;
         continue;
       }
@@ -776,7 +787,7 @@ export function weeklyPlayWindows(periods: Forecast[], timeZone = 'UTC', lat?: n
         short: combinedForecastDescription(first, second), icon: first.icon,
         score: 0,
       };
-      window.score = playScore(window);
+      window.score = scoreForecast(window);
       windows.push(window);
       i += 2;
     }

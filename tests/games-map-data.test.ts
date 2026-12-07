@@ -37,7 +37,12 @@ describe('mobile games map', () => {
  it('falls back to at most two detail reads for an older API', async () => {
   api.mockResolvedValueOnce(account).mockResolvedValueOnce({games: [{id: 'a', waitlistStatus: 'waiting', position: 2}]}).mockResolvedValueOnce({game: game('a')}).mockResolvedValueOnce(account);
   const result = await loadMapGames('mine', 'view=waitlisted', new AbortController().signal);
-  expect(api.mock.calls.map(([path]) => path)).toEqual(['auth/me', 'games/mine?view=waitlisted&include=map', 'games/a', 'auth/me']);
+  const reads=api.mock.calls.map(([path])=>new URL(path,'https://local.invalid/'));
+  const schedule=reads.find(url=>url.pathname==='/games/mine');
+  expect(schedule?.searchParams.get('view')).toBe('waitlisted');
+  expect(schedule?.searchParams.get('include')).toBe('map');
+  expect(reads.filter(url=>url.pathname==='/games/a')).toHaveLength(1);
+  expect(reads.filter(url=>url.pathname==='/auth/me')).toHaveLength(2);
   expect(result.games[0].mapStatus).toEqual({label: 'Waitlist · Position 2', kind: 'pending'});
  });
  it('rejects incomplete map projections instead of silently rendering partial results', async () => {
