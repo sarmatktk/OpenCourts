@@ -1,4 +1,4 @@
-import {courtBallImage} from './court-ball-artwork';
+import {courtSportImage} from './court-ball-artwork';
 import {sportName} from './sport';
 import {sportPlayWindows as weeklyPlayWindows, sportScoreFactors as playScoreFactors} from './sport-weather';
 import SportSelector from './SportSelector';
@@ -58,7 +58,7 @@ const SEARCH_CENTER_LEGEND = 'data:image/svg+xml,' + encodeURIComponent('<svg xm
 function ballImageUrl(colors: readonly [string, string, string]): string {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 48;
-  canvas.getContext('2d')!.putImageData(courtBallImage(...colors), 0, 0);
+  canvas.getContext('2d')!.putImageData(courtSportImage(selectedSport(),...colors), 0, 0);
   return canvas.toDataURL('image/png');
 }
 function distanceMiles(a: { lat: number; lon: number }, b: { lat: number; lon: number }) { const rad = Math.PI / 180; const dLat = (b.lat-a.lat)*rad; const dLon = (b.lon-a.lon)*rad; const h = Math.sin(dLat/2)**2 + Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)**2; return 3958.8*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h)); }
@@ -306,9 +306,9 @@ function App() {
       m.addSource('courts', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterMaxZoom: 13, clusterRadius: 45 });
       m.addLayer({ id: 'clusters', type: 'circle', source: 'courts', filter: ['has', 'point_count'], paint: { 'circle-color': '#123d32', 'circle-radius': ['step', ['get', 'point_count'], 18, 10, 23, 30, 29], 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
       m.addLayer({ id: 'cluster-count', type: 'symbol', source: 'courts', filter: ['has', 'point_count'], layout: { 'text-field': '{point_count_abbreviated}', 'text-font': ['Open Sans Regular'], 'text-size': 12 }, paint: { 'text-color': '#fff' } });
-      m.addImage('court-ball-lit', courtBallImage(...BALL_COLORS.lit), { pixelRatio: 2 });
-      m.addImage('court-ball-unlit', courtBallImage(...BALL_COLORS.unlit), { pixelRatio: 2 });
-      m.addImage('court-ball-unknown', courtBallImage(...BALL_COLORS.unknown), { pixelRatio: 2 });
+      m.addImage('court-ball-lit', courtSportImage(selectedSport(),...BALL_COLORS.lit), { pixelRatio: 2 });
+      m.addImage('court-ball-unlit', courtSportImage(selectedSport(),...BALL_COLORS.unlit), { pixelRatio: 2 });
+      m.addImage('court-ball-unknown', courtSportImage(selectedSport(),...BALL_COLORS.unknown), { pixelRatio: 2 });
       m.addLayer({ id: 'court-ball-icons', type: 'symbol', source: 'courts', filter: ['!', ['has', 'point_count']], layout: { 'icon-image': ['match', ['get', 'lit'], 'yes', 'court-ball-lit', 'no', 'court-ball-unlit', 'court-ball-unknown'], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
       m.addLayer({ id: 'court-radar-quality', type: 'circle', source: 'courts', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['match', ['get', 'confidence'], 'High', '#84a92d', 'Moderate', '#c08a2e', 'Low', '#b65c58', 'rgba(0,0,0,0)'], 'circle-radius': ['match', ['get', 'confidence'], 'High', 3, 'Moderate', 3, 'Low', 3, 0], 'circle-translate': [8, 8], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['match', ['get', 'confidence'], 'High', 1, 'Moderate', 1, 'Low', 1, 0] } });
       m.on('click', 'clusters', e => { const f = m.queryRenderedFeatures(e.point, { layers: ['clusters'] })[0]; const id = f.properties?.cluster_id; (m.getSource('courts') as GeoJSONSource).getClusterExpansionZoom(id).then(z => m.easeTo({ center: (f.geometry as any).coordinates, zoom: z })).catch(() => undefined); });

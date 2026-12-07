@@ -1,3 +1,4 @@
+import type {Sport} from "./sport";
 export function courtBallImage(highlight: string, shade: string, seam: string): ImageData {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 48;
@@ -29,4 +30,19 @@ export function courtBallIconUrl(){
   iconUrl=canvas.toDataURL('image/png');
  }
  return iconUrl;
+}
+
+// Lighting colors are independent of sport. Tennis retains its existing renderer.
+export function courtSportImage(sport:Sport,highlight:string,shade:string,seam:string):ImageData {
+ if(sport==='tennis')return courtBallImage(highlight,shade,seam);
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=48;
+ const ctx=canvas.getContext('2d')!;ctx.scale(2,2);
+ const fill=ctx.createLinearGradient(4,2,18,20);fill.addColorStop(0,highlight);fill.addColorStop(1,shade);
+ ctx.fillStyle=fill;ctx.strokeStyle=seam;ctx.lineWidth=1.65;ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.save();ctx.translate(10,11);ctx.rotate(-28*Math.PI/180);ctx.translate(-10,-11);
+ const paddle=new Path2D('M7.5 2.5h5A3.5 3.5 0 0 1 16 6v4.5a4.5 4.5 0 0 1-4.5 4.5h-3A4.5 4.5 0 0 1 4 10.5V6a3.5 3.5 0 0 1 3.5-3.5Z');ctx.fill(paddle);ctx.stroke(paddle);
+ const handle=new Path2D('M8.5 15v5a1.5 1.5 0 0 0 3 0v-5M8.5 18h3');ctx.stroke(handle);ctx.restore();
+ ctx.beginPath();ctx.arc(19,16.5,3,0,Math.PI*2);ctx.fill();ctx.stroke();
+ ctx.fillStyle=seam;for(const [x,y] of [[18.4,15.5],[20,16.3],[18.6,17.6]]){ctx.beginPath();ctx.arc(x,y,.4,0,Math.PI*2);ctx.fill();}
+ return ctx.getImageData(0,0,48,48);
 }
