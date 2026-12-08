@@ -154,11 +154,42 @@ more specific set of authorized schedule-management conditions. The latter is
 not part of the court catalog alone and must be reviewed as a broader scheduling
 behavior change.
 
-Production is recorded at 0048, so Wrangler's canonical migration directory
-makes both 0049 and 0050 pending. Per the release procedure, `migrations apply`
-would apply both; do not apply them as a pickleball-only change without explicit
-Production database authorization covering both migrations and a reviewed
-recovery plan. The current private export and exact database IDs are above. The
-monthly import workflow remains untriggered and will fail its read-only
-`court_sports` schema gate until schema is separately released. Preview already
-has both migrations and was not changed during this review.
+At the time of this review Production was recorded at 0048, making both 0049
+and 0050 pending. They were subsequently applied with explicit owner
+authorization, as recorded below. The current private export and exact database
+IDs are above. The monthly import workflow remains untriggered.
+
+
+## Authorized Production schema migration — Dec 8, 2026
+
+The owner explicitly authorized applying both pending migrations to Production
+`opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`). Before applying,
+verified the private export at `/private/tmp/opencourts-production-preflight-20261208.sql`
+(mode 0600, 97,753,701 bytes, SHA-256
+`74b7fe70051206820518dee82e6cdf94fd6cd9926363aa87b02b2bfcbbb276f6`) and
+relisted the pending set; it contained exactly 0049 and 0050. Wrangler applied
+both successfully. A subsequent migration list reports no pending migrations.
+
+Read-only verification confirms `court_sports` contains 201,799 tennis links
+and 589 pickleball links; the expected immutable sport/group/series triggers and
+`game_schedule_adopted_legacy_write_guard` exist; `game_edit_jobs.expected_version`
+exists. No catalog import or other data refresh ran. The Production Worker was
+not deployed by this migration task, and no frontend or native release occurred.
+The monthly Production workflow now passes its table prerequisite, but remains
+untriggered and separately authorized.
+
+
+### Existing Production sport defaults — Dec 8, 2026
+
+The owner confirmed existing discoverable player profiles are tennis profiles
+and current groups are tennis groups. Migration 0049 preserves this without
+asking players or group owners to edit records: `games.sport` and
+`tennis_groups.sport` default to `tennis`; legacy player profile fields remain
+the tennis profile; `player_sport_preferences` has no rows until a player opts
+in to pickleball. A read-only Production count after migration found 65 tennis
+games, 2 tennis groups, and no pickleball preference rows. This is additive
+backend behavior; no player or group records were rewritten.
+
+Cloudflare read-only deployment status on Dec 8 reports Production Worker
+version `eadedc1e-0866-4b4e-ab87-f4105ef8595b` (created Dec 5 18:06 UTC; source
+unknown). This task did not deploy Production Worker code.

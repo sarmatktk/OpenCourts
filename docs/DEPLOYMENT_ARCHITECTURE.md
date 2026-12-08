@@ -43,22 +43,28 @@ shared handler code.
 - Static Pages deployment: `402e69ea-987f-4ba1-8f4d-2de66d2306de`, built from
   clean `main` commit `7d8cae7` (mobile game maps and compact phone game lists).
   Published November 29, 2026 through the guarded static-only workflow.
-- API Worker active version after the Player discovery location release:
-  `23ff7457-ffaf-40cf-bffc-cb09f797b89b`.
+- API Worker active version read from Cloudflare on December 8, 2026:
+  `eadedc1e-0866-4b4e-ab87-f4105ef8595b`, created December 5 at 18:06 UTC.
+  Wrangler reports the deployment source as unknown; this task did not deploy
+  the Production Worker. The earlier recorded version `23ff7457-ffaf-40cf-bffc-cb09f797b89b`
+  is historical.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
 - Production D1 `opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`)
-  was read-only checked December 8, 2026: migrations 0001–0048 are recorded as
-  applied, while `0049_dual_sport.sql` and `0050_schedule_occurrence_settings.sql`
-  are pending in the aligned candidate source; `tennis_courts` exists while
-  `court_sports` does not. An earlier list from a stale checkout missing 0050
-  showed only 0049 pending; use the aligned source's list. Before this check, a
+  was checked December 8, 2026: migrations 0001–0050 are recorded as applied
+  after the owner-authorized application of 0049 and 0050. Both `tennis_courts`
+  and `court_sports` exist; a read-only link count showed 201,799 tennis and
+  589 pickleball venues. Before the migration, a
   private current export was saved outside the repository at
   `/private/tmp/opencourts-production-preflight-20261208.sql` (mode 0600;
   SHA-256
-  `74b7fe70051206820518dee82e6cdf94fd6cd9926363aa87b02b2bfcbbb276f6`). No
-  migration was applied. Preview `opencourts-dev` is recorded through migration
-  0050 and has both court tables. These are observed states, not authorization
-  to migrate either database.
+  `74b7fe70051206820518dee82e6cdf94fd6cd9926363aa87b02b2bfcbbb276f6`). This
+  export predates the migration and remains available for recovery. Preview
+  `opencourts-dev` is recorded through migration 0050 and has both court tables.
+  Production currently has 65 games and 2 groups, all with `sport=tennis`;
+  pickleball discoverability preference rows are absent. Migration defaults keep
+  existing/new games and groups on tennis, and pickleball player discovery stays
+  opt-in. The Production monthly catalog import and Worker release have not
+  been performed.
 - Cloudflare's current `opencourts` Pages configuration has automatic
   Production deployments disabled and Preview branch deployments enabled for
   all branches. A Git push to `main` may be recorded as a skipped deployment;
