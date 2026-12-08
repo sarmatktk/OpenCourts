@@ -115,6 +115,16 @@ A Pages release does not migrate a database or redeploy any Worker. Existing
 environment secrets are managed in Cloudflare; never commit, print, or
 overwrite their values as part of routine code deployment.
 
+The monthly court-catalog workflow (`.github/workflows/refresh-court-catalog.yml`)
+is a separate scheduled Production D1 data write. Its dual-sport candidate
+collects complete U.S. tennis and pickleball OSM venues and requires
+`court_sports` to exist before importing. Apply the reviewed schema migration
+separately, with a current backup and explicit database authorization; the
+scheduled workflow checks for the table but never applies migrations. Its
+source manifest requires all five U.S. regions, both sports, matching input
+hashes, and bounded changes. Do not run a single-sport subset through this
+full-catalog replacement importer.
+
 Never commit `.wrangler`, credentials, private signing material, local databases,
 uploaded photos, generated builds or raw test logs. Preserve real QA history;
 do not update screenshots merely to conceal test failures.

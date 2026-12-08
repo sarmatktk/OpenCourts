@@ -23,7 +23,18 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, waitUntil, env
   const countryCode = url.searchParams.get('country')?.toLowerCase();
   const international = Boolean(countryCode && countryCode !== 'us');
   if (countryCode && !/^[a-z]{2}$/.test(countryCode)) return Response.json({ error: 'Valid country code required.' }, { status: 400 });
-  if (international && sport === 'tennis') return internationalCourts({ lat, lon, country: countryCode!, origin: url.origin, env, waitUntil });
+  if (international && sport === 'tennis') {
+    try { return await internationalCourts({ lat, lon, country: countryCode!, origin: url.origin, env, waitUntil }); }
+    catch (error) {
+      // A cache binding or unexpected provider failure must never escape the
+      // Pages handler as an unhandled exception. The client can keep its last
+      // results visible and offer a retry for this bounded lookup.
+      console.warn('[OpenCourts] International court lookup failed unexpectedly', error);
+      return Response.json({ error: 'Court data is temporarily unavailable for this area. Please try again shortly.' }, {
+        status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '30' },
+      });
+    }
+  }
   // Keep regional requests bounded. This is a discovery radius, not a completeness guarantee.
   const dLat = 0.135; const dLon = dLat / Math.max(0.2, Math.cos(lat * Math.PI / 180));
   const south = Math.max(-90, lat - dLat); const north = Math.min(90, lat + dLat);
@@ -31,8 +42,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, waitUntil, env
   const bbox = `${south.toFixed(4)},${west.toFixed(4)},${north.toFixed(4)},${east.toFixed(4)}`;
   const cacheKey = new Request(`${url.origin}/api/courts?v=${international ? 9 : 6}&sport=${sport}&scope=${international ? countryCode : 'us'}&bbox=${bbox}`); const cache = typeof caches === 'undefined' ? undefined : caches.default;
   const cached = await readEdgeCache(cache, cacheKey); if (cached) return cached;
-  // Keep the blocking query focused on tennis features. Nearby roads and parks
-  // are fetched separately after this response so they can't delay the results.
+  // Keep the blocking query focused on the selected sport. Nearby roads and
+  // parks are fetched separately after this response so they can't delay results.
   const query = `[out:json][timeout:16];(nwr["leisure"="pitch"]["sport"~"(^|;)${sport}(;|$)"](${bbox});nwr["leisure"="sports_centre"]["sport"~"(^|;)${sport}(;|$)"](${bbox}););out center tags;`;
   const isVirginia = lat >= 36.5 && lat <= 39.5 && lon >= -83.7 && lon <= -75.2;
   const endpoints = isVirginia ? ['https://overpass.maprva.org/api/interpreter', ...globalEndpoints] : globalEndpoints;

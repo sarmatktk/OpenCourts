@@ -71,15 +71,15 @@ describe('D1 court catalog', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('falls back to Overpass when D1 has no courts in the requested area', async () => {
+  it.each(['tennis', 'pickleball'] as const)('falls back to Overpass when D1 has no %s courts in the requested area', async (sport) => {
     const all = vi.fn(async () => ({ success: true, results: [] }));
     const db = { prepare: vi.fn(() => ({ bind: vi.fn(() => ({ all })) })) } as unknown as D1Database;
-    const fallbackElements = [{ type: 'way', id: 99, lat: 51.5, lon: -0.12, tags: { sport: 'tennis' } }];
+    const fallbackElements = [{ type: 'way', id: 99, lat: 51.5, lon: -0.12, tags: { sport } }];
     const fetchMock = vi.fn(async () => Response.json({ elements: fallbackElements }));
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await getCourts({
-      request: new Request('https://opencourts.us/api/courts?lat=51.5&lon=-0.12'),
+      request: new Request(`https://opencourts.us/api/courts?lat=51.5&lon=-0.12&sport=${sport}`),
       env: { COURTS_DB: db }, waitUntil() {},
     } as any);
 
@@ -88,20 +88,37 @@ describe('D1 court catalog', () => {
     expect(fetchMock).toHaveBeenCalled();
   });
 
-  it('falls back to Overpass when the D1 catalog query fails', async () => {
+  it.each(['tennis', 'pickleball'] as const)('falls back to Overpass when the D1 %s catalog query fails', async (sport) => {
     const all = vi.fn(async () => { throw new Error('D1 unavailable'); });
     const db = { prepare: vi.fn(() => ({ bind: vi.fn(() => ({ all })) })) } as unknown as D1Database;
-    const fallbackElements = [{ type: 'node', id: 101, lat: 51.5, lon: -0.12, tags: { sport: 'tennis' } }];
+    const fallbackElements = [{ type: 'node', id: 101, lat: 51.5, lon: -0.12, tags: { sport } }];
     const fetchMock = vi.fn(async () => Response.json({ elements: fallbackElements }));
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await getCourts({
-      request: new Request('https://opencourts.us/api/courts?lat=51.5&lon=-0.12'),
+      request: new Request(`https://opencourts.us/api/courts?lat=51.5&lon=-0.12&sport=${sport}`),
       env: { COURTS_DB: db }, waitUntil() {},
     } as any);
 
     expect(response.status).toBe(200);
     expect((await response.json()).elements).toEqual(fallbackElements);
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it.each(['tennis', 'pickleball'] as const)('returns a recoverable response when both D1 and Overpass fail for %s', async (sport) => {
+    const all = vi.fn(async () => { throw new Error('D1 unavailable'); });
+    const db = { prepare: vi.fn(() => ({ bind: vi.fn(() => ({ all })) })) } as unknown as D1Database;
+    const fetchMock = vi.fn(async () => new Response('upstream unavailable', { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await getCourts({
+      request: new Request(`https://opencourts.us/api/courts?lat=51.5&lon=-0.12&sport=${sport}`),
+      env: { COURTS_DB: db }, waitUntil() {},
+    } as any);
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('Retry-After')).toBe('15');
+    expect((await response.json()).error).toMatch(/temporarily unavailable/i);
     expect(fetchMock).toHaveBeenCalled();
   });
 

@@ -71,9 +71,13 @@ export async function internationalCourts({ lat: requestedLat, lon: requestedLon
       writeEdgeCache(cache, key, response, waitUntil);
       writeEdgeCache(cache, staleKey, Response.json(record, { headers: { 'Cache-Control': 'public, max-age=2592000' } }), waitUntil);
       if (env.INTERNATIONAL_COURTS_CACHE) {
-        const write = env.INTERNATIONAL_COURTS_CACHE.put(id, JSON.stringify(record), { expirationTtl: RETAIN_MS / 1000 })
-          .catch(() => console.warn('[OpenCourts] International persistent cache write failed'));
-        if (waitUntil) waitUntil(write); else await write;
+        // Persistence is only an optimization. A KV outage must not turn a
+        // successful provider response into a failed court lookup.
+        try {
+          const write = Promise.resolve(env.INTERNATIONAL_COURTS_CACHE.put(id, JSON.stringify(record), { expirationTtl: RETAIN_MS / 1000 }))
+            .catch(() => console.warn('[OpenCourts] International persistent cache write failed'));
+          if (waitUntil) waitUntil(write); else await write;
+        } catch { console.warn('[OpenCourts] International persistent cache write failed'); }
       }
     }
     retryAfter.delete(key.url);

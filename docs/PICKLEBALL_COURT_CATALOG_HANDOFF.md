@@ -1,0 +1,118 @@
+# Pickleball court catalog and fallback handoff
+
+## Candidate source
+
+- API base revision: `3e3104ac2110740d3caf5b685f4fca49386118d8`, which is one
+  commit after the dual-sport API base and includes migration 0050, already
+  applied to Preview.
+- Current aligned work branch: `feature/pickleball-court-refresh-aligned-20261208`
+  at `/private/var/tmp/opencourts-pickleball-court-refresh-aligned-20261208`.
+- The earlier worktree `feature/pickleball-court-refresh-20261208` at
+  `/private/var/tmp/opencourts-pickleball-catalog-refresh-20261208` is retained
+  unchanged as a recovery point; it is based before migration 0050.
+- This branch adds the monthly source/import workflow changes. It is not pushed,
+  deployed, or approved for a Production migration.
+
+## Behavior
+
+- `/api/courts?sport=tennis|pickleball` scopes both D1 catalog reads and the
+  Overpass fallback to the requested sport. If D1 is absent, unavailable, or
+  has no matching records for an area, the API falls back to live Overpass.
+- International tennis retains the bundled catalog, D1, Geoapify, and Overpass
+  chain. International pickleball uses the sport-scoped D1 lookup then Overpass.
+- D1 lookup failures and empty regional results fall through to Overpass. If all
+  providers fail, the API returns a bounded 503 with a retry hint; an outer
+  handler guard converts unexpected international lookup errors into the same
+  recoverable response. Optional cache writes are best-effort and cannot turn a
+  successful lookup into a failure. Website and iOS callers already catch lookup
+  errors and keep their search screens open; iOS keeps any cached court results
+  visible when refresh fails.
+- The monthly GitHub workflow collects tagged venues for both sports in all
+  five U.S. Geofabrik regions. Shared tennis/pickleball venues retain one OSM
+  source row and receive both sport links in `court_sports`.
+- The catalog importer requires a complete five-region manifest and checks each
+  source file hash. Reconciliation aborts if total count change exceeds 25% or
+  deletions exceed 2% of existing venues. A partial regional feed cannot run as
+  a destructive full-catalog replacement.
+- Workflow verifies `court_sports` exists and reports imported counts by sport.
+  It does not apply database migrations.
+- The scheduled/manual Production workflow is guarded to run only from `main`.
+  Its schema gate is read-only for both `tennis_courts` and `court_sports`; it
+  does not create schema as a side effect. Source completeness/hash checks run
+  before the importer is invoked.
+
+## Database and release boundary
+
+The API candidate includes migration `0049_dual_sport.sql`, which creates and
+backfills `court_sports`; its deployment chain also contains migrations
+`0045`–`0048`. Preview and Production migrations remain separate operations.
+Before enabling the scheduled importer, inspect each target's pending migration
+list, back up Production D1, review the complete migration chain, and apply only
+with explicit authorization. If `court_sports` is missing, the scheduled job
+fails before importing. No D1 writes have been made by this candidate.
+
+Do not deploy the Worker or trigger the scheduled workflow from this task. First
+run API typecheck and focused catalog/fallback tests, review on the isolated
+Preview Worker and `opencourts-dev`, apply the separately authorized Preview
+migration, and verify both sports with D1 enabled and with a simulated D1
+failure. Production Worker deployment, Production migration, and the monthly
+Production import require separate review and authorization.
+
+## Current check evidence
+
+On December 8, the stable Preview international health script passed tennis
+courts/weather checks in 14 cities. London's pickleball query returned two OSM
+facilities; its tennis query returned 54. International place suggestions still
+returned zero results for London, Paris, and Tokyo. These live checks do not
+prove D1 fallback behavior; the isolated API tests must cover that contract.
+
+## Error handling follow-up
+
+The API now guards unexpected international court lookup exceptions and returns
+HTTP 503 with `Retry-After: 30`, rather than allowing an unhandled exception to
+tear down the request. International persistent-cache writes are optional and
+swallowed on failure after logging; court results still return. The generic
+sport lookup already catches D1/Overpass failures and returns a retryable 503.
+No endpoint returns an empty success response when all providers failed.
+
+The web `getCourts` caller throws a user-facing recoverable error that its search
+view renders inline. The iOS create-game search catches errors inline and does
+not dismiss the screen; previously cached results remain in place. No iOS source
+change was needed for this error-handling request. Device behavior has not been
+retested in this API-only worktree.
+
+## Production readiness gate 1 review — Dec 8, 2026
+
+Reviewed the isolated candidate diff and deployment boundaries. Scope is API/data only; worktree is uncommitted and unpushed. The base revision is a broader dual-sport API candidate (40 files, including migrations 0045–0049), so it must be reviewed/reconciled as that complete API branch before release. The monthly workflow is a direct Production D1 data writer and must remain disabled from manual/scheduled execution until Preview is accepted and Production migration/import approval is explicit. Static diff whitespace check passed. Existing typecheck and script syntax checks passed earlier in this worktree.
+
+Started gate 2 with the documented read-only Preview command:
+`npx wrangler d1 migrations list opencourts-dev --remote --env preview --config backend/wrangler.jsonc`.
+The setup docs and workflow show two separate credential locations: the monthly GitHub Action receives `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from GitHub repository secrets, while local Wrangler uses its saved OAuth login. Cloudflare Worker runtime secrets are a separate set and are not local Wrangler credentials. The GitHub Action secrets are not injected into this local Xcode command process. `npx wrangler whoami` confirmed that this machine's saved OAuth token is expired and could not be refreshed non-interactively; the migration-list command then reported that no `CLOUDFLARE_API_TOKEN` is present in this process. No token values were read, printed, copied, or requested, and no migration command was run. Preview and Production migration status remain unknown. Architecture documentation records Production 0044 as previously applied, but that historical note is not a live status check. Resume with the existing owner-authenticated Wrangler login in the normal Terminal described by the recovery docs, or use another already-approved secure local credential injection; list Preview first, then Production. Do not apply migrations while listing/status is unresolved.
+
+Owner-requested auth retry: reread deployment setup and ran `npx wrangler whoami`; it still reports the saved local OAuth login expired and unable to refresh, despite the GitHub Action having its own repository secret. Retried the read-only Preview migration list; `whoami` failed first, so the list did not run. Interactive `wrangler login` could not start because this execution environment cannot allocate a PTY (`failed to openpty: Operation not permitted`). No token values were accessed and no remote mutation occurred. The docs' owner normal-Terminal login path is required to restore CLI access.
+
+## Read-only migration status — Dec 8, 2026
+
+Preview (`opencourts-dev`, config ID `cae4849c-3e99-4945-9d70-bef7b48707ce`): Wrangler reports no unapplied migrations. The remote `d1_migrations` ledger includes 0001–0050, and a read-only schema query confirms `tennis_courts` and `court_sports` exist. Preview has not been migrated by this task.
+
+Production (`opencourts-courts`, config ID `56c414b7-aca5-429b-acfa-b9e8e87b052b`): after a fresh private export, the remote ledger is applied through 0048; `tennis_courts` exists and `court_sports` does not. From the initial stale source stopping at 0049, Wrangler listed 0049 alone. Re-running from the correctly aligned source lists both `0049_dual_sport.sql` and `0050_schedule_occurrence_settings.sql` as pending. The current source's list is authoritative for release planning; applying migrations would run both unless the release procedure is changed and reviewed. The export is `/private/tmp/opencourts-production-preflight-20261208.sql`, mode 0600, SHA-256 `74b7fe70051206820518dee82e6cdf94fd6cd9926363aa87b02b2bfcbbb276f6`. It contains Production data; do not copy into the repo or expose its contents.
+
+The original candidate was behind Preview because it stopped before migration 0050. To resolve that source mismatch without rewriting the existing worktree, created the aligned worktree/branch above from `3e3104a` and carried forward the reviewed catalog changes. No migration, Worker deployment, or D1 data write occurred during the alignment.
+
+## Preview D1-backed court lookup — Dec 8, 2026
+
+Read-only Preview catalog count: 103 tennis venues, 3 pickleball venues. Stable
+Preview API at the Washington, DC center returned HTTP 200 with 648 tennis-tagged
+rows for tennis and 89 pickleball-tagged rows for pickleball. This confirms the
+deployed Preview D1-backed happy path only; it does not simulate D1 failure or
+verify the new monthly importer.
+
+The isolated aligned candidate passed `npm run typecheck:api`, the focused
+`tests/court-catalog.test.ts` and `tests/dual-sport-api.test.ts` suites (24/24),
+and `git diff --check`. The catalog suite covers sport-scoped D1 fallback on
+empty/error results for both tennis and pickleball, and retryable 503 behavior
+when both D1 and Overpass fail for either sport. A synthetic five-region
+manifest/import dry run prepared 10 venue rows (5 tennis, 5 pickleball) without
+remote access or D1 writes. Workflow YAML and changed Node scripts parse cleanly.
+
+Production source-aligned migration-list correction: reran `npx wrangler d1 migrations list opencourts-courts --remote --env production --config backend/wrangler.jsonc` from aligned branch `feature/pickleball-court-refresh-aligned-20261208` (base 3e3104a). It lists both 0049 and 0050 pending. The earlier 0049-only output came from the stale checkout whose migrations directory omitted 0050; do not use that list for release planning. Do not apply either migration as part of these checks.

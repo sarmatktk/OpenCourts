@@ -187,8 +187,8 @@ async function readCandidates(inputPaths) {
         const trimmed = line.replace(/^\u001e/, '').trim();
         if (trimmed) {
           const candidate = parseGeoJSONFeature(JSON.parse(trimmed));
-          // Regional OSM exports contain many kinds of pitches and centers.
-          // Keep only tennis records in memory while streaming nationwide data.
+          // Regional exports contain many kinds of pitches and centers. Keep
+          // only mapped tennis/pickleball venues while streaming source data.
           if (supportedCourtSports(candidate.tags).length) candidates.push(candidate);
         }
       }
@@ -225,15 +225,16 @@ export async function importCatalog(args = process.argv.slice(2)) {
   const records = normalizeCourtRecords(await readCandidates(inputPaths));
   const existing = args.includes('--execute') ? await readRemoteCatalog(database) : [];
   const manifestPath=option(args,'--region-manifest',null);
-  const reconciliation=manifestPath?JSON.parse(await readFile(manifestPath,'utf8')):{};
+  let reconciliation=manifestPath?JSON.parse(await readFile(manifestPath,'utf8')):{};
   if(existing.length){
     if(!Array.isArray(reconciliation.inputs)||reconciliation.inputs.length!==inputPaths.length)throw new Error('Reconciliation source identity missing.');
     for(const input of inputPaths){const expected=reconciliation.inputs.find(i=>i.path===input);if(!expected)throw new Error('Reconciliation source path mismatch.');const digest=createHash('sha256');for await(const chunk of createReadStream(input))digest.update(chunk);if(digest.digest('hex')!==expected.sha256)throw new Error('Reconciliation source digest mismatch.');}
+    reconciliation={...reconciliation,previousSourceObjectCount:existing.length,sourceObjectCount:records.length,maxDeletions:Math.floor(existing.length*reconciliation.maxDeletionFraction)};
   }
   const generated = await writeCatalogFiles(records, outputDir, ROWS_PER_FILE, existing,reconciliation);
   await writeFile(path.join(outputDir,'DATA_QUALITY.json'),JSON.stringify(courtDataQuality(records),null,2));
 
-  console.log(`Prepared ${records.length} unique tennis court records in ${outputDir}.`);
+  console.log(`Prepared ${records.length} unique tennis/pickleball court venue records in ${outputDir}.`);
   console.log(`${generated.changed} additions/updates and ${generated.removed} removals; unchanged courts require no writes.`);
   if (args.includes('--execute')) {
     for (let index = 1; index <= generated.chunks; index++) {

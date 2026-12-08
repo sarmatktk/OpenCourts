@@ -46,9 +46,19 @@ shared handler code.
 - API Worker active version after the Player discovery location release:
   `23ff7457-ffaf-40cf-bffc-cb09f797b89b`.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
-- Production D1 migration `0044_player_location_coordinates.sql` is applied to
-  `opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`). A private
-  pre-migration export was saved outside the repository.
+- Production D1 `opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`)
+  was read-only checked December 8, 2026: migrations 0001–0048 are recorded as
+  applied, while `0049_dual_sport.sql` and `0050_schedule_occurrence_settings.sql`
+  are pending in the aligned candidate source; `tennis_courts` exists while
+  `court_sports` does not. An earlier list from a stale checkout missing 0050
+  showed only 0049 pending; use the aligned source's list. Before this check, a
+  private current export was saved outside the repository at
+  `/private/tmp/opencourts-production-preflight-20261208.sql` (mode 0600;
+  SHA-256
+  `74b7fe70051206820518dee82e6cdf94fd6cd9926363aa87b02b2bfcbbb276f6`). No
+  migration was applied. Preview `opencourts-dev` is recorded through migration
+  0050 and has both court tables. These are observed states, not authorization
+  to migrate either database.
 - Cloudflare's current `opencourts` Pages configuration has automatic
   Production deployments disabled and Preview branch deployments enabled for
   all branches. A Git push to `main` may be recorded as a skipped deployment;
