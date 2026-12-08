@@ -648,3 +648,16 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - Read-only iOS comparison in `ios-app/PlayTogetherView.swift` (`CommunityGameStatusBadge`) confirmed iOS shows only viewer participation statuses (Organizing, Going, Awaiting approval, waitlist/request outcomes) and no badge for an unjoined game. Updated the website feed to match: it no longer shows misleading visibility badges such as “Private-group event,” “Open to members,” or “Public game”; participation status badges remain.
 - Rebuilt locally after the iOS parity adjustment: `CF_PAGES_BRANCH=feature/play-together npm run build:pages` and `git diff --check` passed. Pushed website-only commit `ab560b3` to the authorized `feature/play-together` Preview branch. Its Pages deployment `634bea21-a29f-4fc1-89e0-57deebeed1e5` failed; a documentation-only retry at source `180cd53` is active as deployment `5584a663-17ae-4af8-9526-40d7565d60aa`. The stable Preview alias now serves the refreshed JavaScript, which contains the participation-state badges and no longer contains visibility labels (“Open to members” / “Public game”). The stable alias returned HTTP 200 with noindex headers, and `/api/auth/me` returned HTTP 200. No Production, Worker/API, database, or native app change was made.
 - Removed redundant heading eyebrows (`PLAY TOGETHER`, `TENNIS COMMUNITY`, and `GAME MANAGEMENT`) from the Play Together, group, create-game, account, and schedule-management pages. The Game Details visibility/status kicker remains because it communicates meaningful game state. Local Preview build and whitespace checks passed; pushed as website-only Preview update. Production and native app are unchanged.
+
+### 2026-12-08 — Keep game management close control inside its panel
+
+- Website-only follow-up on `fix/player-profile-stable-preview-20261208` (based
+  on Preview branch revision `18249a5`). When the organizer opens Manage game,
+  the Close management control now appears inside the expanded management panel,
+  aligned to its upper right and styled with the existing red close/cancel visual
+  treatment. When the panel is closed, the Manage game opener remains outside.
+- `npm run build:frontend:preview` passed; the existing MapLibre chunk-size
+  advisory remains. `git diff --check` passed. Only `src/GameParticipation.tsx`
+  and `src/play-together.css` contain implementation changes. No API, database,
+  native, Production or live service change was made. Preview publication and
+  hosted visual acceptance are pending.
