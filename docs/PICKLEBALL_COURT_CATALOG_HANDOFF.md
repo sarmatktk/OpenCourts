@@ -193,3 +193,32 @@ backend behavior; no player or group records were rewritten.
 Cloudflare read-only deployment status on Dec 8 reports Production Worker
 version `eadedc1e-0866-4b4e-ab87-f4105ef8595b` (created Dec 5 18:06 UTC; source
 unknown). This task did not deploy Production Worker code.
+
+
+## Authorized Production API Worker release — Dec 8, 2026
+
+Following the documented backend-only release path, checked the clean aligned
+branch and committed source, verified Production D1 migrations 0001–0050,
+confirmed the Production `/api/auth/me` preflight returned HTTP 200, ran
+`npm run typecheck:api` successfully, and completed the Production Wrangler
+dry-run against `opencourts-courts` and existing Production bindings. Deployed
+with `npx wrangler deploy --env production --config backend/wrangler.jsonc`.
+Wrangler reported the `opencourts.us/api/*` trigger active at version
+`bad147f2-b6de-4762-9c4e-a519398de253`. Previous version
+`eadedc1e-0866-4b4e-ab87-f4105ef8595b` is the code rollback point; no route
+removal or data rollback is needed for a Worker rollback.
+
+Post-deploy `/api/auth/me` returned HTTP 200. Read-only Production court checks
+returned HTTP 200: Washington, DC tennis 1,617 rows and pickleball 5 rows;
+London tennis 54 rows and pickleball 2 rows. The DC sport queries are scoped;
+the five pickleball courts are shared venues also tagged for tennis. London
+pickleball first returned the expected handled HTTP 503 (`Retry-After: 15`)
+during a provider timeout, then succeeded with two rows on retry. Wrangler
+confirmed version `bad147f2-b6de-4762-9c4e-a519398de253` is active.
+
+This was an API Worker release only: no Pages assets were built/published, no
+iOS/native app was changed, and no monthly catalog import or GitHub workflow was
+triggered. The workflow edits remain on this backend/data candidate branch and
+are not active on `main`; Production D1 currently has the historical court
+catalog plus migration backfill links. The monthly import is still a separately
+reviewed data-write step.

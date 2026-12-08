@@ -294,3 +294,11 @@ A submodule separates source history, but Cloudflare Pages would still package t
   deployment `ce04c2af.opencourts.pages.dev` remains the website rollback point.
 - Native source/docs separately pushed as `475763b` on `feature/play-together`,
   version 2.0.4/build 11; Xcode build passed. No App Store upload was performed.
+
+
+### 2026-12-08 — Production dual-sport API Worker and schema
+
+- After separate owner authorization, applied Production D1 migrations 0049 and 0050 to `opencourts-courts` (database ID `56c414b7-aca5-429b-acfa-b9e8e87b052b`). A private pre-migration export remains outside the repository at `/private/tmp/opencourts-production-preflight-20261208.sql` (mode 0600; SHA-256 `74b7fe70051206820518dee82e6cdf94fd6cd9926363aa87b02b2bfcbbb276f6`). Post-apply list reports no pending migrations; read-only counts are 201,799 tennis and 589 pickleball links. Existing 65 games and 2 groups all default to tennis; no pickleball preference rows exist.
+- After separate owner authorization, deployed reviewed backend source from `feature/pickleball-court-refresh-aligned-20261208` at commit `33feaf2` using `npx wrangler deploy --env production --config backend/wrangler.jsonc`. Active Worker version is `bad147f2-b6de-4762-9c4e-a519398de253`; prior version `eadedc1e-0866-4b4e-ab87-f4105ef8595b` is the code rollback point. `npm run typecheck:api` and the Production Wrangler dry-run passed. `/api/auth/me` returned HTTP 200 before and after deployment.
+- Read-only Production court checks returned HTTP 200 for Washington, DC tennis (1,617) and pickleball (5), London tennis (54), and London pickleball (2 after a handled 503/retry). The pickleball DC rows are shared dual-tagged venues.
+- No website asset, Pages deployment, iOS source/build, Production catalog import, or GitHub workflow run occurred. Workflow and catalog importer changes remain on the candidate branch, separate from the API Worker release. The monthly Production data import is still gated for its own review/authorization.

@@ -1,6 +1,6 @@
 # OpenCourts deployment architecture
 
-**Current as of November 29, 2026.** This is the short operational handoff for
+**Current as of December 8, 2026.** This is the short operational handoff for
 agents and maintainers. For the full migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
@@ -43,11 +43,12 @@ shared handler code.
 - Static Pages deployment: `402e69ea-987f-4ba1-8f4d-2de66d2306de`, built from
   clean `main` commit `7d8cae7` (mobile game maps and compact phone game lists).
   Published November 29, 2026 through the guarded static-only workflow.
-- API Worker active version read from Cloudflare on December 8, 2026:
-  `eadedc1e-0866-4b4e-ab87-f4105ef8595b`, created December 5 at 18:06 UTC.
-  Wrangler reports the deployment source as unknown; this task did not deploy
-  the Production Worker. The earlier recorded version `23ff7457-ffaf-40cf-bffc-cb09f797b89b`
-  is historical.
+- API Worker active version after the December 8, 2026 dual-sport court API
+  release: `bad147f2-b6de-4762-9c4e-a519398de253`, deployed from reviewed
+  source commit `33feaf2` on the isolated backend branch. The previous active
+  version `eadedc1e-0866-4b4e-ab87-f4105ef8595b` is the Worker rollback point.
+  Wrangler reports deployment source metadata as unknown; the source revision
+  above is the reviewed local checkout used for the deployment.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
 - Production D1 `opencourts-courts` (`56c414b7-aca5-429b-acfa-b9e8e87b052b`)
   was checked December 8, 2026: migrations 0001–0050 are recorded as applied
