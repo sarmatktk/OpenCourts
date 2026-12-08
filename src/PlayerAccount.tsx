@@ -5,6 +5,7 @@ import SiteBrand from './SiteBrand';
 import PushSettings from './PushSettings';
 import SiteSelect from './SiteSelect';
 import LocationAutocomplete from './LocationAutocomplete';
+import { isStreetAddress } from './location-privacy';
 import PhotoUpload from './PhotoUpload';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, LoaderCircle, LockKeyhole, ShieldCheck, UserRound } from 'lucide-react';
@@ -36,6 +37,7 @@ export default function PlayerAccount() {
   const { dark } = useTheme();
   const [account, setAccount] = useState<Account | null>(null);
   const [draft, setDraft] = useState(emptyProfile);
+  const [confirmedLocation,setConfirmedLocation]=useState('');
   const [pickleball,setPickleball]=useState<SportPreference>({skillLevel:'unspecified',discoverable:false});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -61,7 +63,7 @@ export default function PlayerAccount() {
       const changedPlayer = previousPlayer.current !== (data.player?.id ?? null);
       if (changedPlayer) { draftDirty.current = false; setDeleteOpen(false); setDeleteError(''); setConfirmation(''); }
       previousPlayer.current = data.player?.id ?? null;
-      if (initial || changedPlayer || !data.player || !draftDirty.current) {pickleballDirty.current=false;tennisDirty.current=false;setPickleball(data.sportPreferences?.pickleball ?? {skillLevel:'unspecified',discoverable:false});setDraft(data.player ? { displayName: data.player.displayName, bio: data.player.bio, generalLocation: data.player.generalLocation, skillLevel:data.player.skillLevel, discoverable:data.player.discoverable } : emptyProfile);}
+      if (initial || changedPlayer || !data.player || !draftDirty.current) {pickleballDirty.current=false;tennisDirty.current=false;setPickleball(data.sportPreferences?.pickleball ?? {skillLevel:'unspecified',discoverable:false});setDraft(data.player ? { displayName: data.player.displayName, bio: data.player.bio, generalLocation: isStreetAddress(data.player.generalLocation)?'':data.player.generalLocation, skillLevel:data.player.skillLevel, discoverable:data.player.discoverable } : emptyProfile);setConfirmedLocation(data.player&&!isStreetAddress(data.player.generalLocation)?data.player.generalLocation:'');}
       if (!data.player) { draftDirty.current = false; setDeleteOpen(false); }
       setError('');
     } catch (e) { if (ticket === generation.current) { setAccount(null); setDraft(emptyProfile); previousPlayer.current = null; draftDirty.current = false; setError((e as Error).message); } }
@@ -111,7 +113,10 @@ export default function PlayerAccount() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     await run(async () => {
-      await accountRequest('me', { method: 'PATCH', body: JSON.stringify({displayName:draft.displayName,bio:draft.bio,generalLocation:draft.generalLocation,...(tennisDirty.current?{skillLevel:draft.skillLevel,discoverable:draft.discoverable}:{}),...(pickleballDirty.current&&account?.supportedSports?.includes('pickleball')?{sportPreferences:{pickleball}}:{})}) }, account?.csrfToken);
+      const generalLocation=draft.generalLocation.trim();
+      if(generalLocation&&confirmedLocation!==generalLocation)throw new Error('Choose a city or general-area suggestion before saving. A street address is never saved to your player profile.');
+      if((draft.discoverable||pickleball.discoverable)&&!generalLocation)throw new Error('Add a city or ZIP code before making your profile discoverable.');
+      await accountRequest('me', { method: 'PATCH', body: JSON.stringify({displayName:draft.displayName,bio:draft.bio,generalLocation,...(tennisDirty.current?{skillLevel:draft.skillLevel,discoverable:draft.discoverable}:{}),...(pickleballDirty.current&&account?.supportedSports?.includes('pickleball')?{sportPreferences:{pickleball}}:{})}) }, account?.csrfToken);
       draftDirty.current = false; await reload(true); setNotice('Your player profile has been saved.');
     });
   }
@@ -146,7 +151,7 @@ export default function PlayerAccount() {
         <section className="pt-panel" aria-labelledby="profile-title"><h2 id="profile-title">{account.player.displayName ? 'About your game' : 'Let’s introduce you'}</h2><p>Use a display name you’re comfortable sharing. Location is optional unless you opt in to player discovery; bio is optional. Don’t include a private address or contact details.</p>
           <PhotoUpload kind="player" id={account.player.id} csrf={account.csrfToken??''}/><form className="pt-form" onSubmit={save}>
             <label>Display name <input required maxLength={60} autoComplete="nickname" value={draft.displayName} onChange={e => edit('displayName', e.target.value)}/></label>
-            <LocationAutocomplete label="General location" value={draft.generalLocation} onChange={value=>edit('generalLocation',value)} required={draft.discoverable||pickleball.discoverable} error={discoverableLocationMissing?'Add a city or ZIP code before making your profile discoverable.':undefined} help="Enter a city or ZIP code. Address suggestions save only the general city/area, never the street address."/>
+            <LocationAutocomplete label="General location" value={draft.generalLocation} onChange={value=>{edit('generalLocation',value);setConfirmedLocation('');}} onSelect={setConfirmedLocation} required={draft.discoverable||pickleball.discoverable} error={discoverableLocationMissing?'Add a city or ZIP code before making your profile discoverable.':draft.generalLocation.trim()&&confirmedLocation!==draft.generalLocation.trim()?'Choose a city or general-area suggestion; street addresses cannot be saved.':undefined} help="Choose a city or ZIP suggestion. Only the general city/area is saved, never the street address."/>
             <label>{sportName('tennis')} skill level <SiteSelect value={draft.skillLevel} onValueChange={value => edit('skillLevel', value)}><option value="unspecified">Prefer not to say</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></SiteSelect><span className="pt-help">Self-reported; you can change it anytime.</span></label>
             <label>About you <textarea rows={4} maxLength={500} value={draft.bio} onChange={e => edit('bio', e.target.value)} placeholder={`What do you enjoy about ${sportName('tennis').toLowerCase()}?`}/></label>
             <label className="pt-check"><input type="checkbox" checked={draft.discoverable} onChange={e => edit('discoverable', e.target.checked)}/><span>Allow my profile to appear in {sportName('tennis').toLowerCase()} player discovery.<small>Off by default. Signed-in players can see approximate activity recency to help decide whether to invite you. Group membership and private activities stay separate.</small></span></label>
