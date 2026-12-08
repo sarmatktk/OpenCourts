@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import readline from 'node:readline';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isTennisCourt, parseGeoJSONFeature } from './import-court-catalog.mjs';
+import { supportedCourtSports, parseGeoJSONFeature } from './import-court-catalog.mjs';
 
 const CELL_SIZE = 0.01;
 const MAX_MILES = 0.35;
@@ -108,7 +108,7 @@ export async function enrichCourtCatalog(inputPath, outputPath) {
   const courtByCell = new Map();
   for await (const feature of readGeoJSONSeq(inputPath)) {
     const record = parseGeoJSONFeature(feature);
-    if (!isTennisCourt(record.tags) || !Number.isFinite(record.lat) || !Number.isFinite(record.lon)) continue;
+    if (!supportedCourtSports(record.tags).length || !Number.isFinite(record.lat) || !Number.isFinite(record.lon)) continue;
     const index = courts.length;
     courts.push({ feature, point: { lat: record.lat, lon: record.lon }, context: {} });
     const key = keyFor(record.lat, record.lon);
@@ -156,7 +156,7 @@ export async function enrichCourtCatalog(inputPath, outputPath) {
   await writeFile(outputPath, serialized);
   const withPlace = courts.filter(court => court.context.place).length;
   const withRoad = courts.filter(court => court.context.road).length;
-  console.log(`Prepared ${courts.length} courts with nearby place names for ${withPlace} and street names for ${withRoad}.`);
+  console.log(`Prepared ${courts.length} tennis/pickleball court venues with nearby place names for ${withPlace} and street names for ${withRoad}.`);
   return { courts: courts.length, withPlace, withRoad };
 }
 

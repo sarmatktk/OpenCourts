@@ -3,8 +3,7 @@ name: Refresh court catalog
 on:
   workflow_dispatch:
   schedule:
-    # Refresh the nationwide catalog once a month. Run manually after adding
-    # secrets to perform the initial import instead of waiting for this schedule.
+    # Refresh the complete nationwide catalog once a month.
     - cron: '17 9 1 * *'
 
 permissions:
@@ -16,6 +15,9 @@ concurrency:
 
 jobs:
   refresh:
+    # This workflow writes the Production catalog. Never execute feature-branch
+    # workflow code against Production, including manual dispatches.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
@@ -54,10 +56,11 @@ jobs:
             curl --fail --location --retry 3 --retry-delay 5 \
               "https://download.geofabrik.de/north-america/${region}-latest.osm.pbf" \
               --output "${region}.osm.pbf"
-            # Keep tennis facilities plus only the named-context feature types
-            # needed to precompute nearby park, school, and road labels.
+            # Keep venues tagged for tennis or pickleball (including shared
+            # venues), plus named-context features used for park/street labels.
             osmium tags-filter "${region}.osm.pbf" \
               'nwr/sport=*tennis*' \
+              'nwr/sport=*pickleball*' \
               'w/highway' \
               'nwr/leisure=park,recreation_ground' \
               'nwr/amenity=school,college,university,community_centre,community_hall' \
@@ -72,8 +75,24 @@ jobs:
             rm "${region}.osm.pbf" "${region}-sites.osm.pbf" "${region}-context.geojsonseq"
           done
 
-      - name: Ensure D1 schema exists
-        run: npx wrangler d1 execute opencourts-courts --remote --file=functions/db/migrations/0001_create_tennis_courts.sql
+      - name: Create complete-source reconciliation manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          for region in us-northeast us-midwest us-south us-west us-pacific; do
+            args+=(--input "${region}:courts-${region}.geojsonseq")
+          done
+          node scripts/create-court-refresh-manifest.mjs "${args[@]}" --output court-refresh-manifest.json
+
+      - name: Verify required D1 catalog tables exist
+        # These read-only queries intentionally fail unless migrations were
+        # applied separately; the scheduled data refresh never changes schema.
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler d1 execute opencourts-courts --remote --command="SELECT COUNT(*) AS catalog_rows FROM tennis_courts"
+          npx wrangler d1 execute opencourts-courts --remote --command="SELECT COUNT(*) AS sport_rows FROM court_sports"
 
       - name: Import and publish court records
         shell: bash
@@ -85,7 +104,7 @@ jobs:
           for region in "${regions[@]}"; do
             inputs+=(--input "courts-${region}.geojsonseq")
           done
-          npm run import:courts -- "${inputs[@]}" --execute --database opencourts-courts
+          npm run import:courts -- "${inputs[@]}" --execute --database opencourts-courts --region-manifest court-refresh-manifest.json
 
-      - name: Verify imported records
-        run: npx wrangler d1 execute opencourts-courts --remote --command="SELECT COUNT(*) AS court_count FROM tennis_courts"
+      - name: Verify imported records by sport
+        run: npx wrangler d1 execute opencourts-courts --remote --command="SELECT sport, COUNT(*) AS venue_count FROM court_sports GROUP BY sport ORDER BY sport"

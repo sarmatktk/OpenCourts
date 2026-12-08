@@ -115,6 +115,17 @@ A Pages release does not migrate a database or redeploy any Worker. Existing
 environment secrets are managed in Cloudflare; never commit, print, or
 overwrite their values as part of routine code deployment.
 
+The monthly court-catalog workflow (`.github/workflows/refresh-court-catalog.yml`)
+is a separate scheduled Production D1 data write. It collects tennis and
+pickleball venues from all five U.S. Geofabrik regions, then requires an exact
+complete-source manifest, matching file hashes, and bounded change/deletion
+checks before reconciliation. Shared venues are linked to both sports. Its D1
+schema checks are read-only; migrations must be reviewed, backed up, and applied
+separately under the database procedure above. Do not run a regional subset
+through this full-catalog replacement importer. Production profile visibility
+and existing groups remain tennis by default; catalog support does not change
+their preferences or group sports.
+
 Never commit `.wrangler`, credentials, private signing material, local databases,
 uploaded photos, generated builds or raw test logs. Preserve real QA history;
 do not update screenshots merely to conceal test failures.

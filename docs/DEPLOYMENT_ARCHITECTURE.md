@@ -65,6 +65,11 @@ shared handler code.
 - Production and Preview API Worker environments use distinct D1, R2, media
   processor, and feature configuration. Secrets are stored in Cloudflare only;
   never commit or print their values.
+- The monthly U.S. court catalog refresh is a separate GitHub Actions D1 data
+  workflow. It updates tennis and pickleball venue links in the Production
+  catalog, after read-only schema and complete-source checks. It does not
+  migrate D1 or change player profile visibility, game, or group sport settings.
+  See [court catalog refresh handoff](COURT_CATALOG_REFRESH_HANDOFF.md).
 - Player discovery location searches use the center of a validated general
   U.S. city or ZIP area. Results are limited to 25 miles and ordered by
   approximate center-to-center distance. The API does not return coordinates or
