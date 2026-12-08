@@ -678,3 +678,19 @@ A submodule separates source history, but Cloudflare Pages would still package t
   MapLibre chunk-size advisory. These are website changes only; API, database,
   native app and Production were not changed. Hosted Preview deployment and
   visual acceptance are pending.
+
+### 2026-12-08 — Game detail sport marks and always-visible host roster
+
+- Website game detail headings now show the matching tennis or pickleball mark
+  beside the game title, using the same artwork as Feed and game lists. The iOS
+  game detail already places `NativeSportIcon(game.actualSport)` beside its
+  title, so no additional native source change was needed for this request.
+- In both group and standalone website games, organizer confirmed players and
+  join requests are now outside the collapsible Manage game panel. The host
+  waitlist remains outside that panel for group games, where waitlist is
+  currently supported.
+- The series extension maximum/last-date hint and Reload dates spacing updates
+  are included. Local Preview build and `git diff --check` passed; the existing
+  MapLibre bundle-size advisory remains. Website Preview hosted publication for
+  this follow-up is pending; no API, database, native, or Production change was
+  made.
