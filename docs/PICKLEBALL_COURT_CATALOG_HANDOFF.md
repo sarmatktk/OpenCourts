@@ -51,12 +51,11 @@ list, back up Production D1, review the complete migration chain, and apply only
 with explicit authorization. If `court_sports` is missing, the scheduled job
 fails before importing. No D1 writes have been made by this candidate.
 
-Do not deploy the Worker or trigger the scheduled workflow from this task. First
-run API typecheck and focused catalog/fallback tests, review on the isolated
-Preview Worker and `opencourts-dev`, apply the separately authorized Preview
-migration, and verify both sports with D1 enabled and with a simulated D1
-failure. Production Worker deployment, Production migration, and the monthly
-Production import require separate review and authorization.
+This was the gate-1 plan and is superseded by the gate-2 record below: the
+reviewed API commit is now deployed to the isolated Preview Worker. The monthly
+Production workflow remains untriggered. The Preview D1 has the needed schema;
+Production Worker deployment, Production migration, and monthly Production
+import still require separate review and authorization.
 
 ## Current check evidence
 
@@ -83,7 +82,7 @@ retested in this API-only worktree.
 
 ## Production readiness gate 1 review — Dec 8, 2026
 
-Reviewed the isolated candidate diff and deployment boundaries. Scope is API/data only; worktree is uncommitted and unpushed. The base revision is a broader dual-sport API candidate (40 files, including migrations 0045–0049), so it must be reviewed/reconciled as that complete API branch before release. The monthly workflow is a direct Production D1 data writer and must remain disabled from manual/scheduled execution until Preview is accepted and Production migration/import approval is explicit. Static diff whitespace check passed. Existing typecheck and script syntax checks passed earlier in this worktree.
+Historical gate-1 note (superseded): the candidate was initially uncommitted. It has since been source-aligned, reviewed, committed, and deployed to the isolated Preview Worker as recorded below. The monthly workflow has not been triggered; Production schema/data actions remain separately gated.
 
 Started gate 2 with the documented read-only Preview command:
 `npx wrangler d1 migrations list opencourts-dev --remote --env preview --config backend/wrangler.jsonc`.
@@ -116,3 +115,29 @@ manifest/import dry run prepared 10 venue rows (5 tennis, 5 pickleball) without
 remote access or D1 writes. Workflow YAML and changed Node scripts parse cleanly.
 
 Production source-aligned migration-list correction: reran `npx wrangler d1 migrations list opencourts-courts --remote --env production --config backend/wrangler.jsonc` from aligned branch `feature/pickleball-court-refresh-aligned-20261208` (base 3e3104a). It lists both 0049 and 0050 pending. The earlier 0049-only output came from the stale checkout whose migrations directory omitted 0050; do not use that list for release planning. Do not apply either migration as part of these checks.
+
+
+## Preview Worker deployment and hosted checks — Dec 8, 2026
+
+API-only commit `1b166ea` (`Add resilient dual-sport court catalog refresh`)
+on branch `feature/pickleball-court-refresh-aligned-20261208` was deployed with
+the documented Preview Worker command,
+`npx wrangler deploy --env preview --config backend/wrangler.jsonc`. Wrangler
+reported success and Preview Worker version
+`50170d5b-dc8c-49fa-9168-5315a4353839`. No frontend assets were built or
+deployed, no migration was applied, and no D1 data was written.
+
+Hosted requests through `https://feature-play-together.opencourts.pages.dev`
+returned HTTP 200: Washington, DC tennis 648 rows; Washington, DC pickleball
+89 rows; London tennis 54 rows; and London pickleball 2 rows. The London
+pickleball provider briefly returned HTTP 503 with `Retry-After: 15`; an
+immediate retry returned HTTP 200 with two rows. This demonstrates graceful
+retry behavior during a transient provider failure, not guaranteed provider
+availability. Earlier focused tests cover both-sport 503 handling when all
+providers fail.
+
+Frontend and API remain separate release units. This branch contains no website
+asset changes; Preview website requests above were used only as a route through
+which to exercise the Preview API. Production Worker, database migration,
+monthly Production catalog import, Pages, and native releases have not been
+performed.
