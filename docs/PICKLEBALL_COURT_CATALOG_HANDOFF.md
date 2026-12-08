@@ -141,3 +141,24 @@ asset changes; Preview website requests above were used only as a route through
 which to exercise the Preview API. Production Worker, database migration,
 monthly Production catalog import, Pages, and native releases have not been
 performed.
+
+## Production migration review gate — Dec 8, 2026
+
+Read the exact pending SQL from the aligned source. `0049_dual_sport.sql` adds
+sport columns and indexes to games/groups, creates pickleball profile preferences
+with discoverability defaulting off, creates `court_sports`, backfills tennis
+and pickleball links from existing court tags, and adds sport consistency
+triggers. `0050_schedule_occurrence_settings.sql` adds optimistic-concurrency
+state to game edit jobs and replaces the adopted-schedule write guard with a
+more specific set of authorized schedule-management conditions. The latter is
+not part of the court catalog alone and must be reviewed as a broader scheduling
+behavior change.
+
+Production is recorded at 0048, so Wrangler's canonical migration directory
+makes both 0049 and 0050 pending. Per the release procedure, `migrations apply`
+would apply both; do not apply them as a pickleball-only change without explicit
+Production database authorization covering both migrations and a reviewed
+recovery plan. The current private export and exact database IDs are above. The
+monthly import workflow remains untriggered and will fail its read-only
+`court_sports` schema gate until schema is separately released. Preview already
+has both migrations and was not changed during this review.
