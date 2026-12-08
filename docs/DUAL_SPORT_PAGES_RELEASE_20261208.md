@@ -1,0 +1,36 @@
+# Dual-sport website Production release
+
+## Reviewed source and scope
+
+- Website source reviewed on stable Preview branch `feature/play-together` at
+  `f8b7aba` (`Record game management preview verification`).
+- Production candidate is based on `main` after catalog workflow commit
+  `5ebd9b7` and contains only the reviewed `src/` changes plus this release
+  record. No Worker/API source, D1 migration/data, iOS/Android source, or Pages
+  deployment configuration changed in this frontend release.
+- The candidate adds the tennis/pickleball selector, sport-aware court and game
+  discovery, shared sport icon treatment, and the previously Preview-reviewed
+  player/profile and game-management website updates.
+
+## Pre-release verification — December 8, 2026
+
+- `npm ci` completed with no reported vulnerabilities.
+- `npm run build:frontend:release` passed TypeScript and Vite production builds
+  and generated `dist-frontend/` through `prepare-production-pages.mjs`.
+- The built JavaScript asset has SHA-256
+  `3ecf7933976b5d07281f448fa436dd6c61de4920ca76a6ff94fa04cea80d81ac`, matching
+  the JavaScript asset served by stable Preview. The bundle includes the
+  pickleball UI.
+- Artifact inspection found no `functions/` directory or `_worker.js`, keeping
+  the Pages upload static-only.
+- Production `GET /api/auth/me` returned HTTP 200. The read-only
+  `GET /api/courts?lat=38.9072&lon=-77.0369&sport=pickleball` returned HTTP 200
+  and five court records, confirming the live Worker can serve the sport the
+  frontend requests.
+- The existing MapLibre bundle-size advisory remains; it did not fail the build.
+
+## Deployment evidence
+
+Production Pages publication and post-deploy asset checks are recorded here
+after the guarded release completes. Pages publication does not change the
+already-deployed API Worker, D1 schema/catalog data, or native applications.

@@ -20,6 +20,28 @@ export function weeksWithinCutoff(startLocal:string,weekdays:number[],cutoff:str
     return allowed;
 }
 
+export function extensionWeeksAvailable(coverageEnd:string,startTime:string,weekdays:number[],cutoff:string):{weeks:number;lastDate:string|null}|null {
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(coverageEnd)||!/^\d{2}:\d{2}$/.test(startTime)||
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(cutoff)||!weekdays.length||
+        weekdays.some(day=>!Number.isInteger(day)||day<1||day>7))return null;
+    const origin=new Date(`${coverageEnd}T${startTime}:00Z`);
+    if(!Number.isFinite(origin.getTime()))return null;
+    let lastDate:string|null=null;
+    for(let week=0;week<26;week++) {
+        let weekLast:string|null=lastDate;
+        for(let offset=0;offset<7;offset++) {
+            const date=new Date(origin.getTime()+(week*7+offset)*86400000);
+            if(weekdays.includes(date.getUTCDay()||7)) {
+                const local=date.toISOString().slice(0,16);
+                if(local>cutoff)return {weeks:week,lastDate};
+                weekLast=local.slice(0,10);
+            }
+        }
+        lastDate=weekLast;
+    }
+    return {weeks:26,lastDate};
+}
+
 export function scheduleLimitMessage(error:unknown,startLocal:string,weekdays:number[],extension=false):string|null {
     if(!(error instanceof GameApiError)||error.code!=='outside_schedule_window')return null;
     const maximum=error.horizonLocal?weeksWithinCutoff(startLocal,weekdays,error.horizonLocal):null;

@@ -130,3 +130,6 @@
 
 .app .pt-feed-create{color:var(--oc-primary-text)}
 .app .pt-feed-create small{color:color-mix(in srgb,var(--oc-primary-text) 78%,transparent)}
+
+/* The supporting line follows the CTA foreground on its lime hover. */
+.app.dark .pt-feed-create:hover small{color:inherit;}

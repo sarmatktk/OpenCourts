@@ -1,3 +1,4 @@
+import {sportArtwork} from './sport-artwork';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Expand, X} from 'lucide-react';
 import type {Map as LibreMap} from 'maplibre-gl';
@@ -77,15 +78,14 @@ export default function GamesMapDialog({source, query, label, onClose}: {source:
         button.className = 'pt-games-map-marker';
         button.type = 'button';
         // Static icon markup only; game and court text is assigned with textContent.
-        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        icon.setAttribute('viewBox', '0 0 24 24');
-        icon.setAttribute('width', '24'); icon.setAttribute('height', '24');
-        icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 4.9c2.5 2.2 4 4.6 4 7.1s-1.5 4.9-4 7.1M18 4.9c-2.5 2.2-4 4.6-4 7.1s1.5 4.9 4 7.1" fill="none" stroke="currentColor" stroke-width="1.5"/>';
+        const sports = (['tennis','pickleball'] as const).filter(sport => location.games.some(game => (game.sport ?? 'tennis') === sport));
+        const icon = document.createElement('span');
+        // Render only our static sport artwork; no user-provided markup.
+        icon.innerHTML = sports.map(sport => `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">${sportArtwork(sport)}</svg>`).join('');
         const label = document.createElement('span');
         label.textContent = markerLabel(location.games);
         button.append(icon, label);
-        button.setAttribute('aria-label', `${location.name}, ${markerLabel(location.games)}. View games.`);
+        button.setAttribute('aria-label', `${location.name}, ${sports.join(" and ")}, ${markerLabel(location.games)}. View games.`);
         button.addEventListener('click', () => setSelected(location.id));
         markers.push(new ml.Marker({element: button, anchor: 'bottom'}).setLngLat([location.lon, location.lat]).addTo(instance));
       }
