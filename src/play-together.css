@@ -571,6 +571,8 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-player-profile-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 0;margin:0 0 20px}
 .pt-player-profile-heading{display:flex;align-items:center;gap:14px;overflow-wrap:anywhere}
 .pt-player-profile-heading h1{margin:0;font-size:clamp(24px,4vw,32px);line-height:1.2}
+.pt-player-profile-sports{display:inline-flex;align-items:center;gap:7px;margin-inline-start:10px;vertical-align:middle}
+.pt-player-profile-sports>.pt-card-sport-icon{width:22px;height:22px;margin:0}
 .pt-player-profile-heading>.pt-player-avatar{width:56px;height:56px;flex-basis:56px;font-size:16px}
 .pt-player-profile-meta{display:grid;gap:8px;margin:22px 0}
 .pt-player-profile-meta p{display:flex;align-items:center;gap:9px;margin:0;overflow-wrap:anywhere}

@@ -1,4 +1,6 @@
 import {ArrowLeft,MapPin,Trophy} from 'lucide-react';
+import CardSportIcon from './CardSportIcon';
+import {selectedSport,type Sport} from './sport';
 import PlayerAvatar from './PlayerAvatar';
 
 export type DiscoveredPlayer={
@@ -8,16 +10,18 @@ export type DiscoveredPlayer={
  skillLevel?:string;
  bio?:string;
  activityStatus?:'recent'|'today'|'yesterday'|'week'|'older'|'unknown'|null;
+ sports?:Sport[];
 };
 
 export default function PlayerProfile({player,onBack}:{player:DiscoveredPlayer;onBack:()=>void}){
  const skill=player.skillLevel?.trim();
  const bio=player.bio?.trim();
+ const sports=[...new Set(player.sports?.length?player.sports:[selectedSport()])];
  return <section className="pt-panel pt-player-profile" aria-labelledby="pt-player-profile-title">
   <button type="button" className="pt-text-button pt-player-profile-back" onClick={onBack}><ArrowLeft size={17} aria-hidden="true"/>Back to players</button>
   <header className="pt-player-profile-heading">
    <PlayerAvatar id={player.id} name={player.displayName}/>
-   <h1 id="pt-player-profile-title">{player.displayName}</h1>
+   <h1 id="pt-player-profile-title">{player.displayName}<span className="pt-player-profile-sports">{sports.map(sport=><CardSportIcon key={sport} sport={sport}/>)}</span></h1>
   </header>
   <div className="pt-player-profile-meta">
    <p><MapPin size={16} aria-hidden="true"/><span>{player.generalLocation||'Location not shared'}</span></p>
