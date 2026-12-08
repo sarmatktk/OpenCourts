@@ -694,3 +694,10 @@ A submodule separates source history, but Cloudflare Pages would still package t
   MapLibre bundle-size advisory remains. Website Preview hosted publication for
   this follow-up is pending; no API, database, native, or Production change was
   made.
+
+- Hosted follow-up verification: Preview branch source `c24c8a6` is at the
+  remote head. `https://feature-play-together.opencourts.pages.dev` serves
+  noindex Preview routes with HTTP 200 and assets `index-hTaaCKdT.js` and
+  `index-V_HyRUBk.css`. The served JavaScript contains the extension maximum and
+  last-date hint, the moved Close management action, the always-visible host
+  roster, and Reload dates spacing hooks. Production remains untouched.

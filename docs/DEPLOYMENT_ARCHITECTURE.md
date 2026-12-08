@@ -145,3 +145,13 @@ in product/QA histories are not deploy instructions.
 Historical rollout and issue entries should be retained as evidence. They are
 not additional live deployment procedures; update the current snapshot at the
 top of the relevant handoff when a release changes it.
+
+## Stable Preview website update — December 8, 2026
+
+The stable Preview alias `https://feature-play-together.opencourts.pages.dev`
+now serves the website-only game management and sport-mark updates from source
+commit `c24c8a6` on `feature/play-together`. Verified routes return HTTP 200 with
+`X-Robots-Tag: noindex, nofollow`; served assets are `index-hTaaCKdT.js` and
+`index-V_HyRUBk.css`. The hosted JavaScript contains the series extension limit,
+visible organizer roster, and close-panel updates. Production Pages, API Worker,
+database and native source were not changed by this website deployment.
