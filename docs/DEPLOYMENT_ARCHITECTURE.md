@@ -40,23 +40,25 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `8a6326b0-116c-4ca6-9863-f413db87aa58`, built from
-  clean `main` commit `5dc9b12` through the guarded static-only workflow on
-  December 5, 2026. It adds the observed Google Fonts and Cloudflare Analytics
-  origins to the CSP Report-Only policy. The previous active Pages deployment
-  is `956f6b3e-a73b-499e-987c-f694512e5b5d` (source `6eff7c2`).
-- API Worker active version: `8c8a44e6-f1b8-4f37-98d0-4a34355d4989`, deployed
-  from API-only commit `d3c2cbc` on
-  `release/recurring-schedule-api-20261205`. The recurring schedule production
-  flag is enabled. The previous active Worker version, `ca83b2f3-02a1-407c-a382-bf9894984683`,
+- Static Pages deployment: `ede6ad2d-cff8-499f-ab29-552ae0109075`
+  (`https://ede6ad2d.opencourts.pages.dev`), built from clean `main` commit
+  `9da9ee6` through the guarded static-only workflow on December 8, 2026. It
+  publishes the reviewed tennis/pickleball website, profile navigation and game
+  management UI. The immediate Pages rollback target is
+  `8a6326b0-116c-4ca6-9863-f413db87aa58` (source `5dc9b12`).
+- API Worker active version: `bad147f2-b6de-4762-9c4e-a519398de253`, deployed
+  from the dual-sport API source (`1b166ea`, aligned source base `3e3104a`).
+  The previous active Worker version, `eadedc1e-0866-4b4e-ab87-f4105ef8595b`,
   is the code rollback target; leave the API route attached.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
 - Production D1 database `opencourts-courts`
-  (`56c414b7-aca5-429b-acfa-b9e8e87b052b`) has migrations 0045–0048 applied;
+  (`56c414b7-aca5-429b-acfa-b9e8e87b052b`) has migrations 0045–0050 applied;
   read-only verification reports no pending migrations and confirms the
-  schedule tables/triggers. A current private pre-migration export is at
-  `/private/tmp/opencourts-production-schedule-backup-20261205-final.sql`
-  (SHA-256 `90eadc0190760a2440ee5f82f3b31f3f6a073b4810e4d0332ffde2b708934b9d`).
+  schedule and dual-sport tables. Migration 0049 backfilled tennis/pickleball
+  links without changing existing players, games, or groups. A private
+  pre-migration export is at
+  `/private/tmp/opencourts-production-preflight-20261208.sql` (SHA-256
+  `74b7fe70051206820518dee82e6cdf94fd6cd9926363aa87b02b2bfcbbb276f6`).
 - Cloudflare's current `opencourts` Pages configuration has automatic
   Production deployments disabled and Preview branch deployments enabled for
   all branches. A Git push to `main` may be recorded as a skipped deployment;

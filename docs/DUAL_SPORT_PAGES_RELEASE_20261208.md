@@ -31,6 +31,18 @@
 
 ## Deployment evidence
 
-Production Pages publication and post-deploy asset checks are recorded here
-after the guarded release completes. Pages publication does not change the
-already-deployed API Worker, D1 schema/catalog data, or native applications.
+- Guarded static-only Pages deployment completed from clean `main` commit
+  `9da9ee6`: deployment `ede6ad2d-cff8-499f-ab29-552ae0109075`, immutable URL
+  `https://ede6ad2d.opencourts.pages.dev`. Prior active Production deployment
+  `8a6326b0-116c-4ca6-9863-f413db87aa58` is the rollback target.
+- The Cloudflare dashboard row for automatic Git deployment of commit `9da9ee6`
+  was skipped because automatic Production deployments are paused. The
+  independent guarded Wrangler asset upload succeeded and appears separately
+  in Pages deployment history as a Production deployment.
+- After publication, `/` and `/play-together/players` both served the new
+  `index-VwBHip1c.js` and `index-V_HyRUBk.css` assets. The live JS SHA-256
+  matches the reviewed Preview bundle. Production `/api/auth/me` returned HTTP
+  200; the pickleball court endpoint returned HTTP 200 with five Washington,
+  DC area results.
+- Pages publication did not change the already-deployed API Worker, D1
+  schema/catalog data, or native applications.

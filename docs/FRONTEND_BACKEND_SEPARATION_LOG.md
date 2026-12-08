@@ -1,5 +1,32 @@
 # Frontend and backend deployment separation log
 
+## December 8, 2026 — dual-sport website Production release
+
+- Promoted the Preview-reviewed website source from `feature/play-together`
+  (`f8b7aba`) as frontend-only commit `9da9ee6` on `main`. The release commit
+  changes `src/` and its release record only; it includes no Worker/API source,
+  D1 migration/data, native source, binding or secret change.
+- Built from a fresh clean `main` clone with `npm ci` and
+  `npm run build:frontend:release`. TypeScript and Vite passed. The generated
+  `dist-frontend/` contains no `functions/` or `_worker.js`. The existing
+  MapLibre chunk-size advisory remains.
+- The guarded command
+  `ALLOW_PRODUCTION_PAGES_ASSET_DEPLOY=opencourts.us npm run deploy:pages:assets`
+  completed. Wrangler lists Production Pages deployment
+  `ede6ad2d-cff8-499f-ab29-552ae0109075` at
+  `https://ede6ad2d.opencourts.pages.dev`; rollback target is
+  `8a6326b0-116c-4ca6-9863-f413db87aa58`.
+- The dashboard's Git-triggered row for `9da9ee6` showed “skipped” because
+  automatic Production deployments are paused. The separate guarded Wrangler
+  upload is the active Production deployment. The live homepage and
+  `/play-together/players` return HTTP 200 and serve `index-VwBHip1c.js` and
+  `index-V_HyRUBk.css`. The live JavaScript SHA-256
+  `3ecf7933976b5d07281f448fa436dd6c61de4920ca76a6ff94fa04cea80d81ac` matches
+  the reviewed Preview bundle and contains the pickleball UI.
+- Production `/api/auth/me` returned HTTP 200. The public pickleball court query
+  near Washington, DC returned HTTP 200 with five results. No API Worker, D1,
+  native app, or court-catalog data was changed during this Pages release.
+
 ## December 5, 2026 — CSP Report-Only Production tuning
 
 - Promoted the Preview-reviewed static Pages header change as commit

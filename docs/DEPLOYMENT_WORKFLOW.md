@@ -40,12 +40,16 @@ checked during the separate Worker release from its Wrangler config.
    `https://opencourts.us/api/auth/me` remains healthy.
 
 The deploy command refuses feature branches, dirty checkouts, missing API
-health, and a missing active Worker. It does not run automatically on push. Cloudflare automatic Production
-branch deployments are disabled for `opencourts`; Preview branch deployments
-remain enabled. Do not use the old Git-triggered `build:pages` flow as the
-Production asset release. Production Pages is static-only and the API Worker
-owns `/api/*`. Removing the Worker route by itself will **not** restore API
-service because the active Pages artifact contains no Functions. For a full
+health, and a missing active Worker. It does not run automatically on push.
+Cloudflare automatic Production branch deployments are disabled for `opencourts`; Preview branch deployments
+remain enabled. A Git-triggered Production deployment row may therefore show
+as skipped even when the guarded manual Wrangler upload succeeds. Confirm the
+manual deployment separately with `npx wrangler pages deployment list
+--project-name opencourts` and by checking the live asset URLs. Do not use the
+old Git-triggered `build:pages` flow as the Production asset release. Production
+Pages is static-only and the API Worker owns `/api/*`. Removing the Worker route
+by itself will **not** restore API service because the active Pages artifact
+contains no Functions. For a full
 API rollback, first restore a reviewed Pages deployment that includes the
 legacy Functions, then remove the Worker route so Pages can serve those
 Functions. Alternatively, roll back the Worker version while leaving its route
