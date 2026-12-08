@@ -661,3 +661,20 @@ A submodule separates source history, but Cloudflare Pages would still package t
   and `src/play-together.css` contain implementation changes. No API, database,
   native, Production or live service change was made. Preview publication and
   hosted visual acceptance are pending.
+
+### 2026-12-08 — Game management panel and series extension guidance
+
+- Website-only Preview follow-up on `fix/player-profile-stable-preview-20261208`.
+  The red Close management action is inside the expanded panel. Organizer
+  confirmed players, join requests, and cancellation details now remain visible
+  outside that panel for both group and standalone games. The waitlist remains
+  visible outside the panel for group games; waitlists are group-only in the
+  current product/API behavior.
+- The Extend this series form now checks the server scheduling cutoff and
+  displays the maximum number of weeks available plus the last available date,
+  matching the iOS guidance. The selected weeks are capped to the current limit.
+  Reload dates has added top spacing below the schedule editor.
+- Local Preview build and `git diff --check` pass. The build retains the existing
+  MapLibre chunk-size advisory. These are website changes only; API, database,
+  native app and Production were not changed. Hosted Preview deployment and
+  visual acceptance are pending.

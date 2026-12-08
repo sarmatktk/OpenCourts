@@ -1049,6 +1049,11 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-game-management-header{display:flex;justify-content:flex-end;margin-bottom:16px}
 .pt-game-management-header .pt-cancel-action{margin:0}
 .pt-game-management-controls>.pt-cancel-action{margin-top:20px}
+.pt-game-host-roster{margin-top:22px;padding-top:12px;border-top:1px solid var(--line)}
+.pt-extension-limit{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:center;border:1px solid color-mix(in srgb,#d97706 30%,var(--line));border-radius:8px;background:color-mix(in srgb,#f59e0b 10%,var(--surface));padding:12px 14px;font-size:13px}
+.pt-extension-limit>span{grid-row:span 2;color:#d97706;font-size:18px}
+.pt-extension-limit small{grid-column:2;color:var(--muted)}
+.pt-reload-dates{margin-top:16px}
 
 .pt-game-attendance{margin-bottom:20px}
 
