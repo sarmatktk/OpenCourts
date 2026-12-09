@@ -36,9 +36,15 @@
 - Production source is a separate frontend-only follow-up to the dual-sport
   release above. It updates the homepage title, description, Open Graph, X card,
   and structured data to mention both sports, and publishes the approved
-  1200×630 `public/social-preview-pickleball.png` image. Website source commit
-  and guarded Pages deployment details are recorded in the separation log
-  after publication.
+  1200×630 `public/social-preview-pickleball.png` image. The source commit is
+  `05ca83f`; guarded static-only Pages deployment
+  `a91ce83e-5555-42bb-b60d-d7ec9a327538` is active at
+  `https://a91ce83e.opencourts.pages.dev`. The prior deployment
+  `ede6ad2d-cff8-499f-ab29-552ae0109075` is the rollback target. Live `/`
+  returned HTTP 200 with the dual-sport title, social image metadata, and
+  pickleball structured data. The image returned HTTP 200 and SHA-256
+  `cf8944a7dbb2f2b7fd6a1bb04234a9d63b2442dd6f8dde69914c343398da0177`.
+  Production `/api/auth/me` remained HTTP 200.
 - No API Worker, database, native app, deployment configuration, or secrets
   are part of this website follow-up.
 

@@ -1,5 +1,26 @@
 # Frontend and backend deployment separation log
 
+## December 8, 2026 — pickleball homepage SEO and social preview
+
+- Published frontend-only commit `05ca83f` on `main`. The homepage title,
+  description, Open Graph/X metadata, and WebSite/WebApplication structured
+  data now describe both tennis and pickleball. The approved combined-sport
+  image is available as `public/social-preview-pickleball.png` (1200×630).
+- The clean `main` checkout passed `npm ci` (zero reported vulnerabilities)
+  and `npm run build:frontend:release`. The build retained the existing
+  MapLibre large-chunk advisory. Artifact review found no `functions/` or
+  `_worker.js`; its social image SHA-256 is
+  `cf8944a7dbb2f2b7fd6a1bb04234a9d63b2442dd6f8dde69914c343398da0177`.
+- The documented guarded static-only deploy completed as Pages deployment
+  `a91ce83e-5555-42bb-b60d-d7ec9a327538`
+  (`https://a91ce83e.opencourts.pages.dev`). Previous Production deployment
+  `ede6ad2d-cff8-499f-ab29-552ae0109075` is the rollback target.
+- Live `https://opencourts.us/` returned HTTP 200 with dual-sport title, image
+  metadata, and structured data. The social image returned HTTP 200 with the
+  expected SHA-256. Read-only Production `/api/auth/me` returned HTTP 200.
+  No Worker/API, D1, backend handler, or native app source was changed or
+  deployed by this website release.
+
 ## December 8, 2026 — dual-sport website Production release
 
 - Promoted the Preview-reviewed website source from `feature/play-together`

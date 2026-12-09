@@ -1,6 +1,6 @@
 # OpenCourts deployment architecture
 
-**Current as of December 5, 2026.** This is the short operational handoff for
+**Current as of December 8, 2026.** This is the short operational handoff for
 agents and maintainers. For the full migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
@@ -40,12 +40,12 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `ede6ad2d-cff8-499f-ab29-552ae0109075`
-  (`https://ede6ad2d.opencourts.pages.dev`), built from clean `main` commit
-  `9da9ee6` through the guarded static-only workflow on December 8, 2026. It
-  publishes the reviewed tennis/pickleball website, profile navigation and game
-  management UI. The immediate Pages rollback target is
-  `8a6326b0-116c-4ca6-9863-f413db87aa58` (source `5dc9b12`).
+- Static Pages deployment: `a91ce83e-5555-42bb-b60d-d7ec9a327538`
+  (`https://a91ce83e.opencourts.pages.dev`), built from clean `main` commit
+  `05ca83f` through the guarded static-only workflow on December 8, 2026. It
+  includes the reviewed dual-sport website, pickleball homepage SEO metadata,
+  and the approved 1200×630 social preview image. The immediate Pages rollback
+  target is `ede6ad2d-cff8-499f-ab29-552ae0109075` (source `9da9ee6`).
 - API Worker active version: `bad147f2-b6de-4762-9c4e-a519398de253`, deployed
   from the dual-sport API source (`1b166ea`, aligned source base `3e3104a`).
   The previous active Worker version, `eadedc1e-0866-4b4e-ab87-f4105ef8595b`,
