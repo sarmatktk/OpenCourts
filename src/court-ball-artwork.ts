@@ -37,12 +37,23 @@ export function courtSportImage(sport:Sport,highlight:string,shade:string,seam:s
  if(sport==='tennis')return courtBallImage(highlight,shade,seam);
  const canvas=document.createElement('canvas');canvas.width=canvas.height=48;
  const ctx=canvas.getContext('2d')!;ctx.scale(2,2);
- const fill=ctx.createLinearGradient(4,2,18,20);fill.addColorStop(0,highlight);fill.addColorStop(1,shade);
- ctx.fillStyle=fill;ctx.strokeStyle=seam;ctx.lineWidth=1.65;ctx.lineJoin='round';ctx.lineCap='round';
- ctx.save();ctx.translate(10,11);ctx.rotate(-28*Math.PI/180);ctx.translate(-10,-11);
- const paddle=new Path2D('M7.5 2.5h5A3.5 3.5 0 0 1 16 6v4.5a4.5 4.5 0 0 1-4.5 4.5h-3A4.5 4.5 0 0 1 4 10.5V6a3.5 3.5 0 0 1 3.5-3.5Z');ctx.fill(paddle);ctx.stroke(paddle);
- const handle=new Path2D('M8.5 15v5a1.5 1.5 0 0 0 3 0v-5M8.5 18h3');ctx.stroke(handle);ctx.restore();
- ctx.beginPath();ctx.arc(19,16.5,3,0,Math.PI*2);ctx.fill();ctx.stroke();
- ctx.fillStyle=seam;for(const [x,y] of [[18.4,15.5],[20,16.3],[18.6,17.6]]){ctx.beginPath();ctx.arc(x,y,.4,0,Math.PI*2);ctx.fill();}
+ // Match the tennis marker's shaded ball silhouette; the perforations make
+ // pickleball recognizable without a miniature paddle illustration.
+ ctx.beginPath();ctx.arc(12,12,9.3,0,Math.PI*2);
+ ctx.save();ctx.shadowColor='#173d3077';ctx.shadowBlur=2.5;ctx.shadowOffsetY=1;
+ const fill=ctx.createRadialGradient(9,8,1,12,12,12);
+ fill.addColorStop(0,highlight);fill.addColorStop(1,shade);
+ ctx.fillStyle=fill;ctx.fill();ctx.restore();
+ ctx.strokeStyle='#123d32';ctx.lineWidth=1.25;ctx.stroke();
+ ctx.save();ctx.clip();
+ const holes:[number,number][]=[
+  [7.4,6.6],[12,5.8],[16.4,7.2],[6.4,11.1],[11.2,10.2],
+  [16.8,11.3],[8,15.4],[12.8,15.8],[16.3,15.1],
+ ];
+ for(const [x,y] of holes){
+  ctx.beginPath();ctx.arc(x,y,.68,0,Math.PI*2);ctx.fillStyle='#173d30';ctx.fill();
+  ctx.beginPath();ctx.arc(x-.16,y-.18,.2,0,Math.PI*2);ctx.fillStyle=seam;ctx.fill();
+ }
+ ctx.restore();
  return ctx.getImageData(0,0,48,48);
 }

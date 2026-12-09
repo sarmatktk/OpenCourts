@@ -63,3 +63,15 @@
   DC area results.
 - Pages publication did not change the already-deployed API Worker, D1
   schema/catalog data, or native applications.
+
+### Pickleball map marker and Safari sport selector follow-up
+
+- Promote only the reviewed Preview changes in `src/App.tsx`,
+  `src/SportSelector.tsx`, and `src/court-ball-artwork.ts`: the pickleball map
+  now uses a shaded perforated-ball marker at the tennis marker size, and the
+  sport selector no longer cancels pointer-down on Safari menu choices.
+- Preview was reviewed on the stable `feature/play-together` alias; the update
+  was visible with pickleball selected. This is a frontend-only release. No API
+  Worker, database, native app, or secret changes are included.
+- Production deployment and live verification details will be added below after
+  the guarded Pages publication.
