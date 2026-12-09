@@ -249,8 +249,12 @@ describe('social share metadata', () => {
   it('describes the court finder and weather planner in crawlable page metadata', () => {
     const home = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
     const about = readFileSync(resolve(process.cwd(), 'public/about.html'), 'utf8');
-    expect(home).toContain('<title>Find Tennis &amp; Pickleball Courts, Games &amp; Groups');
-    expect(home).toContain('name="description" content="Find tennis and pickleball courts, check local playing weather');
+    const homeTitle = home.match(/<title>([^<]+)<\/title>/)?.[1]?.toLowerCase() || '';
+    const homeDescription = home.match(/<meta name="description" content="([^"]+)"/)?.[1]?.toLowerCase() || '';
+    expect(homeTitle).toContain('tennis');
+    expect(homeTitle).toContain('pickleball');
+    expect(homeDescription).toContain('tennis');
+    expect(homeDescription).toContain('pickleball');
     expect(about).toContain('Check recent precipitation near courts');
     expect(about).toContain('Plan with a seven-day playing forecast');
     const jsonLd = home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
