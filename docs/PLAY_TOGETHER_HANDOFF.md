@@ -8,12 +8,13 @@ selector no longer cancels pointer-down on its menu options, which could
 prevent Safari from completing the tap.
 
 The clarity follow-up is on stable Preview branch commit `3039ebf`
-(`Improve pickleball map marker readability`), based on `48ac25d`. The docs
-follow-up was pushed as `f40b48b`. Cloudflare Pages deployment
-`14e41358-b9d7-4d87-b8c8-fb1c8fc0bb0c` is Active for `feature/play-together`;
-the stable alias serves the updated JavaScript (`index-CuZTg9rl.js`), which
-contains the lime paddle colors. Its Preview pickleball courts endpoint returns
-HTTP 200 and 93 Fairfax-area court elements. `npm ci` completed (zero reported
+(`Improve pickleball map marker readability`), based on `48ac25d`. Cloudflare
+Pages deployments `14e41358-b9d7-4d87-b8c8-fb1c8fc0bb0c` (source `f40b48b`)
+and `f89b273a-72c9-4c91-bfe9-301b76ace0e6` (documentation-only source
+`fa6e340`) are Active for `feature/play-together`. The stable alias serves the
+updated JavaScript (`index-CmSs4nTV.js`), which contains the lime paddle
+colors. Its Preview pickleball courts endpoint returns HTTP 200 and 93
+Fairfax-area court elements. `npm ci` completed (zero reported
 vulnerabilities) and `npm run build:frontend:preview` passed. The existing
 large MapLibre chunk advisory remains. Check the updated map in both themes at
 the Preview URL before treating the visual review as complete.
@@ -45,10 +46,10 @@ The owner reported that the pickleball marker silhouette was still hard to
 recognize in the light and dark map screenshots. The marker now uses a bright
 lime paddle face with visible dark perforations, a separate perforated ball,
 and slightly larger rendering. Tennis markers remain unchanged. Preview build
-passed with `npm run build:frontend:preview`; stable Preview deployment
-`14e41358-b9d7-4d87-b8c8-fb1c8fc0bb0c` serves the updated asset, and the live
-pickleball endpoint returns HTTP 200 with 93 elements. This is website-only;
-no API source, D1, Production, or iOS changes are included.
+passed with `npm run build:frontend:preview`; the stable Preview alias serves
+the updated asset, and the live pickleball endpoint returns HTTP 200 with 93
+elements. This is website-only; no API source, D1, Production, or iOS changes
+are included.
 
 ## Player location pin - November 21, 2026
 
