@@ -7,7 +7,10 @@
   `origin/feature/play-together` revision.
 - The canonical checkout and its pre-existing iOS work were left untouched.
 - No API, Worker, database, native app, permission, or data changes.
-- Preview build passed; commit and hosted acceptance are pending.
+- Website commit `f55fa3dd1e20e7fc0037366247a358e6cd1b3578` was pushed to
+  `feature/play-together` with owner authorization.
+- Cloudflare Pages Preview deployment `36317af6-a64a-477e-b877-06e794b359f9`
+  built from source `f55fa3d` and completed successfully.
 
 ## Finding and change
 
@@ -36,20 +39,24 @@ navigation behavior are unchanged.
   Preview worktree (1,676 modules transformed). The generated Pages Worker
   contains only the existing `/api/*` Preview forwarding middleware; no
   application API handlers were bundled.
+- The hosted stable Preview alias serves the candidate JavaScript
+  `index-DO3DArX3.js`; its SHA-256 matches the locally built artifact:
+  `d0de833018d9be592b635c2c3490fd0c7f99f7b351a2b2be9015092915010a4a`.
+- Hosted `/` and `/play-together` returned HTTP 200 with
+  `X-Robots-Tag: noindex, nofollow`. `/api/auth/me` returned HTTP 200 JSON
+  with both `tennis` and `pickleball` in `supportedSports`.
 - Live-site Chromium test: both selector options were present; Pickleball to
   Tennis updated the stored sport and reloaded successfully.
 - A local static Vite preview cannot validate sport selection because it does
   not execute the Pages API bridge; it returned the expected unavailable
   response when no API was connected.
-- Actual Safari verification is pending. Playwright WebKit could not launch in
+- Owner Safari verification is pending. Playwright WebKit could not launch in
   this environment, and the Safari application is unavailable here. The
   Chromium result does not establish Safari acceptance.
 - `git diff --check`: passed.
 
 ## Preview review
 
-Follow `docs/DEPLOYMENT_WORKFLOW.md`: push the reviewed website-only commit to
-`feature/play-together` and confirm Cloudflare deployed the exact commit.
-Review the sport switch in Safari at
-`https://feature-play-together.opencourts.pages.dev/`; check the Preview API
-bridge at `/api/auth/me`. Production release requires separate authorization.
+The Preview-only release follows `docs/DEPLOYMENT_WORKFLOW.md`. Review the
+sport switch in Safari at `https://feature-play-together.opencourts.pages.dev/`.
+Production release requires separate authorization.
