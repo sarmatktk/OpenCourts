@@ -104,6 +104,8 @@ nonisolated enum NativeScheduleWeekday {
 
 nonisolated struct NativeModernSchedulePage: Decodable, Sendable {
     struct Summary: Decodable, Sendable {
+        var sport: NativeSport? = nil
+        var actualSport: NativeSport { sport ?? .tennis }
         let status: String
         let timeZone: String
         let startTime: String

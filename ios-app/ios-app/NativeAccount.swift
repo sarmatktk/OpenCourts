@@ -22,11 +22,13 @@ nonisolated struct NativePlayer: Codable, Sendable {
     var generalLocation: String
     var skillLevel: String
     var discoverable: Bool
+    var sportPreferences: NativeSportPreferences? = nil
 }
 nonisolated struct NativeAccountResponse: Decodable, Sendable {
     let player: NativePlayer?
     let csrfToken: String?
     let connectedProviders: [String]
+    var supportedSports: [String]? = nil
 }
 nonisolated enum NativeAccountError: LocalizedError {
     case unavailable, signedOut, callback, appleCredentialMissing, appleChallengeMissing
@@ -298,6 +300,14 @@ actor NativeCommunityAPI {
         }
         #endif
         try Task.checkCancellation()
+        if method == "POST", ["games", "games/schedule-preview", "groups"].contains(path),
+           let body, let object = try JSONSerialization.jsonObject(with: body) as? [String: Any],
+           object["sport"] as? String == "pickleball" {
+            let capabilities: NativeAccountResponse = try await request("auth/me")
+            guard capabilities.supportedSports?.contains("pickleball") == true else {
+                throw NSError(domain: "OpenCourts", code: 426, userInfo: [NSLocalizedDescriptionKey: "Pickleball is not available on this server yet. Please try again later."])
+            }
+        }
         if let expectedAccountReadEpoch, accountReadEpoch != expectedAccountReadEpoch {
             throw NativeAccountError.signedOut
         }
@@ -316,12 +326,14 @@ actor NativeCommunityAPI {
         defer { if changesAccount { accountReadEpoch = UUID() } }
         let requestToken = credential?.token
         var parts = URLComponents(url: Self.origin.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false)!
-        parts.queryItems = query.isEmpty ? nil : query
+        let scopedQuery = NativeSport.query(path, items: query)
+        parts.queryItems = scopedQuery.isEmpty ? nil : scopedQuery
         var request = URLRequest(url: parts.url!, cachePolicy: .reloadIgnoringLocalCacheData)
         request.httpMethod = method; request.httpBody = body
         request.timeoutInterval = timeout
         request.setValue(Self.origin.absoluteString, forHTTPHeaderField: "Origin")
         request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        request.setValue("tennis,pickleball", forHTTPHeaderField: "X-OpenCourts-Sports")
         if needsSession, let credential {
             request.setValue("Bearer \(credential.token)", forHTTPHeaderField: "Authorization")
             if method != "GET" { request.setValue(credential.csrfToken, forHTTPHeaderField: "X-CSRF-Token") }
@@ -1083,6 +1095,7 @@ private struct GoogleSignInControl: UIViewControllerRepresentable {
 
 private struct NativeProfileEditor: View {
     @State var player: NativePlayer
+    @State private var pickleball = NativeSportPreference()
     let account: NativeAccountStore
     @Environment(\.dismiss) private var dismiss
     @State private var busy = false
@@ -1091,75 +1104,92 @@ private struct NativeProfileEditor: View {
     @State private var confirmedLocation = ""
     var body: some View {
         NavigationStack {
-            Form {
-                TextField("Display name", text: $player.displayName)
-                HStack(spacing: 12) {
-                    Image(systemName: "mappin.and.ellipse")
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    TextField("General location", text: $player.generalLocation)
-                        .textInputAutocapitalization(.words)
-                        .onChange(of: player.generalLocation) { _, value in
-                            if value != confirmedLocation { confirmedLocation = "" }
-                            locationSuggestions = []
-                            error = nil
-                        }
-                        .task(id: player.generalLocation) {
-                            try? await Task.sleep(for: .milliseconds(350))
-                            guard !Task.isCancelled else { return }
-                            await updateLocationSuggestions(player.generalLocation)
-                        }
-                }
-                ForEach(locationSuggestions) { suggestion in
-                    Button {
-                        let area = suggestion.generalLocationLabel
-                        confirmedLocation = area
-                        player.generalLocation = area
-                        locationSuggestions = []
-                    } label: {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "mappin.circle.fill").foregroundStyle(.tint)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(suggestion.generalLocationLabel).foregroundStyle(.primary)
-                                Text(suggestion.detail).font(.caption).foregroundStyle(.secondary)
+            ScrollViewReader { proxy in
+                Form {
+                    TextField("Display name", text: $player.displayName)
+                    HStack(spacing: 12) {
+                        Image(systemName: "mappin.and.ellipse")
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        TextField("General location", text: $player.generalLocation)
+                            .textInputAutocapitalization(.words)
+                            .onChange(of: player.generalLocation) { _, value in
+                                if value != confirmedLocation { confirmedLocation = "" }
+                                locationSuggestions = []
+                                error = nil
                             }
-                            Spacer(minLength: 0)
+                            .task(id: player.generalLocation) {
+                                try? await Task.sleep(for: .milliseconds(350))
+                                guard !Task.isCancelled else { return }
+                                await updateLocationSuggestions(player.generalLocation)
+                            }
+                    }
+                    ForEach(locationSuggestions) { suggestion in
+                        Button {
+                            let area = suggestion.generalLocationLabel
+                            confirmedLocation = area
+                            player.generalLocation = area
+                            locationSuggestions = []
+                        } label: {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: "mappin.circle.fill").foregroundStyle(.tint)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(suggestion.generalLocationLabel).foregroundStyle(.primary)
+                                    Text(suggestion.detail).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                    if let error {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                            .id("profile-save-error")
+                    }
+                    if player.discoverable {
+                        if player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text("Add a city or ZIP code to appear in Players discovery.")
+                                .font(.footnote).foregroundStyle(.red)
+                        } else if confirmedLocation != player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines) {
+                            Text("Choose a city or ZIP code suggestion to confirm your general area.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    TextField("Bio", text: $player.bio, axis: .vertical)
+                        .lineLimit(4...8)
+                    Picker("Tennis skill preference", selection: $player.skillLevel) {
+                        ForEach(["unspecified", "beginner", "intermediate", "advanced"], id: \.self) { Text($0.capitalized).tag($0) }
+                    }
+                    Toggle("Show my tennis profile", isOn: $player.discoverable)
+                    Picker("Pickleball skill preference", selection: $pickleball.skillLevel) {
+                        ForEach(["unspecified", "beginner", "intermediate", "advanced"], id: \.self) { Text($0.capitalized).tag($0) }
+                    }
+                    Toggle("Show my pickleball profile", isOn: $pickleball.discoverable)
+                    Text("When discoverable, signed-in players can see approximate activity recency to help decide whether to invite you. Your provider email stays private. Photo sharing is a separate optional choice.")
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
-                if player.discoverable {
-                    if player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text("Add a city or ZIP code to appear in Players discovery.")
-                            .font(.footnote).foregroundStyle(.red)
-                    } else if confirmedLocation != player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines) {
-                        Text("Choose a city or ZIP code suggestion to confirm your general area.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                .onChange(of: error) { _, value in
+                    guard value != nil else { return }
+                    proxy.scrollTo("profile-save-error", anchor: .center)
+                }
+                .navigationTitle("Edit profile")
+                .onAppear { pickleball = player.sportPreferences?.pickleball ?? NativeSportPreference() }
+                .onAppear {
+                    if confirmedLocation.isEmpty {
+                        confirmedLocation = player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines)
                     }
                 }
-                TextField("Bio", text: $player.bio, axis: .vertical)
-                    .lineLimit(4...8)
-                Picker("Skill preference", selection: $player.skillLevel) {
-                    ForEach(["unspecified", "beginner", "intermediate", "advanced"], id: \.self) { Text($0.capitalized).tag($0) }
-                }
-                Toggle("Appear in Players discovery", isOn: $player.discoverable)
-                Text("When discoverable, signed-in players can see approximate activity recency to help decide whether to invite you. Your provider email stays private. Photo sharing is a separate optional choice.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                if let error { Text(error).foregroundStyle(.red) }
-            }
-            .navigationTitle("Edit profile")
-            .onAppear {
-                if confirmedLocation.isEmpty {
-                    confirmedLocation = player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
+                    ToolbarItem(placement: .confirmationAction) { Button("Save") { Task { await save() } }.disabled(busy) }
                 }
             }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { Task { await save() } }.disabled(busy) }
-            }
-        }.interactiveDismissDisabled(busy)
+        }
+        .interactiveDismissDisabled(busy)
     }
     @MainActor private func updateLocationSuggestions(_ input: String) async {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1171,7 +1201,7 @@ private struct NativeProfileEditor: View {
             let results = try await OpenCourtsAPI.shared.suggestions(for: text)
             guard !Task.isCancelled,
                   text == player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
-            locationSuggestions = results
+            locationSuggestions = results.filter { !$0.generalLocationLabel.isEmpty }
         } catch {
             guard !Task.isCancelled else { return }
             locationSuggestions = []
@@ -1179,11 +1209,15 @@ private struct NativeProfileEditor: View {
     }
     @MainActor private func save() async {
         let location = player.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines)
-        if player.discoverable && location.isEmpty {
+        if NativeGeneralLocationPrivacy.isStreetAddress(location) {
+            error = "Use a city or general area here, not a street address."
+            return
+        }
+        if (player.discoverable || pickleball.discoverable) && location.isEmpty {
             error = "A general location is required to appear in Players discovery."
             return
         }
-        if player.discoverable && confirmedLocation != location {
+        if (player.discoverable || pickleball.discoverable) && confirmedLocation != location {
             error = "Choose a city or ZIP code suggestion to confirm your general area."
             return
         }
@@ -1192,7 +1226,8 @@ private struct NativeProfileEditor: View {
             // Match PATCH auth/me exactly; never submit the player ID or provider claims.
             let data = try JSONSerialization.data(withJSONObject: ["displayName": player.displayName,
                 "generalLocation": player.generalLocation, "bio": player.bio,
-                "skillLevel": player.skillLevel, "discoverable": player.discoverable])
+                "skillLevel": player.skillLevel, "discoverable": player.discoverable,
+                "sportPreferences": ["pickleball": ["skillLevel": pickleball.skillLevel, "discoverable": pickleball.discoverable] as [String: Any]]])
             account.invalidateRefresh()
             let _: NativeCommunityAPI.Empty = try await NativeCommunityAPI.shared.request("auth/me", method: "PATCH", body: data)
             await account.refresh(); dismiss()

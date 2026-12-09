@@ -154,10 +154,10 @@ struct CourtLoadingTests {
             let mismatched = OpenCourtsStore(dataSource: fixture, defaults: defaults)
             #expect(!mismatched.hasResolvedCourts && mismatched.courts.isEmpty)
             defaults.set(try JSONEncoder().encode(originalPlace), forKey: "opencourts.place")
-            let data = try #require(defaults.data(forKey: "opencourts.cached-data"))
+            let data = try #require(defaults.data(forKey: "opencourts.cached-data.\(NativeSport.selected.rawValue)"))
             var payload = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
             payload["updatedAt"] = Date().addingTimeInterval(-4 * 86400).timeIntervalSinceReferenceDate
-            defaults.set(try JSONSerialization.data(withJSONObject: payload), forKey: "opencourts.cached-data")
+            defaults.set(try JSONSerialization.data(withJSONObject: payload), forKey: "opencourts.cached-data.\(NativeSport.selected.rawValue)")
             let expired = OpenCourtsStore(dataSource: fixture, defaults: defaults)
             #expect(!expired.hasResolvedCourts && expired.courts.isEmpty)
         }

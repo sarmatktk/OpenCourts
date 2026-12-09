@@ -70,7 +70,7 @@ struct NativeMyGroupsView: View {
             ForEach(store.items) { group in
                 NavigationLink { NativeGroupMembershipView(groupID: group.id) } label: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(group.name).font(.headline)
+                        HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }.font(.headline)
                         if let count = group.memberCount { NativeMemberCountBadge(count: count) }
                         AppLocationLabel(title: group.generalLocation)
                         HStack(spacing: 6) {
@@ -81,7 +81,7 @@ struct NativeMyGroupsView: View {
                     }.padding(.vertical, 4)
                 }
             }
-            NativeListStatus(store: store, retry: { reload = UUID() }, more: {})
+            NativeListStatus(store: store, retry: { reload = UUID() }, more: { Task { await load(more: true) } })
         }
         .contentMargins(.bottom, communityDockHeight, for: .scrollContent)
         .navigationTitle("My Groups")
@@ -91,10 +91,12 @@ struct NativeMyGroupsView: View {
         .onDisappear { store.suspend() }
         .onChange(of: phase) { _, value in store.clear(); if value == .active { reload = UUID() } }
     }
-    @MainActor private func load() async {
-        await store.load { _ in
-            let page: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine")
-            return (page.groups, nil)
+    @MainActor private func load(more: Bool = false) async {
+        await store.load(more: more) { cursor in
+            var query = [URLQueryItem(name: "scope", value: "all")]
+            if let cursor { query.append(URLQueryItem(name: "before", value: cursor)) }
+            let page: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine", query: query)
+            return (page.groups, page.next)
         }
     }
 }
@@ -225,7 +227,7 @@ struct NativeGroupMembershipView: View {
                         Section {
                             VStack(alignment: .leading, spacing: 10) {
                                 if !detail.archived { NativePublicGroupCover(groupID: groupID) }
-                                Text(detail.group.name)
+                                HStack(spacing: 8) { Text(detail.group.name); NativeSportIcon(sport: detail.group.actualSport) }
                                     .font(.title2.weight(.semibold))
                                     .fixedSize(horizontal: false, vertical: true)
                                 ViewThatFits(in: .horizontal) {
@@ -384,7 +386,7 @@ struct NativeGroupMembershipView: View {
                             }.disabled(busy)
                         }
                         if detail.content != nil, !detail.archived, detail.membership?.status == "active" {
-                            NativeGroupUpcomingGamesSection(groupID: groupID)
+                            NativeGroupUpcomingGamesSection(groupID: groupID, sport: detail.group.actualSport)
                         }
                     } else if error == nil { ProgressView("Loading group…") }
                     if let error { Text(error); Button("Try again") { reload = UUID() } }
@@ -496,6 +498,7 @@ struct NativeGroupMembershipView: View {
 
 private struct NativeGroupUpcomingGamesSection: View {
     let groupID: String
+    let sport: NativeSport
     @Environment(NativeAccountStore.self) private var account
     @Environment(\.scenePhase) private var phase
     @State private var games: [CommunityGame] = []
@@ -662,7 +665,7 @@ private struct NativeGroupUpcomingGamesSection: View {
         do {
             // The authenticated feed endpoint enforces active group membership itself.
             // Avoid extra sequential group-detail requests that delayed the first cards.
-            let page = try await CommunityAPI.shared.feed(groupID: groupID, cursor: cursor)
+            let page = try await CommunityAPI.shared.feed(groupID: groupID, cursor: cursor, sport: sport)
             guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }
             var ids = Set(previous.map(\.id))
             games = previous + page.games.filter { ids.insert($0.id).inserted }
@@ -715,6 +718,8 @@ private struct NativeUnreadChatBadge: View {
 }
 
 nonisolated struct NativeScheduledGame: Decodable, Identifiable, Sendable {
+    var sport: NativeSport? = nil
+    var actualSport: NativeSport { sport ?? .tennis }
     let id: String
     let title: String
     let starts_at: Double
@@ -844,7 +849,10 @@ struct NativeMyGamesView: View {
                 Section {
                     NavigationLink { CommunityDetailView(gameID: game.id, groupID: nil) } label: {
                         VStack(alignment: .leading, spacing: 9) {
-                            Text(game.title)
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                NativeSportIcon(sport: game.actualSport)
+                                Text(game.title)
+                            }
                                 .font(.title3.weight(.semibold))
                                 .foregroundStyle(.primary)
                                 .lineLimit(2)
@@ -955,6 +963,13 @@ nonisolated struct NativeDiscoveredPlayer: Decodable, Identifiable, Sendable {
     let skillLevel: String?
     let bio: String?
     let activityStatus: String?
+    let sports: [NativeSport]?
+
+    var visibleSports: [NativeSport] {
+        let available = Set(sports ?? [])
+        let ordered = NativeSport.allCases.filter(available.contains)
+        return ordered.isEmpty ? [NativeSport.selected] : ordered
+    }
 
     var activityLabel: String? {
         switch activityStatus {
@@ -1266,6 +1281,12 @@ private struct NativeDiscoveredPlayerProfileView: View {
                     NativePlayerAvatar(playerID: player.id, displayName: player.displayName, refreshID: refreshID)
                     Text(player.displayName)
                         .font(.title3.weight(.semibold))
+                    Spacer(minLength: 8)
+                    HStack(spacing: 6) {
+                        ForEach(player.visibleSports, id: \.self) { sport in
+                            NativeSportIcon(sport: sport)
+                        }
+                    }
                 }
                 if let location = player.generalLocation, !location.isEmpty {
                     Label(location, systemImage: "mappin")

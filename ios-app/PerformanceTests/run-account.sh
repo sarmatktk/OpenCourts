@@ -43,7 +43,9 @@ chat_source = Path(sys.argv[1]).with_name('NativeGameChat.swift').read_text()
 chat_models = chat_source[chat_source.index('nonisolated struct NativeChatPage'):chat_source.index('private struct NativeChatPendingRow')]
 discussion_source = Path(sys.argv[1]).with_name('NativeGroupDiscussions.swift').read_text()
 discussion_models = discussion_source[discussion_source.index('nonisolated struct NativeDiscussionContent'):discussion_source.index('struct NativeGroupDiscussionsView')]
-Path(sys.argv[2]).write_text('import Foundation\nimport Observation\nimport CryptoKit\n' + models + api + store + notifications + community_models + schedule_models + map_loader + chat_models + discussion_models)
+sport_source = Path(sys.argv[1]).with_name('NativeSport.swift').read_text()
+sport_models = sport_source[sport_source.index('nonisolated enum NativeSport:'):sport_source.index('struct NativeSportIcon:')]
+Path(sys.argv[2]).write_text('import Foundation\nimport Observation\nimport CryptoKit\n' + sport_models + models + api + store + notifications + community_models + schedule_models + map_loader + chat_models + discussion_models)
 PYTHON
 ln -s "$source_root/PerformanceTests/AccountPlatformFixtures.swift" "$package_dir/Sources/AccountRefresh/Platform.swift"
 ln -s "$source_root/PerformanceTests/AccountRefreshTests.swift" "$package_dir/Tests/AccountRefreshTests/AccountRefreshTests.swift"

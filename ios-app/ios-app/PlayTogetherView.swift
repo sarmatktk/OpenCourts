@@ -11,6 +11,7 @@ struct PlayTogetherView: View {
     let onReturnToMap: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(NativeSport.storageKey) private var selectedSport = NativeSport.tennis.rawValue
     @State private var selectedTab: CommunityTab = .feed
     @State private var hasResolvedInitialTab = false
     @State private var communityDockHeight: CGFloat = 0
@@ -67,6 +68,7 @@ struct PlayTogetherView: View {
             .toolbar(.hidden, for: .tabBar)
                 .tabItem { Label("Players", systemImage: "person.2") }.tag(CommunityTab.players)
         }
+        .id(selectedSport)
         .environment(account)
         .environment(notificationSummary)
         .environment(\.communityDockHeight, communityDockHeight)
@@ -224,6 +226,7 @@ private struct CommunityToolbar: ViewModifier {
 
     func body(content: Content) -> some View {
         content.toolbar {
+            ToolbarItem(placement: .principal) { NativeSportSelector() }
             ToolbarItem(placement: .topBarLeading) {
                 HStack(spacing: 4) {
                     if account.player != nil, let createAction, let createActionTitle {
@@ -404,7 +407,7 @@ private struct CommunityExploreView: View {
                                                     .frame(width: 76, height: 66)
                                                     .accessibilityHidden(true)
                                                 VStack(alignment: .leading, spacing: 4) {
-                                                    Text(group.name)
+                                                    HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }
                                                         .font(.subheadline.weight(.semibold))
                                                         .lineLimit(2)
                                                     if let status = group.membershipStatus, status.lowercased() == "pending" {
@@ -769,8 +772,9 @@ private struct CommunityExploreView: View {
                 NativeCreateGameView(place: place, account: account) { reloadID = UUID() }
             }
             .refreshable {
-                await load()
-                if section == .feed { await loadMyGroups() }
+                async let listLoad: Void = load()
+                async let groupLoad: Void = loadMyGroupsIfNeeded()
+                _ = await (listLoad, groupLoad)
             }
             // TabView can instantiate offscreen tabs. Selection, rather than
             // construction/onAppear, owns their discovery requests.
@@ -821,7 +825,7 @@ private struct CommunityExploreView: View {
         myGroupsLoading = true
         defer { if myGroupsGeneration == token { myGroupsLoading = false } }
         do {
-            let page: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine")
+            let page: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine", query: [URLQueryItem(name: "scope", value: "all")])
             guard myGroupsGeneration == token, account.player?.id == playerID,
                   scenePhase == .active, !Task.isCancelled else { return }
             myGroups = page.groups.filter {
@@ -984,7 +988,7 @@ private struct CommunityGroupRow: View {
         VStack(alignment: .leading, spacing: 5) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(group.name)
+                    HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }
                         .font(.headline)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -998,7 +1002,7 @@ private struct CommunityGroupRow: View {
                 }
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(group.name)
+                        HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }
                             .font(.headline)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -1110,7 +1114,7 @@ struct CommunityGameRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            CommunityGameCompactHeading(title: game.title, dateLabel: game.dateLabel)
+            HStack(alignment: .top, spacing: 8) { NativeSportIcon(sport: game.actualSport); CommunityGameCompactHeading(title: game.title, dateLabel: game.dateLabel) }
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     let hostLayout = dynamicTypeSize.isAccessibilitySize
@@ -1267,10 +1271,16 @@ private struct CommunityGameGoingRow: View {
         let token = UUID()
         loadID = token
         players = []
-        guard scenePhase == .active, account.player != nil, canLoadPlayers else { return }
+        guard scenePhase == .active, let actor = account.player?.id, canLoadPlayers else { return }
         do {
-            let response: GameGoingPlayers = try await NativeCommunityAPI.shared.request("games/\(game.id)/participants")
-            guard !Task.isCancelled, scenePhase == .active else { return }
+            let session = try await NativeCommunityAPI.shared.authenticatedReadSession()
+            guard loadID == token, !Task.isCancelled, account.player?.id == actor,
+                  scenePhase == .active else { return }
+            let response: GameGoingPlayers = try await NativeCommunityAPI.shared.request(
+                "games/\(game.id)/participants", expectedSessionFingerprint: session.fingerprint,
+                expectedAccountReadEpoch: session.epoch)
+            guard loadID == token, !Task.isCancelled, account.player?.id == actor,
+                  scenePhase == .active else { return }
             players = Array(response.players.prefix(3))
         } catch {
             // The row still communicates attendance with a generic people icon.
@@ -1314,7 +1324,7 @@ struct CommunityDetailView: View {
             if let game {
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(game.title).font(.title2.bold())
+                        HStack(spacing: 8) { NativeSportIcon(sport: game.actualSport); Text(game.title) }.font(.title2.bold())
                         Label(game.dateLabel, systemImage: "calendar")
                         Label(game.court.name, systemImage: "mappin.and.ellipse")
                         HStack(spacing: 6) {
@@ -1596,7 +1606,7 @@ private struct CommunityPublicGroupSummary: View {
             NativePublicGroupCover(groupID: group.id)
                 .padding(.bottom, 12)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(group.name)
+                HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }
                     .font(.title3.weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

@@ -7,12 +7,14 @@ nonisolated struct NativeGroupMetadataDraft: Equatable, Sendable {
     var generalLocation = ""
     var skillPreference = "any"
     var visibility = "private"
+    var sport = NativeSport.selected
 
     var valid: Bool {
         validText(name, maximum: 80, required: true) &&
         validText(publicDescription, maximum: 500) &&
         validText(description, maximum: 2000) &&
         validText(generalLocation, maximum: 120, required: true) &&
+        !NativeGeneralLocationPrivacy.isStreetAddress(generalLocation) &&
         ["any", "beginner", "intermediate", "advanced"].contains(skillPreference) &&
         ["public", "private"].contains(visibility)
     }
@@ -30,7 +32,7 @@ nonisolated struct NativeGroupMetadataDraft: Equatable, Sendable {
             "name": name, "publicDescription": publicDescription, "description": description,
             "generalLocation": generalLocation, "skillPreference": skillPreference, "visibility": visibility
         ]
-        if let requestID { fields["requestId"] = requestID }
+        if let requestID { fields["requestId"] = requestID; fields["sport"] = sport.rawValue }
         if let version { fields["version"] = version }
         return try JSONSerialization.data(withJSONObject: fields, options: .sortedKeys)
     }
@@ -73,6 +75,7 @@ struct NativeGroupEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                if groupID == nil { Picker("Sport", selection: $draft.sport) { ForEach(NativeSport.allCases, id: \.rawValue) { Text($0.title).tag($0) } }.disabled(busy || pendingBody != nil) }
                 NativeGroupPublicFields(draft: $draft)
                     .disabled(!ready || busy || pendingBody != nil || needsRefresh)
                 if groupID == nil || (ready && !needsRefresh) {
@@ -224,6 +227,10 @@ struct NativeGroupEditor: View {
                     "groups", method: "POST", body: pendingBody)
                 guard generation == token, account.player?.id == actor, phase == .active else { return }
                 guard UUID(uuidString: response.id) != nil else { throw CommunityError.invalidResponse }
+                let verified: NativeGroupDetail = try await NativeCommunityAPI.shared.request("groups/\(response.id)")
+                let expectedSport = (try JSONSerialization.jsonObject(with: pendingBody) as? [String: Any])?["sport"] as? String ?? "tennis"
+                guard generation == token, account.player?.id == actor, phase == .active,
+                      verified.group.actualSport.rawValue == expectedSport else { throw CommunityError.invalidResponse }
                 store.recordValueUse()
                 completed(response.id); dismiss()
             }
@@ -271,13 +278,49 @@ struct NativeGroupEditor: View {
 
 private struct NativeGroupPublicFields: View {
     @Binding var draft: NativeGroupMetadataDraft
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.isEnabled) private var isEnabled
+    @FocusState private var locationFocused: Bool
+    @State private var suggestions: [PlaceSuggestion] = []
+    @State private var confirmedLocation = ""
 
     var body: some View {
         Section("Public preview") {
             TextField("Group name", text: $draft.name)
             TextField("City or general area", text: $draft.generalLocation)
+                .textInputAutocapitalization(.words)
+                .focused($locationFocused)
+                .onChange(of: draft.generalLocation) { _, value in
+                    suggestions = []
+                    if value != confirmedLocation { confirmedLocation = "" }
+                }
+                .task(id: "\(locationFocused)-\(phase)-\(isEnabled)-\(draft.generalLocation)") {
+                    suggestions = []
+                    guard locationFocused, isEnabled, phase == .active else { return }
+                    try? await Task.sleep(for: .milliseconds(350))
+                    guard !Task.isCancelled else { return }
+                    await loadLocationSuggestions()
+                }
+            ForEach(suggestions) { suggestion in
+                Button {
+                    confirmedLocation = suggestion.generalLocationLabel
+                    draft.generalLocation = confirmedLocation
+                    suggestions = []
+                    locationFocused = false
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(suggestion.generalLocationLabel).foregroundStyle(.primary)
+                        Text(suggestion.detail).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
             Text("Name and general location appear in search for both public and private groups. Use a city or neighborhood, never a private address.")
                 .font(.footnote).foregroundStyle(.secondary)
+            if NativeGeneralLocationPrivacy.isStreetAddress(draft.generalLocation) {
+                Text("Use a city or general area here, not a street address.")
+                    .font(.footnote).foregroundStyle(.red)
+            }
             Picker("Visibility", selection: $draft.visibility) {
                 Text("Private").tag("private")
                 Text("Public").tag("public")
@@ -286,6 +329,18 @@ private struct NativeGroupPublicFields: View {
                 .lineLimit(3...6)
             Text("Anyone can read the public description. Member lists and all group games require approved membership in both public and private groups.")
                 .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+    @MainActor private func loadLocationSuggestions() async {
+        let query = draft.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard query.count >= 3, query != confirmedLocation else { return }
+        do {
+            let results = try await OpenCourtsAPI.shared.suggestions(for: query)
+            guard !Task.isCancelled, locationFocused, isEnabled, phase == .active,
+                  query == draft.generalLocation.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+            suggestions = results.filter { !$0.generalLocationLabel.isEmpty && $0.generalLocationLabel.utf16.count <= 120 }
+        } catch {
+            // Typing a general area remains available during a suggestion outage.
         }
     }
 }

@@ -236,6 +236,7 @@ struct NativeLegacySeriesManagementView: View {
     @State private var applying = false
     @State private var error: String?
     @State private var notice: LocalizedStringResource?
+    @State private var completed = false
     @State private var generation = UUID()
     @State private var confirmClose = false
     @State private var canExtend = false
@@ -359,6 +360,7 @@ struct NativeLegacySeriesManagementView: View {
                 let caps: NativeScheduleCapabilities? = try? await NativeCommunityAPI.shared.request("games/scheduling-capabilities")
                 canExtend = caps?.canExtend == true
             }
+        .alert("Schedule changes complete", isPresented: $completed) { Button("OK", role: .cancel) {} } message: { Text(notice ?? "Schedule updated.") }
             .navigationTitle(page?.seriesId == nil ? Text("Manage schedule") : Text("Manage series"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -454,6 +456,9 @@ struct NativeLegacySeriesManagementView: View {
             guard response.ok else { throw CommunityError.invalidResponse }
             guard generation == token, account.player?.id == value.actorID, phase == .active else { applying = false; busy = false; return }
             pending = nil
+            let operation = (try? JSONSerialization.jsonObject(with: value.body) as? [String: Any])?["operation"] as? String
+            notice = operation == "cancel" ? "Cancellation complete. The selected games are no longer scheduled." : "Schedule updated. Attendance stays with each date."
+            completed = true
             applying = false; busy = false
             await load()
             if account.player?.id == value.actorID, phase == .active, page != nil {

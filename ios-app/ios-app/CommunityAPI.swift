@@ -15,6 +15,8 @@ nonisolated struct CommunityGame: Decodable, Identifiable, Sendable {
     struct Organizer: Decodable, Sendable { let id: String?; let displayName: String }
     let id: String
     let title: String
+    var sport: NativeSport? = nil
+    var actualSport: NativeSport { sport ?? .tennis }
     let court: Court
     let startsAt: String
     let endsAt: String
@@ -90,6 +92,8 @@ nonisolated struct CommunityGameSearch: Sendable {
 }
 
 nonisolated struct CommunityGroup: Decodable, Identifiable, Sendable {
+    var sport: NativeSport? = nil
+    var actualSport: NativeSport { sport ?? .tennis }
     let id: String
     let name: String
     let publicDescription: String
@@ -156,8 +160,9 @@ actor CommunityAPI {
         if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
         return try await get("games", query: query)
     }
-    func feed(groupID: String? = nil, filter: String = "all", cursor: String? = nil) async throws -> CommunityGamePage {
+    func feed(groupID: String? = nil, filter: String = "all", cursor: String? = nil, sport: NativeSport? = nil) async throws -> CommunityGamePage {
         var query = [URLQueryItem(name: "filter", value: filter)]
+        if let sport { query.append(URLQueryItem(name: "sport", value: sport.rawValue)) }
         if let groupID {
             guard UUID(uuidString: groupID) != nil else { throw CommunityError.accessChanged }
             query.append(URLQueryItem(name: "groupId", value: groupID))
@@ -194,9 +199,11 @@ actor CommunityAPI {
             }
         }
         var components = URLComponents(url: baseURL.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false)!
-        components.queryItems = query.isEmpty ? nil : query
+        let scopedQuery = NativeSport.query(path, items: query)
+        components.queryItems = scopedQuery.isEmpty ? nil : scopedQuery
         var request = URLRequest(url: components.url!, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("tennis,pickleball", forHTTPHeaderField: "X-OpenCourts-Sports")
         let (receivedData, response): (Data, URLResponse)
         do {
             (receivedData, response) = try await session.data(for: request)

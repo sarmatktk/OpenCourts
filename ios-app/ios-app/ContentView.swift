@@ -49,6 +49,7 @@ private enum AppDestination: String, CaseIterable, Identifiable {
 }
 
 struct ContentView: View {
+    @AppStorage(NativeSport.storageKey) private var selectedSport = NativeSport.tennis.rawValue
     @State private var store = OpenCourtsStore()
     // Present community flows from the stable root, outside transient toolbar content.
     @State private var playTogetherPresented = false
@@ -73,7 +74,9 @@ struct ContentView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(Brand.surface, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
+                .onChange(of: selectedSport) { _, _ in Task { await store.load() } }
                 .toolbar {
+                    ToolbarItem(placement: .principal) { NativeSportSelector() }
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
                             playTogetherPresented = true
@@ -657,9 +660,8 @@ private struct DuoCourtDetailsPanel: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
-                    Image(systemName: "tennisball.fill")
+                    NativeSportIcon(sport: NativeSport.selected, tint: Brand.green)
                         .font(.title2)
-                        .foregroundStyle(Brand.green)
                         .frame(width: 48, height: 48)
                         .background(Brand.lime, in: Circle())
 
@@ -1416,6 +1418,7 @@ private struct ExploreSection: View {
 }
 
 private struct ExploreMapView: View {
+    @AppStorage(NativeSport.storageKey) private var selectedSport = NativeSport.tennis.rawValue
     @Bindable var store: OpenCourtsStore
     @Binding private var externalSelectedCourt: Court?
     @State private var selectedID: String?
@@ -1445,14 +1448,20 @@ private struct ExploreMapView: View {
             Marker("Search center", coordinate: .init(latitude: store.place.lat, longitude: store.place.lon))
                 .tint(.orange)
             ForEach(store.filteredCourts) { court in
-                Marker(court.name, systemImage: "tennisball.fill", coordinate: .init(latitude: court.lat, longitude: court.lon))
-                    .tint(court.lighting == .yes ? Brand.accent : court.lighting == .no ? .gray : Color.gray.opacity(0.55))
-                    .tag(court.id)
+                if selectedSport == NativeSport.pickleball.rawValue {
+                    Marker(court.name, image: "PickleballPaddle", coordinate: .init(latitude: court.lat, longitude: court.lon))
+                        .tint(court.lighting == .yes ? Brand.accent : court.lighting == .no ? .gray : Color.gray.opacity(0.55))
+                        .tag(court.id)
+                } else {
+                    Marker(court.name, systemImage: "tennisball.fill", coordinate: .init(latitude: court.lat, longitude: court.lon))
+                        .tint(court.lighting == .yes ? Brand.accent : court.lighting == .no ? .gray : Color.gray.opacity(0.55))
+                        .tag(court.id)
+                }
             }
         }
         .mapControls { MapCompass(); MapScaleView() }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
-        .id("\(store.place.lat),\(store.place.lon)")
+        .id("\(store.place.lat),\(store.place.lon),\(selectedSport)")
         .frame(height: mapHeight)
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(alignment: .topLeading) {
@@ -1542,9 +1551,8 @@ private struct MapCourtPreview: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 13) {
-                Image(systemName: "tennisball.fill")
+                NativeSportIcon(sport: NativeSport.selected, tint: Brand.green)
                     .font(.title2)
-                    .foregroundStyle(Brand.green)
                     .frame(width: 46, height: 46)
                     .background(Brand.lime, in: Circle())
 
@@ -1725,6 +1733,7 @@ private struct MapLegend: View {
 }
 
 private struct MapLegendRow: View {
+    @AppStorage(NativeSport.storageKey) private var selectedSport = NativeSport.tennis.rawValue
     let color: Color
     let label: LocalizedStringKey
     var systemImage = "tennisball.fill"
@@ -1736,9 +1745,15 @@ private struct MapLegendRow: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         } icon: {
-            Image(systemName: systemImage)
+            Group {
+                if systemImage == "tennisball.fill", selectedSport == NativeSport.pickleball.rawValue {
+                    Image("PickleballPaddle").resizable().scaledToFit()
+                } else {
+                    Image(systemName: systemImage)
+                }
+            }
                 .foregroundStyle(color)
-                .frame(width: 16)
+                .frame(width: 16, height: 16)
         }
     }
 }
@@ -1816,9 +1831,8 @@ private struct CourtRow: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "tennisball.fill")
+                    NativeSportIcon(sport: NativeSport.selected, tint: Brand.green)
                         .font(.title2)
-                        .foregroundStyle(Brand.green)
                         .frame(width: 46, height: 46)
                         .background(Brand.lime, in: Circle())
 
@@ -1965,9 +1979,8 @@ private struct CourtDetailHero: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top, spacing: 14) {
-                Image(systemName: "tennisball.fill")
+                NativeSportIcon(sport: NativeSport.selected, tint: Brand.green)
                     .font(.title.weight(.semibold))
-                    .foregroundStyle(Brand.green)
                     .frame(width: 58, height: 58)
                     .background(Brand.lime, in: Circle())
 
@@ -3044,7 +3057,7 @@ private enum WeatherPlayScore {
             temperaturePenalty = max(0, min(apparent, heatIndexDisplayThreshold) - 78) * 3.7
                 + max(0, apparent - heatIndexDisplayThreshold) * 2.5
         }
-        let windPenalty = min(40, max(0, forecast.wind - 8) * 2.2)
+        let windPenalty = NativeSport.selected == .tennis ? min(40, max(0, forecast.wind - 8) * 2.2) : min(65, max(0, forecast.wind - 5) * 4)
         let rainPenalty = 70 * pow(max(0, min(100, forecast.precip)) / 100, 1.5)
         let raw = Int(max(0, min(100, 100 - temperaturePenalty - windPenalty - rainPenalty)).rounded())
         return forecast.winterRisk == nil && forecast.winterCaution == nil ? raw : min(20, raw)

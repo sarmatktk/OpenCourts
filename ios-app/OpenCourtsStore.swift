@@ -49,7 +49,7 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
     private let dataSource: any CourtDataLoading
     private let defaults: UserDefaults
     private let locationManager = CLLocationManager()
-    private let cacheKey = "opencourts.cached-data"
+    private var cacheKey: String { "opencourts.cached-data.\(NativeSport.selected.rawValue)" }
     private let courtCacheLifetime: TimeInterval = 3 * 24 * 60 * 60
     private let valueUsesKey = "opencourts.review-value-uses.v2"
     private let reviewPromptedVersionKey = "opencourts.review-prompted-version"
@@ -226,10 +226,12 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
     }
 
     private func loadCourts(near place: Place, requestID: Int, isUS: Bool) async {
+        let requestedSport = NativeSport.selected
         let loadedCourts: [Court]
         do {
             loadedCourts = try await dataSource.courts(near: place)
             guard isCurrentLoad(requestID) else { return }
+            guard NativeSport.selected == requestedSport else { return }
             courts = loadedCourts
             hasResolvedCourts = true // An empty successful result is ready too.
             isLoadingCourts = false
@@ -393,7 +395,7 @@ final class OpenCourtsStore: NSObject, CLLocationManagerDelegate {
         suggestionRequestID += 1
         suggestions = []
         suggestionError = nil
-        do { await load(try await OpenCourtsAPI.shared.findPlace(query)) }
+        do { await load(try await OpenCourtsAPI.shared.findPlace(query, preferredCountryCode: place.countryCode)) }
         catch { errorMessage = error.localizedDescription }
     }
     func select(_ suggestion: PlaceSuggestion) async {
