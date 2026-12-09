@@ -10,16 +10,15 @@ prevent Safari from completing the tap.
 The clarity follow-up is on stable Preview branch commit `3039ebf`
 (`Improve pickleball map marker readability`), based on `48ac25d`. Cloudflare
 Pages deployments `14e41358-b9d7-4d87-b8c8-fb1c8fc0bb0c` (source `f40b48b`)
-`f89b273a-72c9-4c91-bfe9-301b76ace0e6` (source `fa6e340`), and
-`7603cf2f-4af9-4086-82c0-20546d780bed` (source `eeba2d4`) are Active for
-`feature/play-together`. The stable alias serves the updated JavaScript
-(`index-CmSs4nTV.js`), which contains the lime paddle colors. Its Preview
+`f89b273a-72c9-4c91-bfe9-301b76ace0e6` (source `fa6e340`),
+`7603cf2f-4af9-4086-82c0-20546d780bed` (source `eeba2d4`), and
+`93059af0-8ccc-4b5e-b40d-314f454c47ae` (source `52802a5`) are Active for
+`feature/play-together`. The stable alias serves the refined JavaScript
+(`index-DzcKa02L.js`), containing the mint paddle and orange ball. Its Preview
 pickleball courts endpoint returns HTTP 200 and 93 Fairfax-area court
 elements. `npm ci` completed (zero reported vulnerabilities) and
 `npm run build:frontend:preview` passed. The existing large MapLibre chunk
-advisory remains. The owner rejected the lime artwork in light and dark mode;
-a softer mint paddle with a warm contrasting ball is prepared locally and
-builds successfully. Preview publication and visual review are pending.
+advisory remains. The owner should review the revised marker in both themes.
 
 Keep this website-only change on the Pages Preview branch. The per-commit Pages
 URL for `fix/pickleball-court-marker-contrast-20261208` does not have the Preview
@@ -59,8 +58,11 @@ Following owner feedback on the lime version, replace its lime paddle with soft
 mint (`#dceee6`), reduce paddle perforations to four larger holes, and use a
 warm orange ball (`#f2aa54`) to distinguish the icon from tennis markers while
 retaining the dark green badge and white rim. Tennis artwork remains unchanged.
-`npm run build:frontend:preview` passes. This website-only update is built
-locally; Preview deployment and owner visual review are pending.
+`npm run build:frontend:preview` passes. Preview deployment
+`93059af0-8ccc-4b5e-b40d-314f454c47ae` is Active; stable alias serves
+`index-DzcKa02L.js` with the updated palette. The live Preview pickleball
+endpoint returns HTTP 200 with 93 elements. This website-only update is ready
+for owner visual review.
 
 ## Player location pin - November 21, 2026
 
