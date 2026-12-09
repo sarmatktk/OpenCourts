@@ -21,6 +21,25 @@
   to the reviewed Preview JavaScript. No API, D1, secrets, or Worker were
   changed or redeployed.
 
+## December 8, 2026 — Production legacy player-location correction
+
+- At the owner's request, corrected one active, discoverable legacy row in
+  Production D1 `opencourts-courts`
+  (`56c414b7-aca5-429b-acfa-b9e8e87b052b`) whose saved general-location field
+  contained a street address. Replaced the field with ZIP-only text. No
+  coordinates were stored before the correction; both coordinate columns
+  remain `NULL`. Account status, discoverability, and all other profile fields
+  were left unchanged. No schema, API/Worker, website, or native-app code was
+  changed or deployed.
+- Created a current private pre-change export at
+  `/private/tmp/opencourts-production-before-location-redaction-20261208.sql`
+  with mode `0600`, outside the repository. The export contains personal data;
+  do not copy, commit, or share it.
+- A guarded update matched exactly one row and changed exactly one row. A
+  read-only verification confirmed the street-level text is absent, the
+  general-location value is ZIP-only, the account remains active/discoverable,
+  and no precise coordinates are stored.
+
 ## December 8, 2026 — pickleball homepage SEO and social preview
 
 - Published frontend-only commit `05ca83f` on `main`. The homepage title,
