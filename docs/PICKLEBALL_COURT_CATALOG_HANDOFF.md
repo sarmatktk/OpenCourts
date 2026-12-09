@@ -246,5 +246,10 @@ API typecheck passed. `tests/court-catalog.test.ts` passed 13/13, including a
 new regression case for a restricted-only pickleball D1 slice. The first test
 attempt had two unrelated fixture setup failures because this fresh worktree
 lacked `.wrangler/`; creating that ignored test directory and rerunning passed.
-`git diff --check` passed. Preview deployment and hosted Fairfax acceptance are
-pending; no database write has occurred.
+`git diff --check` passed. API-only commit `8ac5e4a` was deployed using the
+documented Preview Worker command; Wrangler reported active version
+`50563e80-8497-4c7c-9f38-33779be424c3`. The stable Preview Fairfax request
+returned HTTP 200 with 93 pickleball OSM elements after fallback; 86 are not
+tagged with an explicit restricted access/fee value. The client still applies
+its normal private-club filter. No database write, migration, Production API,
+Pages, or iOS change occurred.

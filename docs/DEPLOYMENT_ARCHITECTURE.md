@@ -23,7 +23,12 @@ Cloudflare deploys the website and API as separate products:
   `https://feature-play-together.opencourts.pages.dev` publishes a separate
   `dist-preview/` artifact. Its one Pages middleware file forwards `/api/*` to
   `opencourts-api-preview`, which uses the isolated `opencourts-dev` D1 database
-  and development media resources. Do not point Preview at Production data.
+  and development media resources. Current Preview API version
+  `50563e80-8497-4c7c-9f38-33779be424c3` includes the restricted-only
+  pickleball catalog fallback (source commit `8ac5e4a`); the previous version
+  `50170d5b-dc8c-49fa-9168-5315a4353839` is the rollback point. A read-only
+  Fairfax Preview check returned 93 pickleball OSM elements after fallback.
+  Do not point Preview at Production data.
 - **Android:** the TWA displays the website, so website asset changes appear
   after refresh/reopen. Native wrapper changes still need their own signed
   Android release.
