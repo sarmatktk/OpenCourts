@@ -40,12 +40,13 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `a91ce83e-5555-42bb-b60d-d7ec9a327538`
-  (`https://a91ce83e.opencourts.pages.dev`), built from clean `main` commit
-  `05ca83f` through the guarded static-only workflow on December 8, 2026. It
-  includes the reviewed dual-sport website, pickleball homepage SEO metadata,
-  and the approved 1200×630 social preview image. The immediate Pages rollback
-  target is `ede6ad2d-cff8-499f-ab29-552ae0109075` (source `9da9ee6`).
+- Static Pages deployment: `57920fcf-0578-4e2d-885f-6f055fc6b3b7`
+  (`https://57920fcf.opencourts.pages.dev`), built from clean `main` commit
+  `28e1361` through the guarded static-only workflow on December 8, 2026. It
+  includes the dual-sport website, pickleball homepage SEO and social image,
+  perforated pickleball map markers, and the Safari sport-selector tap fix.
+  The immediate Pages rollback target is
+  `a91ce83e-5555-42bb-b60d-d7ec9a327538` (source `05ca83f`).
 - API Worker active version: `bad147f2-b6de-4762-9c4e-a519398de253`, deployed
   from the dual-sport API source (`1b166ea`, aligned source base `3e3104a`).
   The previous active Worker version, `eadedc1e-0866-4b4e-ab87-f4105ef8595b`,

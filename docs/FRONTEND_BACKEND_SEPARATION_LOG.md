@@ -1,5 +1,26 @@
 # Frontend and backend deployment separation log
 
+## December 8, 2026 — pickleball map marker Production follow-up
+
+- Promoted only three reviewed frontend files from the stable Preview branch:
+  `src/App.tsx`, `src/SportSelector.tsx`, and `src/court-ball-artwork.ts`. The
+  map uses a shaded perforated pickleball marker at the tennis marker size, and
+  the sport selector allows Safari pointer taps to complete. No API Worker,
+  database, or native app source changed.
+- Clean `main` commit `28e1361` passed `npm run build:frontend:release`; the
+  existing MapLibre large-chunk advisory remains. The built app bundle is
+  `index-DwQA7mWv.js` and exactly matches the reviewed stable Preview bundle
+  (SHA-256 `c0c0a7b4fc9cb24701fb563901fe712922f3ec253fe8f068430c14f0116062e3`).
+  The static artifact contains no `functions/` or `_worker.js`.
+- The guarded static-only deployment is
+  `57920fcf-0578-4e2d-885f-6f055fc6b3b7`
+  (`https://57920fcf.opencourts.pages.dev`); rollback target is the preceding
+  Production deployment `a91ce83e-5555-42bb-b60d-d7ec9a327538`.
+- Live Production homepage and `/api/auth/me` returned HTTP 200. The active
+  app bundle contains the perforated pickleball marker and is byte-identical
+  to the reviewed Preview JavaScript. No API, D1, secrets, or Worker were
+  changed or redeployed.
+
 ## December 8, 2026 — pickleball homepage SEO and social preview
 
 - Published frontend-only commit `05ca83f` on `main`. The homepage title,

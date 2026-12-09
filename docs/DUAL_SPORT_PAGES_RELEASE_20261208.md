@@ -73,5 +73,13 @@
 - Preview was reviewed on the stable `feature/play-together` alias; the update
   was visible with pickleball selected. This is a frontend-only release. No API
   Worker, database, native app, or secret changes are included.
-- Production deployment and live verification details will be added below after
-  the guarded Pages publication.
+- Production source commit `28e1361` deployed through the guarded static-only
+  workflow as Pages deployment `57920fcf-0578-4e2d-885f-6f055fc6b3b7`, at
+  `https://57920fcf.opencourts.pages.dev`. Previous Production deployment
+  `a91ce83e-5555-42bb-b60d-d7ec9a327538` is the rollback target.
+- Production homepage and `/api/auth/me` returned HTTP 200. Its active app
+  bundle `/assets/index-DwQA7mWv.js` matches the reviewed Preview asset
+  (`SHA-256 c0c0a7b4fc9cb24701fb563901fe712922f3ec253fe8f068430c14f0116062e3`)
+  and contains the perforated pickleball marker. The live bundle preserves the
+  tennis marker and includes the Safari selector fix. No API Worker or D1
+  changes were part of this release.
