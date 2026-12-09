@@ -55,9 +55,12 @@ already-deployed API Worker, D1 schema/catalog data, or native applications.
   `https://fbc8072d.opencourts.pages.dev`. The page and its built JavaScript
   returned HTTP 200; the served bundle contains the updated marker outline and
   pickleball sizing code.
-- The hosted page has not yet been visually reviewed in both map appearances.
-  This is Preview only; Production has not been changed.
-- Follow-up report from Preview review: selecting Pickleball did not activate in
-  Safari. Removed pointer-down cancellation from the menu choices; the selector's
-  existing focus containment and outside-click handling remain responsible for
-  dismissal. The follow-up build/deployment is recorded in the next entry.
+- Initial Preview review reported that tapping Pickleball did not switch sports
+  in Safari. Removed pointer-down cancellation from the menu options; existing
+  focus containment and outside-click handling still dismiss the menu.
+- The Safari interaction fix passed the same TypeScript and Vite compile. Pages
+  Preview deployment `db58d075-0e9f-434c-ac05-c115b632bf60` completed for source
+  `7d1323d` and is Active at `https://db58d075.opencourts.pages.dev`. Its page and
+  built JavaScript returned HTTP 200.
+- Production has not been changed. Visual review of both map appearances remains
+  outstanding.
