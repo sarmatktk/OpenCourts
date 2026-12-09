@@ -31,6 +31,17 @@
 
 ## Deployment evidence
 
+### Pickleball homepage SEO and social preview asset
+
+- Production source is a separate frontend-only follow-up to the dual-sport
+  release above. It updates the homepage title, description, Open Graph, X card,
+  and structured data to mention both sports, and publishes the approved
+  1200×630 `public/social-preview-pickleball.png` image. Website source commit
+  and guarded Pages deployment details are recorded in the separation log
+  after publication.
+- No API Worker, database, native app, deployment configuration, or secrets
+  are part of this website follow-up.
+
 - Guarded static-only Pages deployment completed from clean `main` commit
   `9da9ee6`: deployment `ede6ad2d-cff8-499f-ab29-552ae0109075`, immutable URL
   `https://ede6ad2d.opencourts.pages.dev`. Prior active Production deployment
