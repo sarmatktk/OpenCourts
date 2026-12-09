@@ -1,3 +1,15 @@
+## Current release status — December 8, 2026
+
+The reviewed dual-sport site, pickleball homepage SEO/social image, perforated
+pickleball map marker, and Safari sport-selector fix are live in Production.
+Production source commit `28e1361` is deployed as Pages deployment
+`57920fcf-0578-4e2d-885f-6f055fc6b3b7`; rollback target is
+`a91ce83e-5555-42bb-b60d-d7ec9a327538`. The live app bundle matches the
+reviewed Preview bundle. This was a static Pages release; no API Worker or
+database changes were made. Full Production evidence is in
+`docs/DUAL_SPORT_PAGES_RELEASE_20261208.md` and
+`docs/FRONTEND_BACKEND_SEPARATION_LOG.md`.
+
 ## Homepage pickleball SEO and social image — December 8, 2026
 
 The homepage now describes both tennis and pickleball in its title, description,
@@ -6,8 +18,7 @@ approved 1200×630 sunset social image adds a realistic pickleball beside the
 tennis ball and is served from `public/social-preview-pickleball.png`. This is
 a website-only change; no API/Worker, database, migration, or iOS source is
 included. `npm run build:frontend:preview` and `git diff --check` pass. Hosted
-Preview verification and the separately authorized Production Pages release
-are pending.
+Preview and guarded Production Pages release are complete.
 
 ## Pickleball map marker and Preview sport switching — December 8, 2026
 
@@ -33,8 +44,9 @@ perforated pickleball and shared tennis-marker size. Its Preview
 pickleball courts endpoint returns HTTP 200 and 93 Fairfax-area court
 elements. `npm ci` completed (zero reported vulnerabilities) and
 `npm run build:frontend:preview` passed. The existing large MapLibre chunk
-advisory remains. The owner should review the map in both themes after the
-latest marker follow-up is published.
+advisory remains. The owner reviewed the final marker in Preview; it was
+promoted to Production in commit `28e1361`, deployment
+`57920fcf-0578-4e2d-885f-6f055fc6b3b7`.
 
 Keep this website-only change on the Pages Preview branch. The per-commit Pages
 URL for `fix/pickleball-court-marker-contrast-20261208` does not have the Preview
