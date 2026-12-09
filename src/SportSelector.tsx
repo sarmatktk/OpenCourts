@@ -44,7 +44,7 @@ export default function SportSelector() {
     </button>
     {open&&<div className="sport-choice-menu" role="menu" aria-label="Choose sport">
       <span className="sport-choice-caption">PLAY YOUR WAY</span>
-      {(['tennis','pickleball'] as const).map(option=><button key={option} type="button" role="menuitemradio" aria-checked={sport===option} onPointerDown={event=>event.preventDefault()} onClick={()=>choose(option)}>
+      {(['tennis','pickleball'] as const).map(option=><button key={option} type="button" role="menuitemradio" aria-checked={sport===option} onClick={()=>choose(option)}>
         <SportMark sport={option}/><span>{option==='tennis'?'Tennis':'Pickleball'}</span>{sport===option&&<Check size={16} aria-hidden="true"/>}
       </button>)}
     </div>}

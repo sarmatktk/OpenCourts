@@ -1,3 +1,24 @@
+## Pickleball map marker and Preview sport switching — December 8, 2026
+
+Pickleball court map markers now render larger with a dark badge, white rim and
+outlined paddle for contrast on light and dark map tiles. Tennis marker rendering
+is unchanged. The website sport selector no longer cancels pointer-down on its
+menu options, which could prevent Safari from completing the tap.
+
+Keep this website-only change on the Pages Preview branch. The per-commit Pages
+URL for `fix/pickleball-court-marker-contrast-20261208` does not have the Preview
+API middleware bridge: `/api/auth/me` returns 404 there, so the app correctly
+blocks the Pickleball UI as unsupported. The stable Preview
+`https://feature-play-together.opencourts.pages.dev` routes through the isolated
+Preview Worker and confirms `supportedSports: ["tennis", "pickleball"]`. Do not
+use a direct branch URL to validate dual-sport behavior.
+
+The changes were transferred from `b28a5fd` (map artwork/size) and `7d1323d`
+(Safari selector tap) onto the stable Preview branch at `f8b7aba`, whose website
+source matches the dual-sport release source. No API, database, Production Pages,
+or native app files are changed here. The Preview build and hosted verification
+results are recorded after the build is published.
+
 ## Player location pin - November 21, 2026
 
 Added the existing MapPin icon before player location metadata, with compact spacing and theme-inherited color. Decorative icon is hidden from screen readers. Production build passed after rerunning outside the sandbox to allow esbuild; initial sandbox build could not start its process. No backend, database or secret changes.
