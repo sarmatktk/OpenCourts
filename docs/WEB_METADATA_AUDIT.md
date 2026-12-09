@@ -173,6 +173,18 @@ checkpoint, so hosted Preview and visual acceptance remain required. The
 production release has not occurred, and the site has not been checked for
 Google indexing.
 
+The owner authorized Production release conditionally on readiness. Pushed
+feature branch `feature/pickleball-seo-landing-20261209` at commit `73011d3` to
+start its automatic Pages Preview deployment. Cloudflare listed Preview
+deployment `10eb1f42-227d-4855-9d6f-b6e249b41ea1` as Active, but its published
+hostname `https://10eb1f42.opencourts.pages.dev` returned HTTP 404 `Deployment
+Not Found` for the landing URLs, CSS, favicon, and sitemap. The stable Preview
+alias still serves the older `feature/play-together` revision and returns 404
+for the new pages. Preview acceptance therefore remains blocked by the hosted
+deployment response; no Production merge or deployment was made. Current
+`origin/main` is `0b1496d3d5e02e6388f0ddc320525d71565771e`, a descendant of the
+candidate base `9da9ee6`.
+
 ### Indexing and maintenance handoff
 
 These source changes are not deployed, and no claim is made that Google has
@@ -194,7 +206,8 @@ Exact URLs to inspect after an authorized Production release:
 - `https://opencourts.us/find-pickleball-players`
 - `https://opencourts.us/public-pickleball-courts-fairfax-va`
 
-No Production deployment has been performed. Next: publish the feature branch
-to Pages Preview, check each page and its CSS there, then merge the reviewed
-frontend-only result to current `main` and use the guarded static-only release
-workflow. Do not claim indexation before live Search Console verification.
+No Production deployment has been performed. Next: resolve why the active
+feature Pages Preview deployment hostname returns 404, verify all five pages
+and their CSS on a reachable Preview, then merge only the reviewed frontend
+changes to current `main` and use the guarded static-only release workflow. Do
+not claim indexation before live Search Console verification.
