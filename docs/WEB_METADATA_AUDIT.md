@@ -278,9 +278,22 @@ tennis-specific guides and city pages remain tennis-specific; the audit found
 no stale tennis-only scope wording in them that should be changed.
 
 `npm run build:frontend:release` passed on branch
-`fix/legal-pages-dual-sport-20261209`, based on `main` at `8fc672d`. Built
-output checks confirmed all seven updated pages include pickleball, link the
-shared stylesheet, and no longer use the tennis-only social-image alt text.
-The existing MapLibre large-chunk warning remains. These changes are local and
-uncommitted, and have not been deployed. The live Production legal pages remain
-unchanged until a separately authorized guarded Pages release.
+`fix/legal-pages-dual-sport-20261209`; the resulting source commit is
+`b264c17` (`fix: describe pickleball across policy pages`). The feature branch
+and `main` were pushed. The guarded static-only Pages release completed from
+`main` commit `b264c17` as Production deployment
+`08940047-ad62-40f1-a1c3-5bd68e040398` (`https://08940047.opencourts.pages.dev`).
+No Worker/API, database, or native app release was performed.
+
+Post-release verification on December 9, 2026 fetched all seven custom-domain
+URLs (`/privacy`, `/terms`, `/about`, `/play-together-help`, `/contact`,
+`/delete-account`, `/support`): each returned HTTP 200, contained pickleball
+copy or dual-sport social metadata, loaded the shared stylesheet, used its
+self-referencing canonical, and lacked the old tennis-only social-image alt.
+The first `/contact` check briefly returned stale metadata despite the Pages
+release hostname being correct; a later direct custom-domain check returned
+updated content, and the full seven-URL check then passed. This was a transient
+edge response; no additional cache or infrastructure changes were made. The
+existing MapLibre large-chunk warning remains. Search indexing has not been
+verified. Submit the changed policy/information URLs through the established
+Search Console/Bing Webmaster workflows if recrawl is desired.
