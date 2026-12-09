@@ -27,9 +27,11 @@ See [deployment architecture](DEPLOYMENT_ARCHITECTURE.md) and
   Chromium in the macOS sandbox, so its 17 browser cases remain unverified in
   this environment.
 - During the API rollout, interim version `c681a561-8dce-472c-a5a3-7ce182bc84b8`
-  was replaced by the source-aligned final version before Pages publication.
-  No user-data or database writes were performed. The complete audit and exact
-  asset hashes are in the [separation log](FRONTEND_BACKEND_SEPARATION_LOG.md).
+  from API commit `c70dc14` (branch `release/api-groups-all-production-20261209`,
+  base `50e22ac`) was replaced by the source-aligned final version before Pages
+  publication. No court lookup, user-data mutation, or database write occurred
+  while it was active. The complete audit and exact asset hashes are in the
+  [separation log](FRONTEND_BACKEND_SEPARATION_LOG.md).
 
 ### 2026-11-29 — Production mobile game maps and compact cards
 

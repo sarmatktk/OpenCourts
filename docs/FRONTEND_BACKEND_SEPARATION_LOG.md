@@ -19,11 +19,13 @@
   is `02527dd8-1ae3-40fe-af44-094bb4ce8da2`; previous known-good rollback is
   `bad147f2-b6de-4762-9c4e-a519398de253`, with the route retained.
 - Source-alignment correction: version `c681a561-8dce-472c-a5a3-7ce182bc84b8`
-  was briefly deployed from a different API baseline, then replaced by the
-  Production-source-aligned version above before the website publication. The
-  documented prior source `1b166ea` includes the court-catalog API change; the
-  final candidate preserves it. No court lookup was made while the interim
-  version was active, and no database or user-data writes were performed.
+  was briefly deployed from API commit `c70dc14` on
+  `release/api-groups-all-production-20261209`, based on `50e22ac`. It was
+  replaced by the Production-source-aligned API commit `6423590` before the
+  website publication. The documented prior source `1b166ea` includes the
+  court-catalog API change; the final candidate preserves it. No court lookup
+  was made while the interim version was active, and no database or user-data
+  writes were performed.
 - After the final Worker deployment, read-only checks returned HTTP 200 from
   `/api/auth/me` with Tennis and Pickleball support, HTTP 200 from public
   Pickleball group search, and HTTP 200 with 74 Pickleball court results for a
