@@ -218,3 +218,42 @@ Exact URLs to inspect after an authorized Production release:
 
 Production deployment status and the latest checks are maintained in this
 checkpoint. Do not claim indexation before live Search Console verification.
+
+### Production release — December 9, 2026
+
+Published the reviewed static-only Pages artifact from clean `main` at commit
+`74b76d0` using the guarded `deploy:pages:assets` workflow. Cloudflare Pages
+deployment ID `50d90596-d2cd-46ea-8546-363b9c753474` is Production, branch
+`main`, source `74b76d0`; deployment URL:
+`https://50d90596.opencourts.pages.dev`. No Worker, database, or native app
+deployment was performed. The release contains the five new pickleball pages,
+updated sitemap, and the homepage/about/internal sport-selection changes.
+
+Post-deploy HTTP checks on `https://opencourts.us` returned 200 for all five
+pickleball landing URLs, `/sitemap.xml`, `/landing.css`, the shared and Fairfax
+social preview images, `/favicon.svg`, and `/api/auth/me`. Each landing page's
+initial HTML contains its expected unique title, meta description, and
+self-referencing canonical. All five exact production URLs are present in the
+23-entry live sitemap. Wrangler lists the deployment as the newest active
+Production deployment. Search engine indexing has not been verified; submit
+the sitemap and inspect the five URLs in Search Console and Bing Webmaster
+Tools.
+
+Release verification: the 28 focused metadata, analytics, and community tests
+passed; `npm run build:frontend:release` passed. The complete suite had 473
+passing and 7 failing tests: two court-browser-cache, one court-catalog
+reconciliation, and four venue grouping failures. These failures are in code
+paths untouched by this Pages feature and are recorded as existing limitations,
+not reported as passing. The frontend build continues to warn about large
+MapLibre chunks (about 1.11 MB and 553 KB uncompressed). Preview HTTP checks
+passed. Browser screenshot review could not be performed because local Chrome
+failed to initialize under the macOS Mach-port sandbox; visual browser QA
+remains outstanding. Infrastructure cost impact is limited to existing Pages
+static asset hosting and existing application APIs; no paid service or new
+backend resource was added.
+
+Release rollback: use the existing Cloudflare Pages deployment history to
+restore the prior Production static asset deployment. Do not change the API
+Worker route or Worker version as part of a frontend rollback. A sitemap update
+does not guarantee indexing; do not report the pages indexed absent Search
+Console/Bing verification.
