@@ -3,6 +3,7 @@
 ## Published branch
 
 - Branch: `feature/ios-dual-sport-20261208`
+- Source commit: `7e97ca5` (`Add dual-sport iOS source and handoff`)
 - Base: `feature/ios-performance-reconciled-20261201` at
   `147dbc9478fb64b3388f0ddc320525d71565771e`
 - This branch carries the recovered native dual-sport and related iOS changes

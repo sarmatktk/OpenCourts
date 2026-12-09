@@ -2,6 +2,17 @@
 
 # Current iOS handoff — December 8, 2026
 
+## Git publication update
+
+The recovered native iOS source and handoff were published on branch
+`feature/ios-dual-sport-20261208`, commit `7e97ca5` (based on
+`147dbc9478fb64b3388f0ddc320525d71565771e`). The commit contains the native
+dual-sport/location/game UI changes, Pickleball paddle asset, version `2.0.7
+(14)`, and recovery/build evidence. It excludes `MarketingAssets/`, generated
+build output, the preserved `mobile-search-preview.png`, and the website social
+image. This is a Git source publication only; the documented physical-phone
+install and App Store distribution archive remain unverified.
+
 Start here. This supersedes the chronological recovery notes for current native source/build location. Deployment procedures remain docs/DEPLOYMENT_ARCHITECTURE.md and docs/DEPLOYMENT_WORKFLOW.md; dated deployment IDs are historical evidence. For the address/international continuation and reproduced Cloudflare 1010 diagnosis, read [ADDRESS_INTERNATIONAL_HANDOFF.md](ADDRESS_INTERNATIONAL_HANDOFF.md).
 
 ## Source and recovery
