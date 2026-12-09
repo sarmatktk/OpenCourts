@@ -1,11 +1,12 @@
 ## Pickleball map marker and Preview sport switching — December 8, 2026
 
-Pickleball court map markers use a larger dark badge with a white rim, soft
-mint paddle face, visible mint handle, dark perforations and warm orange ball.
-This separates the paddle silhouette from the badge and from tennis markers in
-both map themes. Tennis marker rendering is unchanged. The website sport
-selector no longer cancels pointer-down on its menu options, which could
-prevent Safari from completing the tap.
+The currently deployed pickleball map marker uses a mint paddle and dark badge.
+Owner feedback says it looks cartoonish. A local website-only follow-up
+replaces that illustration with a shaded perforated ball matching the tennis
+marker silhouette and size; dark holes distinguish pickleball. The Preview
+build passes and deployment is pending. Tennis artwork is unchanged. The
+website sport selector no longer cancels pointer-down on its menu options,
+which could prevent Safari from completing the tap.
 
 The clarity follow-up is on stable Preview branch commit `3039ebf`
 (`Improve pickleball map marker readability`), based on `48ac25d`. Cloudflare
@@ -20,9 +21,8 @@ ball. Its Preview
 pickleball courts endpoint returns HTTP 200 and 93 Fairfax-area court
 elements. `npm ci` completed (zero reported vulnerabilities) and
 `npm run build:frontend:preview` passed. The existing large MapLibre chunk
-advisory remains. The owner should review the revised marker in both themes.
-The latest grip contrast change is built locally and awaiting Preview
-publication.
+advisory remains. The owner should review the map in both themes after the
+latest marker follow-up is published.
 
 Keep this website-only change on the Pages Preview branch. The per-commit Pages
 URL for `fix/pickleball-court-marker-contrast-20261208` does not have the Preview
@@ -77,6 +77,15 @@ to make the grip visible at marker size. `npm run build:frontend:preview`
 passes. Preview deployment `c49c5d4f-6e93-49ad-9d0d-044214b8aef9` is Active,
 and the stable alias serves `index-CkrXhdrl.js` with the mint grip artwork.
 Owner visual review is pending; tennis artwork is unchanged.
+
+### Simplified pickleball map marker — Dec 8, 2026
+
+Owner feedback says the paddle illustration looks cartoonish. Replace it on
+the website map and legend with a shaded, perforated ball using the existing
+tennis marker's silhouette and 1x size; the hole pattern distinguishes
+pickleball. The Preview build passes. Preview deployment is pending. This
+does not change the separate court-list sport icon, API, database, iOS app, or
+tennis artwork.
 
 ## Player location pin - November 21, 2026
 
