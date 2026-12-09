@@ -34,3 +34,20 @@
 Production Pages publication and post-deploy asset checks are recorded here
 after the guarded release completes. Pages publication does not change the
 already-deployed API Worker, D1 schema/catalog data, or native applications.
+
+## Follow-up: pickleball court map marker contrast — December 8, 2026
+
+- Website-only follow-up on branch `fix/pickleball-court-marker-contrast-20261208`,
+  based on reviewed Pages source `9da9ee6`.
+- Increased the pickleball map marker size and gave its paddle artwork a dark
+  badge, white rim, and dark outlines so it remains legible on light and dark
+  map tiles and for unknown-lighting courts. Tennis marker rendering is unchanged.
+- No API, database, deployment configuration, or native app files changed.
+- `npm ci` completed with zero reported vulnerabilities. `npx tsc -b` and
+  `VITE_PLAY_TOGETHER=true npx vite build --outDir
+  /private/tmp/opencourts-pickleball-marker-build-20261208` passed. Vite emitted
+  the existing large MapLibre chunk advisory.
+- The documented `npm run build:frontend:preview` script is absent from this
+  branch's `package.json`; the direct compile/build above created a local
+  frontend artifact outside the repository. No hosted Preview visual review
+  or deployment has occurred.
