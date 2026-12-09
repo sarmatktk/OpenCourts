@@ -11,6 +11,8 @@
 - Source commit `bce808d` was pushed to `feature/play-together` with owner
   authorization. Pages Preview deployment
   `00a18035-6869-4965-8c8a-284b1a32b5f4` completed and is active.
+- The follow-up Find groups role-label change is website commit `39e4ed4`,
+  published as Preview deployment `29804656-1fd3-463b-8db2-787ad2398769`.
 
 ## Findings
 
@@ -54,3 +56,8 @@
 - Preview `/api/auth/me` and public Pickleball group search returned HTTP 200
   after the Worker deployment. Authenticated membership results and the visual
   role-tag check still require the owner's signed-in Preview session.
+- The stable Preview Pages alias serves bundle
+  `assets/index-CQCWURNo.js`, SHA-256
+  `a16d284b0d25346fe5abf233174c11861926e14693863869ea8d4e9f6bc646a8`, matching
+  the local Preview build. `/`, Find groups, My Groups, and both public API
+  checks returned HTTP 200.
