@@ -1,9 +1,9 @@
 ## Pickleball map marker and Preview sport switching — December 8, 2026
 
-Pickleball court map markers use a larger dark badge with a white rim, bright
-lime paddle face and dark perforations. The stronger face contrast makes the
-paddle-and-ball shape easier to recognize in both themes and across unknown
-lighting conditions. Tennis marker rendering is unchanged. The website sport
+Pickleball court map markers use a larger dark badge with a white rim, soft
+mint paddle face, visible mint handle, dark perforations and warm orange ball.
+This separates the paddle silhouette from the badge and from tennis markers in
+both map themes. Tennis marker rendering is unchanged. The website sport
 selector no longer cancels pointer-down on its menu options, which could
 prevent Safari from completing the tap.
 
@@ -19,6 +19,8 @@ pickleball courts endpoint returns HTTP 200 and 93 Fairfax-area court
 elements. `npm ci` completed (zero reported vulnerabilities) and
 `npm run build:frontend:preview` passed. The existing large MapLibre chunk
 advisory remains. The owner should review the revised marker in both themes.
+The latest grip contrast change is built locally and awaiting Preview
+publication.
 
 Keep this website-only change on the Pages Preview branch. The per-commit Pages
 URL for `fix/pickleball-court-marker-contrast-20261208` does not have the Preview
@@ -63,6 +65,15 @@ retaining the dark green badge and white rim. Tennis artwork remains unchanged.
 `index-DzcKa02L.js` with the updated palette. The live Preview pickleball
 endpoint returns HTTP 200 with 93 elements. This website-only update is ready
 for owner visual review.
+
+### Paddle grip contrast follow-up — Dec 8, 2026
+
+Owner feedback identified that the paddle handle disappeared against the dark
+green badge because its stroke was also dark green. Keep the badge and palette,
+but draw the handle with a mint center and dark outline, extending it slightly
+to make the grip visible at marker size. `npm run build:frontend:preview`
+passes. Preview deployment and visual review are pending; tennis artwork is
+unchanged.
 
 ## Player location pin - November 21, 2026
 
