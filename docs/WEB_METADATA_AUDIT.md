@@ -257,3 +257,30 @@ restore the prior Production static asset deployment. Do not change the API
 Worker route or Worker version as part of a frontend rollback. A sitemap update
 does not guarantee indexing; do not report the pages indexed absent Search
 Console/Bing verification.
+
+### Dual-sport legal and information-page copy audit — December 9, 2026
+
+Reviewed `privacy`, `terms`, `about`, `play-together-help`, `contact`,
+`delete-account`, and `support` against the current website feature behavior.
+Privacy, terms, About, and Play Together help had sport-specific language or
+share-image alternative text that described tennis alone. Clarified that the
+Privacy notice covers tennis and pickleball court discovery, sport selection
+stored in browser storage, and the sport attached to created games/groups.
+Clarified the Terms scope and game-planning section; updated About metadata and
+the help introduction. Updated shared social-image alternative text on these
+related pages to describe both sports. No privacy collection, game, court, or
+account behavior changed.
+
+Updated source files: `public/privacy.html`, `public/terms.html`,
+`public/about.html`, `public/play-together-help.html`, `public/contact.html`,
+`public/delete-account.html`, and `public/support.html`. Intentional
+tennis-specific guides and city pages remain tennis-specific; the audit found
+no stale tennis-only scope wording in them that should be changed.
+
+`npm run build:frontend:release` passed on branch
+`fix/legal-pages-dual-sport-20261209`, based on `main` at `8fc672d`. Built
+output checks confirmed all seven updated pages include pickleball, link the
+shared stylesheet, and no longer use the tennis-only social-image alt text.
+The existing MapLibre large-chunk warning remains. These changes are local and
+uncommitted, and have not been deployed. The live Production legal pages remain
+unchanged until a separately authorized guarded Pages release.
