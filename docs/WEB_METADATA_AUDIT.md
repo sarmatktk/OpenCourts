@@ -65,3 +65,156 @@ changed only the third chip from "Group chat" to "Game chat" for feature accurac
 Exported with Sharp to the social-card size and optimized palette PNG.
 
 This audit does not publish Android artifacts or upload anything to Google Play.
+
+## Pickleball landing-page content improvements — December 9, 2026
+
+Owner feedback: the first pickleball landing pages read too much like feature
+descriptions and needed practical information. Expanded their standalone guidance
+in `scripts/generate-landing-pages.mjs` and regenerated only the five pickleball
+pages. The legacy generator also contains historical tennis definitions, so its
+output loop is now restricted to `sport === 'pickleball'`; it must not rewrite
+the maintained tennis pages.
+
+Content additions: the hub explains dedicated versus shared courts and how to
+interpret mapped attributes; the court-finder page gives a venue-checking and
+backup-plan checklist; the weather page explains how wind, radar estimates,
+surface inspection, temperature, and daylight affect a real plan; the player
+page includes a practical game-invite template and safer coordination guidance;
+the Fairfax County page explains first-come access and rotational play, linking
+directly to County rules. The hub links to USA Pickleball's official rules for
+the standard 20-by-44-foot court dimensions. No live occupancy, court dryness,
+reservation, lighting, or safety claim was added.
+
+Sources checked December 9, 2026: [USA Pickleball rules](https://usapickleball.org/rules/),
+[Fairfax County Pickleball](https://www.fairfaxcounty.gov/parks/pickleball),
+[Fairfax County athletic-court rules](https://www.fairfaxcounty.gov/parks/rules/athletic-courts),
+and [Greenbriar Park opening notice](https://www.fairfaxcounty.gov/parks/park-news/2025/new-greenbriar-park-pickleball-courts-now-open).
+The county source supports five dedicated courts at Greenbriar and first-come,
+first-served access except by permit; rules should be rechecked before a visit.
+
+Verification on branch `feature/pickleball-seo-landing-20261209` (based on
+`release/dual-sport-pages-20261208`, revision `9da9ee6`):
+`node scripts/generate-landing-pages.mjs` completed; `npm run build:frontend:release`
+passed. The build reports the existing large MapLibre chunks (1.11 MB and 552 KB
+uncompressed), not a newly introduced dependency. No full test suite, browser
+visual inspection, deployment, commit, or push was performed in this content
+follow-up. The local static preview at port 8788 serves the rebuilt artifact;
+each landing page should be reviewed for content and layout before release.
+
+## Third pickleball SEO/content pass — December 9, 2026
+
+The owner asked for another improvement pass with durable Google indexability in
+mind. Rechecked Google's current [people-first content guidance](https://developers.google.com/search/docs/fundamentals/creating-helpful-content),
+[spam policies](https://developers.google.com/search/docs/essentials/spam-policies),
+[sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview),
+and [recrawl guidance](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl).
+These emphasize useful, original page content and clear discovery paths; a
+sitemap or indexing request does not guarantee indexing or continued inclusion.
+
+### Page inventory and intended search intent
+
+| URL | Primary intent / keyword | Title and H1 | Description and conversion destination |
+| --- | --- | --- | --- |
+| `/pickleball` | Pickleball on OpenCourts; courts, weather, players | **Title:** Pickleball Courts, Weather & Games \| OpenCourts. **H1:** Find courts. Find players. Play more. | Find pickleball courts, compare local weather, and connect with players through games and groups. Explore pickleball with OpenCourts. CTA: `/?sport=pickleball#explore`. |
+| `/pickleball-courts-near-me` | Find pickleball courts near me | **Title:** Pickleball Courts Near Me \| Map & Local Conditions \| OpenCourts. **H1:** Find pickleball courts near you. | Find pickleball courts near you with a map and nearby list. Compare mapped details, then confirm access and current rules with the venue. CTA: `/?sport=pickleball#explore`. |
+| `/pickleball-weather` | Pickleball weather; best time to play | **Title:** Pickleball Weather & Best Time to Play \| OpenCourts. **H1:** Find a better time to play. | Compare local pickleball forecasts for rain, wind, temperature, and daylight. Check recent radar rain estimates near courts before you play. CTA: `/?sport=pickleball#conditions`. |
+| `/find-pickleball-players` | Find pickleball players and games near me | **Title:** Find Pickleball Players Near You \| OpenCourts. **H1:** Find people to play pickleball with. | Find pickleball games, discover nearby players, and explore local groups with OpenCourts Play Together. Sign-in may be required for community features. CTA: `/play-together?sport=pickleball#search`. |
+| `/public-pickleball-courts-fairfax-va` | Public pickleball courts near Fairfax, VA | **Title:** Public Pickleball Courts in Fairfax, VA \| OpenCourts. **H1:** Public pickleball courts near Fairfax, VA. | Find public pickleball courts near Fairfax, Virginia. Start with Greenbriar Park’s five dedicated courts and verify current access with Fairfax County. CTA: `/?sport=pickleball&park=greenbriar#explore`. |
+
+Secondary topics are consolidated by intent: public/free/indoor/outdoor/lights are addressed on the court-finder page; wind/rain/best-time topics on the weather page; games/groups/partners on the player page. No separate near-identical URLs are added for those word variations. Each canonical is its listed production URL; each page uses WebPage and BreadcrumbList structured data, source links noted below, a visible FAQ, and sitemap inclusion. Implementation status: built static HTML; deployment/index state pending owner review and release.
+
+All five pickleball pages now include visible, page-specific FAQs (no FAQ
+rich-result schema), explicit `index, follow` robots metadata, one H1, valid
+WebPage/BreadcrumbList JSON-LD, self-referencing production canonicals,
+distinct titles/descriptions, topical links, and sitemap entries. Existing
+robots.txt allows crawling. The Fairfax page distinguishes Fairfax County from
+the independent City of Fairfax. The map is explicitly non-authoritative for
+live access, occupancy, reservations, and court condition.
+
+Fairfax primary sources reviewed December 9, 2026: [Park Authority pickleball
+rules and countywide court guidance](https://www.fairfaxcounty.gov/parks/pickleball),
+[Park Amenity Locator](https://www.fairfaxcounty.gov/parks/locator), and
+[Greenbriar Park opening notice](https://www.fairfaxcounty.gov/parks/park-news/2025/new-greenbriar-park-pickleball-courts-now-open).
+The authority page says nearly 90 countywide, not an exact fixed total; the
+landing page preserves that wording. Product details were checked against
+`src/App.tsx`, `src/PlayTogether.tsx`, `src/services.ts`, and
+`functions/api/rain.ts` on this branch.
+
+Verification on `feature/pickleball-seo-landing-20261209` at source revision
+`9da9ee6` (uncommitted worktree): page generator and
+`npm run build:frontend:release` passed. A local artifact check passed for all
+five pages: unique self-canonicals, index directive, one H1, visible FAQ,
+sitemap URL, and parseable JSON-LD. Local HTTP checks returned 200 for each page,
+`landing.css`, and the app bundle. Existing Fairfax, Los Angeles, and Atlanta
+tennis pages compare unchanged against the branch base. The production bundle
+continues to report the existing MapLibre chunk-size warning (1.11 MB and 552 KB
+uncompressed). Full test suite, browser visual/accessibility review, hosted
+Preview acceptance, and live Google index status were not verified.
+
+The suite was updated to include the five new URLs, the already-existing
+`/organize-tennis-games` sitemap URL, and the current three CTA links per
+landing page. A later complete test run and a fix for the newly generated
+pages' missing SVG favicon are recorded in the release checkpoint below.
+
+### Release-readiness checkpoint — December 9, 2026
+
+Confirmed all five public pickleball URLs appear in `public/sitemap.xml` (23
+canonical entries total). The generator now includes the shared SVG favicon in
+addition to the existing ICO, Apple touch icon, and manifest; all five pages
+were regenerated. Focused social metadata, sitemap, shared-icon, and analytics
+checks passed (28/28 tests). `npm run build:frontend:release` passed again;
+the existing large MapLibre chunks remain the only build advisory.
+
+The full test run reported existing failures in court-browser-cache (2), court
+catalog reconciliation (1), and venue court grouping (4); these code paths are
+outside the page changes. The sitemap and metadata tests are green. No browser
+was available at the prior local preview address `127.0.0.1:8788` during this
+checkpoint, so hosted Preview and visual acceptance remain required. The
+production release has not occurred, and the site has not been checked for
+Google indexing.
+
+The owner authorized Production release conditionally on readiness. The feature
+branch `feature/pickleball-seo-landing-20261209` is at `ec8b34a` and has a
+working Preview deployment. The first deployment hostname transiently returned
+HTTP 404 while publishing; a later deployment hostname returned HTTP 200 for
+all five pages, shared CSS, favicon assets, manifest, and sitemap. The sitemap
+response contains all five pickleball canonical URLs. Direct visual browser
+automation could not run because the local Chrome process failed its macOS
+Mach-port sandbox initialization; the Preview HTTP checks did pass.
+
+For release review, an isolated clean clone was created at
+`/private/tmp/opencourts-pickleball-production-20261209`, based on current
+`origin/main` `0b1496d3d5e02e6388f0ddc320525d71565771e`. The reviewed feature
+commit is merged there; the conflicting `index.html` was intentionally kept
+from `main` so its already-current homepage social image and metadata remain
+intact. The generated landing pages retain their own share images. The 28
+focused metadata, analytics, and community checks passed; release TypeScript
+and static asset build passed. Full suite: 473 passed, 7 failed in existing
+court-browser-cache (2), court-catalog reconciliation (1), and venue grouping
+(4) tests; the implementation does not change those code paths. The known
+MapLibre bundle-size advisory remains. Production publication and live URL
+checks are recorded below when complete.
+
+### Indexing and maintenance handoff
+
+No claim is made that Google has crawled or indexed any URL. After the authorized
+release, verify
+all five production URLs with Search Console URL Inspection (including its live
+test and selected canonical), then submit or refresh
+`https://opencourts.us/sitemap.xml`. Monitor Page Indexing and URL Inspection for
+crawl, duplicate/canonical, and exclusion reasons. Recheck impressions, clicks,
+queries, and returning-index status after publication; update content only when
+source facts or product functionality change, and use accurate `lastmod`
+values. Repeated indexing requests are not a guarantee. Bing Webmaster Tools
+should receive the same live sitemap after publication.
+
+Exact URLs to inspect after an authorized Production release:
+
+- `https://opencourts.us/pickleball`
+- `https://opencourts.us/pickleball-courts-near-me`
+- `https://opencourts.us/pickleball-weather`
+- `https://opencourts.us/find-pickleball-players`
+- `https://opencourts.us/public-pickleball-courts-fairfax-va`
+
+Production deployment status and the latest checks are maintained in this
+checkpoint. Do not claim indexation before live Search Console verification.
