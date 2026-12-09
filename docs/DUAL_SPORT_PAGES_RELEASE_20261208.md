@@ -57,3 +57,7 @@ already-deployed API Worker, D1 schema/catalog data, or native applications.
   pickleball sizing code.
 - The hosted page has not yet been visually reviewed in both map appearances.
   This is Preview only; Production has not been changed.
+- Follow-up report from Preview review: selecting Pickleball did not activate in
+  Safari. Removed pointer-down cancellation from the menu choices; the selector's
+  existing focus containment and outside-click handling remain responsible for
+  dismissal. The follow-up build/deployment is recorded in the next entry.
