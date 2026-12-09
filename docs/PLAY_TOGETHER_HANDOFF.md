@@ -1,3 +1,14 @@
+## Homepage pickleball SEO and social image — December 8, 2026
+
+The homepage now describes both tennis and pickleball in its title, description,
+Open Graph/Twitter metadata, and WebSite/WebApplication structured data. The
+approved 1200×630 sunset social image adds a realistic pickleball beside the
+tennis ball and is served from `public/social-preview-pickleball.png`. This is
+a website-only change; no API/Worker, database, migration, or iOS source is
+included. `npm run build:frontend:preview` and `git diff --check` pass. Hosted
+Preview verification and the separately authorized Production Pages release
+are pending.
+
 ## Pickleball map marker and Preview sport switching — December 8, 2026
 
 The currently deployed pickleball map marker uses a mint paddle and dark badge.
