@@ -4,7 +4,7 @@ The currently deployed pickleball map marker uses a mint paddle and dark badge.
 Owner feedback says it looks cartoonish. A local website-only follow-up
 replaces that illustration with a shaded perforated ball matching the tennis
 marker silhouette and size; dark holes distinguish pickleball. The Preview
-build passes and deployment is pending. Tennis artwork is unchanged. The
+build passes and the updated Preview is live. Tennis artwork is unchanged. The
 website sport selector no longer cancels pointer-down on its menu options,
 which could prevent Safari from completing the tap.
 
@@ -15,9 +15,10 @@ Pages deployments `14e41358-b9d7-4d87-b8c8-fb1c8fc0bb0c` (source `f40b48b`)
 `7603cf2f-4af9-4086-82c0-20546d780bed` (source `eeba2d4`), and
 `93059af0-8ccc-4b5e-b40d-314f454c47ae` (source `52802a5`) and
 `c49c5d4f-6e93-49ad-9d0d-044214b8aef9` (source `7442b2d`) are Active for
-`feature/play-together`. The stable alias serves the refined JavaScript
-(`index-CkrXhdrl.js`), containing the mint paddle, contrasting grip and orange
-ball. Its Preview
+`feature/play-together`; the new perforated-ball deployment
+`8e52df9c-ebc2-47dd-8efe-5d67e984cf36` (source `379f1cb`) is Active as well.
+The stable alias serves its JavaScript (`index-DwQA7mWv.js`) with the shaded
+perforated pickleball and shared tennis-marker size. Its Preview
 pickleball courts endpoint returns HTTP 200 and 93 Fairfax-area court
 elements. `npm ci` completed (zero reported vulnerabilities) and
 `npm run build:frontend:preview` passed. The existing large MapLibre chunk
@@ -83,9 +84,11 @@ Owner visual review is pending; tennis artwork is unchanged.
 Owner feedback says the paddle illustration looks cartoonish. Replace it on
 the website map and legend with a shaded, perforated ball using the existing
 tennis marker's silhouette and 1x size; the hole pattern distinguishes
-pickleball. The Preview build passes. Preview deployment is pending. This
-does not change the separate court-list sport icon, API, database, iOS app, or
-tennis artwork.
+pickleball. The Preview build passes. Deployment
+`8e52df9c-ebc2-47dd-8efe-5d67e984cf36` is Active, and the stable alias serves
+`index-DwQA7mWv.js` with the ball design. The Preview pickleball endpoint
+returns HTTP 200 with 93 elements. This does not change the separate court-list
+sport icon, API, database, iOS app, or tennis artwork.
 
 ## Player location pin - November 21, 2026
 
