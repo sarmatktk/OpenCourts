@@ -10,14 +10,16 @@ prevent Safari from completing the tap.
 The clarity follow-up is on stable Preview branch commit `3039ebf`
 (`Improve pickleball map marker readability`), based on `48ac25d`. Cloudflare
 Pages deployments `14e41358-b9d7-4d87-b8c8-fb1c8fc0bb0c` (source `f40b48b`)
-and `f89b273a-72c9-4c91-bfe9-301b76ace0e6` (documentation-only source
-`fa6e340`) are Active for `feature/play-together`. The stable alias serves the
-updated JavaScript (`index-CmSs4nTV.js`), which contains the lime paddle
-colors. Its Preview pickleball courts endpoint returns HTTP 200 and 93
-Fairfax-area court elements. `npm ci` completed (zero reported
-vulnerabilities) and `npm run build:frontend:preview` passed. The existing
-large MapLibre chunk advisory remains. Check the updated map in both themes at
-the Preview URL before treating the visual review as complete.
+`f89b273a-72c9-4c91-bfe9-301b76ace0e6` (source `fa6e340`), and
+`7603cf2f-4af9-4086-82c0-20546d780bed` (source `eeba2d4`) are Active for
+`feature/play-together`. The stable alias serves the updated JavaScript
+(`index-CmSs4nTV.js`), which contains the lime paddle colors. Its Preview
+pickleball courts endpoint returns HTTP 200 and 93 Fairfax-area court
+elements. `npm ci` completed (zero reported vulnerabilities) and
+`npm run build:frontend:preview` passed. The existing large MapLibre chunk
+advisory remains. The owner rejected the lime artwork in light and dark mode;
+a softer mint paddle with a warm contrasting ball is prepared locally and
+builds successfully. Preview publication and visual review are pending.
 
 Keep this website-only change on the Pages Preview branch. The per-commit Pages
 URL for `fix/pickleball-court-marker-contrast-20261208` does not have the Preview
@@ -50,6 +52,15 @@ passed with `npm run build:frontend:preview`; the stable Preview alias serves
 the updated asset, and the live pickleball endpoint returns HTTP 200 with 93
 elements. This is website-only; no API source, D1, Production, or iOS changes
 are included.
+
+### Pickleball marker palette refinement — Dec 8, 2026
+
+Following owner feedback on the lime version, replace its lime paddle with soft
+mint (`#dceee6`), reduce paddle perforations to four larger holes, and use a
+warm orange ball (`#f2aa54`) to distinguish the icon from tennis markers while
+retaining the dark green badge and white rim. Tennis artwork remains unchanged.
+`npm run build:frontend:preview` passes. This website-only update is built
+locally; Preview deployment and owner visual review are pending.
 
 ## Player location pin - November 21, 2026
 
