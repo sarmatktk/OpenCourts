@@ -12,9 +12,11 @@ The clarity follow-up is on stable Preview branch commit `3039ebf`
 Pages deployments `14e41358-b9d7-4d87-b8c8-fb1c8fc0bb0c` (source `f40b48b`)
 `f89b273a-72c9-4c91-bfe9-301b76ace0e6` (source `fa6e340`),
 `7603cf2f-4af9-4086-82c0-20546d780bed` (source `eeba2d4`), and
-`93059af0-8ccc-4b5e-b40d-314f454c47ae` (source `52802a5`) are Active for
+`93059af0-8ccc-4b5e-b40d-314f454c47ae` (source `52802a5`) and
+`c49c5d4f-6e93-49ad-9d0d-044214b8aef9` (source `7442b2d`) are Active for
 `feature/play-together`. The stable alias serves the refined JavaScript
-(`index-DzcKa02L.js`), containing the mint paddle and orange ball. Its Preview
+(`index-CkrXhdrl.js`), containing the mint paddle, contrasting grip and orange
+ball. Its Preview
 pickleball courts endpoint returns HTTP 200 and 93 Fairfax-area court
 elements. `npm ci` completed (zero reported vulnerabilities) and
 `npm run build:frontend:preview` passed. The existing large MapLibre chunk
@@ -72,8 +74,9 @@ Owner feedback identified that the paddle handle disappeared against the dark
 green badge because its stroke was also dark green. Keep the badge and palette,
 but draw the handle with a mint center and dark outline, extending it slightly
 to make the grip visible at marker size. `npm run build:frontend:preview`
-passes. Preview deployment and visual review are pending; tennis artwork is
-unchanged.
+passes. Preview deployment `c49c5d4f-6e93-49ad-9d0d-044214b8aef9` is Active,
+and the stable alias serves `index-CkrXhdrl.js` with the mint grip artwork.
+Owner visual review is pending; tennis artwork is unchanged.
 
 ## Player location pin - November 21, 2026
 
