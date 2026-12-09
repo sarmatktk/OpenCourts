@@ -49,5 +49,11 @@ already-deployed API Worker, D1 schema/catalog data, or native applications.
   the existing large MapLibre chunk advisory.
 - The documented `npm run build:frontend:preview` script is absent from this
   branch's `package.json`; the direct compile/build above created a local
-  frontend artifact outside the repository. No hosted Preview visual review
-  or deployment has occurred.
+  frontend artifact outside the repository.
+- Pages Preview deployment `fbc8072d-118f-4ed7-9609-c24770bf79a4` completed for
+  source `b28a5fd` and is Active at
+  `https://fbc8072d.opencourts.pages.dev`. The page and its built JavaScript
+  returned HTTP 200; the served bundle contains the updated marker outline and
+  pickleball sizing code.
+- The hosted page has not yet been visually reviewed in both map appearances.
+  This is Preview only; Production has not been changed.
