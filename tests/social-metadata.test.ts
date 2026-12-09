@@ -12,6 +12,14 @@ const landingPages = [
   ['public-tennis-courts-miami.html', 'social-miami-courts.png'],
 ] as const;
 
+const pickleballPages = [
+  'pickleball',
+  'pickleball-courts-near-me',
+  'pickleball-weather',
+  'find-pickleball-players',
+  'public-pickleball-courts-fairfax-va',
+] as const;
+
 const pages = [
   ['index.html', 'https://opencourts.us/'],
   ['public/about.html', 'https://opencourts.us/about'],
@@ -38,7 +46,35 @@ describe('social share metadata', () => {
       expect(html).toContain('/site-analytics.js');
       expect(readFileSync('public/site-analytics.js', 'utf8')).toContain('G-7T3S2D1410');
       expect(html).toContain('src="/landing-analytics.js"');
-      expect((html.match(/data-analytics-event="landing_cta_click"/g) || []).length).toBe(2);
+      expect((html.match(/data-analytics-event="landing_cta_click"/g) || []).length).toBe(3);
+      const image = readFileSync(resolve(process.cwd(), 'public', imageName));
+      expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1200, 630]);
+    }
+  });
+  it('keeps pickleball landing pages crawlable, unique, and connected to the sitemap', () => {
+    const sitemap = readFileSync(resolve(process.cwd(), 'public/sitemap.xml'), 'utf8');
+    const descriptions = new Set<string>();
+    const titles = new Set<string>();
+    for (const slug of pickleballPages) {
+      const html = readFileSync(resolve(process.cwd(), `public/${slug}.html`), 'utf8');
+      const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+      const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+      const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+      expect(title).toBeTruthy();
+      expect(description).toBeTruthy();
+      expect(titles.has(title!)).toBe(false);
+      expect(descriptions.has(description!)).toBe(false);
+      titles.add(title!);
+      descriptions.add(description!);
+      expect(html).toContain(`rel="canonical" href="https://opencourts.us/${slug}"`);
+      expect(html).toContain('name="robots" content="index, follow');
+      expect((html.match(/<h1\b/g) || []).length).toBe(1);
+      expect(html).toContain('class="landing-faq-list"');
+      expect(sitemap).toContain(`<loc>https://opencourts.us/${slug}</loc>`);
+      expect(jsonLd).toBeTruthy();
+      expect(JSON.parse(jsonLd!)['@type']).toBe('WebPage');
+    }
+    for (const imageName of ['social-preview-v2.png', 'social-play-weather.png', 'social-fairfax-courts.png']) {
       const image = readFileSync(resolve(process.cwd(), 'public', imageName));
       expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1200, 630]);
       expect(image.length, `${imageName} should remain below 1 MB`).toBeLessThan(1_000_000);
@@ -199,10 +235,10 @@ describe('social share metadata', () => {
     });
   }
   it('lists only direct canonical page URLs in the sitemap and internal links', () => {
-    const allPages = [...pages.map(([file, url]) => [file, url]), ...landingPages.map(([file]) => [`public/${file}`, `https://opencourts.us/${file.replace(/\.html$/, '')}`])];
+    const allPages = [...pages.map(([file, url]) => [file, url]), ...landingPages.map(([file]) => [`public/${file}`, `https://opencourts.us/${file.replace(/\.html$/, '')}`]), ...pickleballPages.map(slug => [`public/${slug}.html`, `https://opencourts.us/${slug}`])];
     const sitemap = readFileSync(resolve(process.cwd(), 'public/sitemap.xml'), 'utf8');
     const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-    expect(sitemapUrls.sort()).toEqual([...allPages.map(([, url]) => url),'https://opencourts.us/play-together','https://opencourts.us/play-together/groups','https://opencourts.us/play-together-help'].sort());
+    expect(sitemapUrls.sort()).toEqual([...allPages.map(([, url]) => url),'https://opencourts.us/organize-tennis-games','https://opencourts.us/play-together','https://opencourts.us/play-together/groups','https://opencourts.us/play-together-help'].sort());
     for (const [file, url] of allPages) {
       const html = readFileSync(resolve(process.cwd(), file), 'utf8');
       expect(html).toContain(`rel="canonical" href="${url}"`);
@@ -213,8 +249,8 @@ describe('social share metadata', () => {
   it('describes the court finder and weather planner in crawlable page metadata', () => {
     const home = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
     const about = readFileSync(resolve(process.cwd(), 'public/about.html'), 'utf8');
-    expect(home).toContain('<title>Find Tennis Courts, Games &amp; Groups');
-    expect(home).toContain('name="description" content="Find public tennis courts, check local weather');
+    expect(home).toContain('<title>Find Tennis &amp; Pickleball Courts, Games &amp; Groups');
+    expect(home).toContain('name="description" content="Find tennis and pickleball courts, check local playing weather');
     expect(about).toContain('Check recent precipitation near courts');
     expect(about).toContain('Plan with a seven-day playing forecast');
     const jsonLd = home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];

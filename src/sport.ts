@@ -1,5 +1,16 @@
 export type Sport = 'tennis' | 'pickleball';
 export const sportStorageKey = 'opencourts-sport-v1';
+export function initializeSportFromUrl() {
+  if (typeof window === 'undefined') return;
+  const params = new URLSearchParams(window.location.search);
+  const requestedSport = params.get('sport');
+  if (requestedSport !== 'tennis' && requestedSport !== 'pickleball') return;
+  rememberSport(requestedSport);
+  params.delete('sport');
+  const search = params.toString();
+  const nextUrl = `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`;
+  window.history.replaceState(window.history.state, '', nextUrl);
+}
 export function selectedSport(): Sport {
   try { return localStorage.getItem(sportStorageKey) === 'pickleball' ? 'pickleball' : 'tennis'; } catch { return 'tennis'; }
 }

@@ -176,3 +176,41 @@ The existing site contains GA4 tagging and landing-page analytics hooks, but
 their appearance in code does not prove live reporting is configured correctly.
 Do not fabricate conversion rates or treat city population as keyword demand.
 Expand only when reliable usage and search data identify the next opportunity.
+
+## Pickleball DMV landing-page facts — December 9, 2026
+
+This is a qualitative source and product review, not keyword-tool research. No
+Search Console property or paid keyword platform was available, so no volume,
+difficulty, ranking, or traffic estimates are asserted. Search intent differs
+across the first-batch URLs: the pickleball hub is a product/topic entry point;
+the court page is location-finder intent; weather is conditions-planning intent;
+the player page is community/game intent; and Fairfax is specific local access
+intent. Keep one URL per distinct intent and do not create city pages by merely
+swapping place names.
+
+The Fairfax County Park Authority's [pickleball guide](https://www.fairfaxcounty.gov/parks/pickleball)
+says it offers nearly 90 courts countywide, describes first-come rotational
+drop-in play at unreserved courts, explains shared-use versus dedicated
+facilities, and links to its [park amenity locator](https://www.fairfaxcounty.gov/parks/locator).
+Its [Greenbriar Park opening notice](https://www.fairfaxcounty.gov/parks/park-news/2025/new-greenbriar-park-pickleball-courts-now-open)
+lists five dedicated courts at 4600 Stringfellow Road. This substantiates a
+county-level page but not a complete OpenCourts inventory or the separate City
+of Fairfax. Use the official locator for additional local discovery until
+individual facilities and their details are verified.
+
+Product-specific differentiation is verifiable in the current source: OpenCourts
+supports mapped court filters (distance, surface, explicit public-access tag,
+and lights), game search by location/date/distance/format/skill, hourly weather
+planning, and NOAA/NWS MRMS recent-rain estimates in the U.S. Explain the limits
+of these data and features. They do not establish live access, reservations,
+occupancy, court dryness, or safety.
+
+Index-retention posture: Google's [people-first content guidance](https://developers.google.com/search/docs/fundamentals/creating-helpful-content)
+and [spam policies](https://developers.google.com/search/docs/essentials/spam-policies)
+favor original value and warn against scaled, repetitive, doorway-style pages.
+Build no additional city cluster until official local court sources and useful
+unique coverage are available. The current five-page release candidate is
+integrated with the existing brand, internal links, and static HTML. Sitemap
+inclusion and Search Console requests can help discovery but do not guarantee
+indexing or continued inclusion; measure the production state in Search
+Console after an authorized release.
