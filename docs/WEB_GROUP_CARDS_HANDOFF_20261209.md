@@ -7,7 +7,9 @@
 - Changes are limited to `src/Groups.tsx` and `src/play-together.css`.
 - Canonical checkout and other worktrees were left untouched.
 - No API Worker, database, permissions, group membership, or native app changes.
-- This candidate has not been pushed or deployed.
+- Source commit `bce808d` was pushed to `feature/play-together` with owner
+  authorization. Pages Preview deployment
+  `00a18035-6869-4965-8c8a-284b1a32b5f4` completed and is active.
 
 ## Findings
 
@@ -41,6 +43,11 @@
 - `npm run build:frontend:release`: passed (1,676 modules transformed). The
   existing MapLibre chunk-size advisory remains.
 - `git diff --check`: passed.
-- Preview Pages review/deployment has not been requested or performed.
-- Follow `docs/DEPLOYMENT_WORKFLOW.md` for Preview review. Any API Worker
-  change remains a separate release requiring separate explicit authorization.
+- The stable Preview alias returned HTTP 200 for `/`,
+  `/play-together/my-groups`, and `/api/auth/me`. The hosted JavaScript bundle
+  SHA-256 matches the local Preview build:
+  `78aa8abe1cb44ac727bcef6d1587f114dd56f1ecb576c58a8b3031bdd219ab6c`.
+- This confirms the Preview assets are deployed; authenticated group-data and
+  visual review on the hosted Preview remain with the owner.
+- Any API Worker change remains a separate release requiring separate explicit
+  authorization.
