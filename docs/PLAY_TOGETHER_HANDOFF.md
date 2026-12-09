@@ -14,10 +14,17 @@ Preview Worker and confirms `supportedSports: ["tennis", "pickleball"]`. Do not
 use a direct branch URL to validate dual-sport behavior.
 
 The changes were transferred from `b28a5fd` (map artwork/size) and `7d1323d`
-(Safari selector tap) onto the stable Preview branch at `f8b7aba`, whose website
-source matches the dual-sport release source. No API, database, Production Pages,
-or native app files are changed here. The Preview build and hosted verification
-results are recorded after the build is published.
+(Safari selector tap) onto the stable Preview branch, producing website commit
+`0849ca4` from base `f8b7aba`. `npm ci` completed with zero vulnerabilities and
+`npm run build:frontend:preview` passed; the existing large MapLibre chunk size
+advisory remains. Pages Preview deployment
+`74997875-7740-4164-a11a-80546d65055e` served commit `0849ca4`. The stable alias
+and its built JavaScript returned HTTP 200, and `GET /api/auth/me` returned HTTP
+200 with `supportedSports: ["tennis", "pickleball"]`. The tested bundle is
+`assets/index-CuZTg9rl.js`.
+
+No API source, database, Production Pages, or native app files changed. Preview
+branch `feature/play-together` is updated; no Production deployment occurred.
 
 ## Player location pin - November 21, 2026
 
