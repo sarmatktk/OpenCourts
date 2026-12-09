@@ -36,3 +36,31 @@ it('rejects a wrong-sport group without changing group identity or membership',a
 it('stores pickleball in recurring templates and every generated occurrence',async()=>{const input={...game('pickleball'),schedule:{version:1,frequency:'weekly',weeks:2,weekdays:[6]}};const preview=await handleGames(req('/api/games/schedule-preview','POST',input),env());expect(preview.status,await preview.clone().text()).toBe(200);const p=await preview.json();const saved=await handleGames(req('/api/games','POST',{...input,planHash:p.planHash}),env());expect(saved.status,await saved.clone().text()).toBe(201);const rows=db.sqlite.prepare('SELECT sport FROM games').all();expect(rows.length).toBe(2);expect(rows.every((r:any)=>r.sport==='pickleball')).toBe(true);expect(JSON.parse(db.sqlite.prepare('SELECT template_json FROM game_schedule_series').get().template_json).sport).toBe('pickleball');});
 it('disables new pickleball creation without hiding existing history or affecting tennis',async()=>{const created=await handleGames(req('/api/games','POST',game('pickleball')),env());expect(created.status).toBe(201);const id=(await created.json()).game.id;const disabled={...env(),PICKLEBALL_CREATION_ENABLED:'false'};expect((await handleGames(req('/api/games','POST',game('pickleball')),disabled)).status).toBe(403);expect((await handleGames(req('/api/games','POST',game()),disabled)).status).toBe(201);expect((await handleGames(req('/api/games/'+id),disabled)).status).toBe(200);const old=await(await handleGames(req('/api/games/mine?view=upcoming','GET',undefined,false),disabled)).json();expect(old.games.some((g:any)=>g.id===id)).toBe(false);const current=await(await handleGames(req('/api/games/mine?view=upcoming'),disabled)).json();expect(current.games.some((g:any)=>g.id===id&&g.sport==='pickleball')).toBe(true);});
 it('retries an existing pre-sport tennis submission without changing its ID or stored hash',async()=>{const body=game();const created=await handleGames(req('/api/games','POST',body),env());expect(created.status).toBe(201);const id=(await created.json()).game.id;const row=db.sqlite.prepare('SELECT * FROM games WHERE id=?').get(id);const legacyHash=await hashToken(JSON.stringify({groupId:null,visibility:row.visibility,joinPolicy:row.join_policy,title:row.title,notes:row.notes,court:{id:row.court_id,name:row.court_name,lat:row.court_lat,lon:row.court_lon,access:row.court_access},startsAt:row.starts_at,timeZone:row.time_zone,duration:60,format:row.format,capacity:4,skill:'any'}));db.sqlite.prepare('UPDATE games SET request_hash=? WHERE id=?').run(legacyHash,id);const retry=await handleGames(req('/api/games','POST',body),env());expect(retry.status,await retry.clone().text()).toBe(200);expect((await retry.json()).game.id).toBe(id);expect(db.sqlite.prepare('SELECT request_hash FROM games WHERE id=?').get(id).request_hash).toBe(legacyHash);expect((await handleGames(req('/api/games','POST',{...body,sport:'pickleball'}),env())).status).toBe(409);});
+
+it('combines only own memberships with explicit capable scope and preserves discovery and legacy defaults',async()=>{
+ const ids:string[]=[];
+ for(const sport of ['tennis','pickleball']){
+ const response=await handleGroups(req('/api/groups','POST',{sport,name:'Synthetic '+sport,publicDescription:'',description:'',generalLocation:'Local',visibility:'private',skillPreference:'any',requestId:crypto.randomUUID()}),env());
+ expect(response.status).toBe(201);ids.push((await response.json()).id);
+ }
+ const own=await(await handleGroups(req('/api/groups/mine?scope=all'),env())).json();expect(own.groups.map((g:any)=>g.id).sort()).toEqual(ids.sort());expect(new Set(own.groups.map((g:any)=>g.sport)).size).toBe(2);
+ const legacy=await(await handleGroups(req('/api/groups/mine','GET',undefined,false),env())).json();expect(legacy.groups.map((g:any)=>g.sport)).toEqual(['tennis']);
+ expect((await handleGroups(req('/api/groups/mine?scope=all','GET',undefined,false),env())).status).toBe(426);
+ expect((await handleGroups(req('/api/groups/mine?scope=invalid'),env())).status).toBe(400);
+ expect((await handleGroups(req('/api/groups/mine?scope=all&sport=invalid'),env())).status).toBe(400);
+ const discovery=await(await handleGroups(req('/api/groups?sport=pickleball'),env())).json();expect(discovery.groups.every((g:any)=>g.sport==='pickleball')).toBe(true);
+ db.sqlite.prepare("UPDATE group_memberships SET status='rejected' WHERE group_id=?").run(ids[0]);
+ const after=await(await handleGroups(req('/api/groups/mine?scope=all'),env())).json();expect(after.groups).toHaveLength(1);
+ const anonymous=new Request(origin+'/api/groups/mine?scope=all',{headers:{'X-OpenCourts-Sports':'tennis,pickleball'}});expect((await handleGroups(anonymous,env())).status).toBe(401);
+});
+it('paginates combined memberships without losing either sport and binds cursors to context',async()=>{
+ for(let i=0;i<102;i++){
+ const id=crypto.randomUUID();db.sqlite.prepare("INSERT INTO tennis_groups(id,owner_id,visibility,name,general_location,request_id,created_at,updated_at,sport) VALUES (?,'host','private','Synthetic','Local',?,1,1,?)").run(id,id,i%2?'tennis':'pickleball');
+ db.sqlite.prepare("INSERT INTO group_memberships(group_id,player_id,status,created_at,updated_at) VALUES (?,'host','active',1,1)").run(id);
+ }
+ const first=await(await handleGroups(req('/api/groups/mine?scope=all'),env())).json();expect(first.groups).toHaveLength(100);expect(first.next).toBeTruthy();
+ expect((await handleGroups(req('/api/groups/mine?scope=all&before='+encodeURIComponent(btoa(JSON.stringify(first.groups[0].id)))),env())).status).toBe(400);
+ const second=await(await handleGroups(req('/api/groups/mine?scope=all&before='+encodeURIComponent(first.next)),env())).json();expect(second.groups).toHaveLength(2);expect(second.next).toBeNull();expect(new Set([...first.groups,...second.groups].map((g:any)=>g.id)).size).toBe(102);
+ expect((await handleGroups(req('/api/groups/mine?scope=all&q=changed&before='+encodeURIComponent(first.next)),env())).status).toBe(400);
+ expect((await handleGroups(req('/api/groups?before='+encodeURIComponent(first.next)),env())).status).toBe(400);
+});

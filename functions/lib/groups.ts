@@ -23,8 +23,14 @@ export async function handleGroups(request:Request,env:AuthEnv):Promise<Response
  const rows=(await db.prepare(`SELECT ${groupColumns} FROM tennis_groups g WHERE g.sport='${sportCode(url.searchParams.get('sport')??undefined)}' AND status='active' AND (instr(lower(name),lower(?))>0 OR instr(lower(general_location),lower(?))>0) AND (?='' OR id<?) ORDER BY id DESC LIMIT 26`).bind(q,q,before,before).all<Group>()).results;
  return json({groups:rows.slice(0,25).map(preview),next:rows.length>25?encodeSportCursor(rows[24].id,sport,context):null});}
  if(path==='mine'&&request.method==='GET'){
- const me=requireSession(actor);const rows=(await db.prepare(`SELECT ${groupColumns},m.status AS membership_status,COALESCE(m.assigned_role,m.role) AS membership_role FROM tennis_groups g JOIN group_memberships m ON m.group_id=g.id WHERE g.sport='${sportCode(url.searchParams.get('sport')??undefined)}' AND m.player_id=? AND m.status IN ('active','pending') ORDER BY g.updated_at DESC,g.id LIMIT 100`).bind(me.id).all<Group&{membership_status:string;membership_role:string}>()).results;
- return json({groups:rows.map(g=>({...preview(g),status:g.status,membershipStatus:g.membership_status,role:g.owner_id===me.id?'owner':g.membership_role}))});}
+ const me=requireSession(actor);const sport=sportCode(url.searchParams.get('sport')??undefined);const scope=url.searchParams.get('scope');if(scope!==null&&scope!=='all')return fail(400,'Invalid membership scope.');if(scope==='all')requireSportCapability(request,'pickleball');
+ const context=cursorContext(url.searchParams,'groups/mine:'+me.id),raw=url.searchParams.get('before');
+ if(scope==='all'&&raw){try{if(JSON.parse(atob(raw))?.v!==1)return fail(400,'Invalid membership cursor.');}catch{return fail(400,'Invalid membership cursor.');}}
+ const before=scope==='all'&&raw?decodeSportCursor(raw,'tennis',context):null;
+ if(before!==null&&(typeof before!=='string'||!uuid.test(before)))return fail(400,'Invalid membership cursor.');
+ const rows=(await db.prepare(`SELECT ${groupColumns},m.status AS membership_status,COALESCE(m.assigned_role,m.role) AS membership_role FROM tennis_groups g JOIN group_memberships m ON m.group_id=g.id WHERE ${scope==='all'?'1=1':`g.sport='${sport}'`} AND m.player_id=? AND m.status IN ('active','pending') ${scope==='all'?"AND (? IS NULL OR g.id<?) ORDER BY g.id DESC LIMIT 101":"ORDER BY g.updated_at DESC,g.id LIMIT 100"}`).bind(me.id,...(scope==='all'?[before,before]:[])).all<Group&{membership_status:string;membership_role:string}>()).results;
+ return json({groups:rows.slice(0,100).map(g=>({...preview(g),status:g.status,membershipStatus:g.membership_status,role:g.owner_id===me.id?'owner':g.membership_role})),...(scope==='all'?{next:rows.length>100?encodeSportCursor(rows[99].id,'tennis',context):null}:{})});}
+
  if(!path&&request.method==='POST'){
  const me=requireSession(actor);if(!me.display_name.trim())return fail(403,'Complete your display name first.');const body=await readJson(request,12000),p=metadata(body);if(typeof body.requestId!=='string'||!uuid.test(body.requestId))return fail(400,'Invalid submission ID.');
  if(sportCode(body.sport)==='pickleball'&&env.PICKLEBALL_CREATION_ENABLED==='false')return fail(403,'New pickleball activities are temporarily disabled.');
