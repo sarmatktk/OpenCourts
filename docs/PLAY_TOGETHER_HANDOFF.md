@@ -7,6 +7,12 @@ lighting conditions. Tennis marker rendering is unchanged. The website sport
 selector no longer cancels pointer-down on its menu options, which could
 prevent Safari from completing the tap.
 
+The clarity follow-up is on the stable Preview branch as commit `3039ebf`
+(`Improve pickleball map marker readability`), based on `48ac25d`. `npm ci`
+completed (zero reported vulnerabilities) and `npm run build:frontend:preview`
+passed. The existing large MapLibre chunk advisory remains. The Preview alias
+and browser screenshots still need to be checked after this commit publishes.
+
 Keep this website-only change on the Pages Preview branch. The per-commit Pages
 URL for `fix/pickleball-court-marker-contrast-20261208` does not have the Preview
 API middleware bridge: `/api/auth/me` returns 404 there, so the app correctly
@@ -34,8 +40,9 @@ The owner reported that the pickleball marker silhouette was still hard to
 recognize in the light and dark map screenshots. The marker now uses a bright
 lime paddle face with visible dark perforations, a separate perforated ball,
 and slightly larger rendering. Tennis markers remain unchanged. Preview build
-passed with `npm run build:frontend:preview`; hosted confirmation is pending.
-This is website-only; no API, D1, Production, or iOS changes are included.
+passed with `npm run build:frontend:preview`; stable alias asset and live
+pickleball endpoint verification will be recorded here after deployment. This
+is website-only; no API source, D1, Production, or iOS changes are included.
 
 ## Player location pin - November 21, 2026
 
