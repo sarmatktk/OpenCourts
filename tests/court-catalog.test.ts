@@ -105,6 +105,25 @@ describe('D1 court catalog', () => {
     expect(fetchMock).toHaveBeenCalled();
   });
 
+  it('falls back to public OSM pickleball courts when the local D1 slice contains only restricted venues', async () => {
+    const all = vi.fn(async () => ({ success: true, results: [
+      { osm_type: 'node', osm_id: 8, lat: 38.88, lon: -77.35, tags_json: JSON.stringify({ leisure: 'sports_centre', sport: 'tennis;pickleball', name: 'Oakton Racquet Club', access: 'private', fee: 'yes' }) },
+    ] }));
+    const db = { prepare: vi.fn(() => ({ bind: vi.fn(() => ({ all })) })) } as unknown as D1Database;
+    const fallbackElements = [{ type: 'way', id: 99, lat: 38.85, lon: -77.30, tags: { leisure: 'pitch', sport: 'pickleball', access: 'yes', name: 'Public Pickleball Courts' } }];
+    const fetchMock = vi.fn(async () => Response.json({ elements: fallbackElements }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await getCourts({
+      request: new Request('https://opencourts.us/api/courts?lat=38.8462&lon=-77.3064&sport=pickleball'),
+      env: { COURTS_DB: db }, waitUntil() {},
+    } as any);
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).elements).toEqual(fallbackElements);
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
   it.each(['tennis', 'pickleball'] as const)('returns a recoverable response when both D1 and Overpass fail for %s', async (sport) => {
     const all = vi.fn(async () => { throw new Error('D1 unavailable'); });
     const db = { prepare: vi.fn(() => ({ bind: vi.fn(() => ({ all })) })) } as unknown as D1Database;

@@ -222,3 +222,29 @@ triggered. The workflow edits remain on this backend/data candidate branch and
 are not active on `main`; Production D1 currently has the historical court
 catalog plus migration backfill links. The monthly import is still a separately
 reviewed data-write step.
+
+## Fairfax Preview empty-result investigation — Dec 8, 2026
+
+The stable Preview UI showed no public pickleball venues near Fairfax because
+the Preview D1 bounding-box query returned three pickleball-tagged venues, all
+restricted/private. The public-court client correctly hides those records. The
+API treated any non-empty D1 result as complete and never asked live OSM for
+other venues. A direct read-only Overpass query for the same approximately
+15-mile area returned 106 pickleball-tagged OSM objects, including public and
+unknown-access candidates.
+
+API-only candidate `fix/pickleball-courts-catalog-fallback-20261208` is based on
+`feature/pickleball-court-refresh-aligned-20261208` at `39172ae`. For regional
+pickleball searches only, it now falls back to Overpass when the local D1 slice
+contains no venue that can appear in public discovery. Restricted-only D1 rows
+do not count as usable results. The pickleball cache key version is bumped so
+an earlier restricted-only response cannot mask the fallback. Tennis request
+behavior is unchanged. No frontend, iOS, D1, migration, or Production source
+was changed.
+
+API typecheck passed. `tests/court-catalog.test.ts` passed 13/13, including a
+new regression case for a restricted-only pickleball D1 slice. The first test
+attempt had two unrelated fixture setup failures because this fresh worktree
+lacked `.wrangler/`; creating that ignored test directory and rerunning passed.
+`git diff --check` passed. Preview deployment and hosted Fairfax acceptance are
+pending; no database write has occurred.

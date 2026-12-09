@@ -6,6 +6,20 @@ import { findCourtsInCatalog, type D1Database } from '../lib/court-catalog';
 import { internationalCourts, type InternationalCourtsEnv } from '../lib/international-courts';
 
 interface Env extends InternationalCourtsEnv { COURTS_DB?: D1Database }
+function hasDiscoverableCatalogCourt(elements: Array<{ tags?: Record<string, string> }>, sport: 'tennis' | 'pickleball') {
+  return elements.some(({ tags = {} }) => {
+    const sports = String(tags.sport || '').split(';').map(value => value.trim());
+    if (!sports.includes(sport) || !['pitch', 'sports_centre'].includes(tags.leisure || '')) return false;
+    const access = String(tags.access || '').toLowerCase();
+    const membership = String(tags.membership || '').toLowerCase();
+    const restricted = ['private', 'members', 'member', 'customers', 'customer', 'permit', 'no', 'fee'].includes(access)
+      || tags.fee === 'yes'
+      || tags.private === 'yes'
+      || Boolean(membership && !['no', 'none', 'open'].includes(membership))
+      || /\b(tennis|racquet|country|athletic)\s+clubs?\b|\bclub\s+(tennis|courts?)\b/i.test(tags.name || '');
+    return !restricted;
+  });
+}
 const globalEndpoints = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
@@ -40,7 +54,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, waitUntil, env
   const south = Math.max(-90, lat - dLat); const north = Math.min(90, lat + dLat);
   const west = Math.max(-180, lon - dLon); const east = Math.min(180, lon + dLon);
   const bbox = `${south.toFixed(4)},${west.toFixed(4)},${north.toFixed(4)},${east.toFixed(4)}`;
-  const cacheKey = new Request(`${url.origin}/api/courts?v=${international ? 9 : 6}&sport=${sport}&scope=${international ? countryCode : 'us'}&bbox=${bbox}`); const cache = typeof caches === 'undefined' ? undefined : caches.default;
+  const cacheKey = new Request(`${url.origin}/api/courts?v=${international ? 9 : sport === 'pickleball' ? 7 : 6}&sport=${sport}&scope=${international ? countryCode : 'us'}&bbox=${bbox}`); const cache = typeof caches === 'undefined' ? undefined : caches.default;
   const cached = await readEdgeCache(cache, cacheKey); if (cached) return cached;
   // Keep the blocking query focused on the selected sport. Nearby roads and
   // parks are fetched separately after this response so they can't delay results.
@@ -51,7 +65,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, waitUntil, env
     if (env.COURTS_DB) {
       try {
         const data = await findCourtsInCatalog(env.COURTS_DB, { south, west, north, east }, sport);
-        if (data.length > 0) {
+        // A partial regional catalog can contain only private pickleball
+        // venues. Those are intentionally hidden in public court discovery;
+        // in that case use live OSM so nearby public courts are not masked by
+        // a non-empty but unusable D1 result.
+        if (data.length > 0 && (sport !== 'pickleball' || hasDiscoverableCatalogCourt(data, sport))) {
           const response = Response.json({ elements: data }, { headers: { 'Cache-Control': 'public, max-age=21600', 'Access-Control-Allow-Origin': '*' } });
           writeEdgeCache(cache, cacheKey, response, waitUntil);
           return response;
