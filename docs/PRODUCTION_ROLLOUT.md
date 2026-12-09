@@ -3,6 +3,34 @@
 See [deployment architecture](DEPLOYMENT_ARCHITECTURE.md) and
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) for current state and procedures.
 
+## 2026-12-09 — My Groups roles and Safari sport selector
+
+- Production API Worker `opencourts-api-production` is active at version
+  `02527dd8-1ae3-40fe-af44-094bb4ce8da2`, source commit `6423590` based on the
+  prior Production API source `1b166ea`. The change adds cross-sport
+  `groups/mine?scope=all`; no permission, data, schema, secret, binding, or
+  route changes were made. The known-good Worker rollback is
+  `bad147f2-b6de-4762-9c4e-a519398de253`.
+- Production Pages deployment
+  `5460c0bc-c506-4364-911c-9fb541425a74` is active from `main` commit
+  `665bf39`. It contains only static website assets, including the Safari sport
+  selector fix and compact group cards with role labels. Previous Pages rollback
+  is `57920fcf-0578-4e2d-885f-6f055fc6b3b7`.
+- API checks: typecheck passed; 14 targeted dual-sport API tests passed. After
+  deployment, `/api/auth/me`, public Pickleball groups, and a Pickleball court
+  catalog lookup returned HTTP 200; the catalog lookup returned 74 results.
+  Signed-out My Groups returned the expected HTTP 401. Authenticated Production
+  My Groups behavior still needs an owner-session check.
+- Website checks: production build passed, 46 group tests passed, and live
+  `/`, `/play-together/groups`, and `/play-together/my-groups` returned HTTP
+  200. The live JS asset matches the reviewed build. Playwright could not start
+  Chromium in the macOS sandbox, so its 17 browser cases remain unverified in
+  this environment.
+- During the API rollout, interim version `c681a561-8dce-472c-a5a3-7ce182bc84b8`
+  was replaced by the source-aligned final version before Pages publication.
+  No user-data or database writes were performed. The complete audit and exact
+  asset hashes are in the [separation log](FRONTEND_BACKEND_SEPARATION_LOG.md).
+
 ### 2026-11-29 — Production mobile game maps and compact cards
 
 - Owner accepted Preview and authorized Production. Cherry-picked only the four

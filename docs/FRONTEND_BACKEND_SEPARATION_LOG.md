@@ -1,5 +1,53 @@
 # Frontend and backend deployment separation log
 
+## December 9, 2026 — My Groups roles and Safari selector Production release
+
+- The owner authorized Production publication and allowed the API Worker to be
+  updated. The API and Pages releases were kept separate. The shared iOS
+  checkout, native source, and App Store release were untouched.
+- Production API source was aligned to the documented active Worker source
+  `1b166ea` before final deployment. API commit `6423590` on
+  `release/api-groups-all-production-aligned-20261209` changes only
+  `functions/lib/groups.ts` and `tests/dual-sport-api.test.ts`. It supports
+  signed-in account-wide membership reads with the existing Pickleball
+  capability gate and pagination; the legacy no-scope route keeps its prior
+  sport behavior. No permission rules, membership data, schema, D1 rows,
+  secrets, bindings, or Worker routes changed.
+- `npm run typecheck:api` passed; `tests/dual-sport-api.test.ts` passed 14/14;
+  `git diff --check` passed. The Production dry run resolved the existing
+  Production D1, R2, media processor, and AI bindings. The final Worker version
+  is `02527dd8-1ae3-40fe-af44-094bb4ce8da2`; previous known-good rollback is
+  `bad147f2-b6de-4762-9c4e-a519398de253`, with the route retained.
+- Source-alignment correction: version `c681a561-8dce-472c-a5a3-7ce182bc84b8`
+  was briefly deployed from a different API baseline, then replaced by the
+  Production-source-aligned version above before the website publication. The
+  documented prior source `1b166ea` includes the court-catalog API change; the
+  final candidate preserves it. No court lookup was made while the interim
+  version was active, and no database or user-data writes were performed.
+- After the final Worker deployment, read-only checks returned HTTP 200 from
+  `/api/auth/me` with Tennis and Pickleball support, HTTP 200 from public
+  Pickleball group search, and HTTP 200 with 74 Pickleball court results for a
+  Northern Virginia catalog lookup. Signed-out `groups/mine?scope=all` returned
+  the expected HTTP 401. An authenticated Production membership read was not
+  available in this session.
+- Website-only commits `557fce9`, `c59ba31`, and `665bf39` were pushed to clean
+  `main`. They contain the Safari sport-selector fix and the reviewed compact
+  group cards and role labels. `npm ci` and `npm run build:frontend:release`
+  passed. The resulting static-only Pages deployment is
+  `5460c0bc-c506-4364-911c-9fb541425a74`; rollback target is the prior
+  deployment `57920fcf-0578-4e2d-885f-6f055fc6b3b7`. The served JavaScript
+  matches the local artifact SHA-256
+  `a16d284b0d25346fe5abf233174c11861926e14693863869ea8d4e9f6bc646a8`.
+- `npm test -- tests/groups.test.ts` passed 46/46. The 17-case
+  `tests/groups.spec.ts` Playwright run could not launch Chromium because the
+  macOS sandbox denied `MachPortRendezvous`; no test body ran. This is recorded
+  as an environment limitation, not a passing browser run. The build retains
+  the existing MapLibre chunk-size advisory.
+- Production `/`, `/play-together/groups`, and `/play-together/my-groups`
+  returned HTTP 200 with the expected bundle; `/api/auth/me` returned HTTP 200
+  after both deployments. No Production database migration, Pages Functions,
+  native-app change, or store release accompanied this work.
+
 ## December 8, 2026 — pickleball map marker Production follow-up
 
 - Promoted only three reviewed frontend files from the stable Preview branch:

@@ -25,11 +25,12 @@
   existing Pickleball capability check, own-membership filtering, and combined
   pagination. The no-scope legacy route still defaults to Tennis. Preview
   Worker version `d0acd3cf-8c6b-4f25-8d88-a519f1f0fb6b` is active at 100%.
-- Production remains on Worker version
-  `bad147f2-b6de-4762-9c4e-a519398de253`. Public Pickleball group search
-  returned zero Production rows and one Preview row. Since the databases are
-  separate, this supports a Preview-only manifestation but does not establish
-  the signed-in Production account's memberships.
+- Production Worker version `02527dd8-1ae3-40fe-af44-094bb4ce8da2` now
+  supports the explicit `scope=all` request. It was built from the documented
+  Production API source `1b166ea` plus API commit `6423590`; the existing
+  court-catalog code remains in the release. Public Pickleball group search
+  returned zero Production rows, so it does not establish the signed-in
+  Production account's memberships.
 
 ## Website candidate
 
@@ -44,6 +45,30 @@
   active or pending memberships. The matching API revision is deployed
   separately, so this request can now return Pickleball memberships as well as
   Tennis ones.
+
+## Production release
+
+- Website commits `557fce9`, `c59ba31`, and `665bf39` were pushed to `main`.
+  They include the Safari sport-selector fix, compact group cards, and the
+  colorful role labels. Static Pages deployment
+  `5460c0bc-c506-4364-911c-9fb541425a74` is active; rollback target is
+  `57920fcf-0578-4e2d-885f-6f055fc6b3b7`.
+- The separate API-only release is commit `6423590` on
+  `release/api-groups-all-production-aligned-20261209`; Worker version
+  `02527dd8-1ae3-40fe-af44-094bb4ce8da2` is active. No database migration,
+  permission change, membership mutation, secret/binding change, or native app
+  release occurred.
+- The live JavaScript asset is `index-CQCWURNo.js`, SHA-256
+  `a16d284b0d25346fe5abf233174c11861926e14693863869ea8d4e9f6bc646a8`; it
+  matches the reviewed Preview build. Production `/`, Find groups, and My Groups
+  returned HTTP 200. API `/api/auth/me` returned HTTP 200 with both sports,
+  public Pickleball groups returned HTTP 200, and the signed-out all-sport My
+  Groups request returned the expected HTTP 401. A Northern Virginia
+  Pickleball court-catalog request returned HTTP 200 with 74 results.
+- API typecheck and 14 focused dual-sport tests passed; 46 existing group tests
+  passed. Playwright could not launch Chromium under the macOS sandbox, so its
+  17 group browser cases did not run. A signed-in Production membership check
+  remains for the owner to confirm.
 
 ## Validation and release
 

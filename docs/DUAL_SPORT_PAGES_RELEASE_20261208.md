@@ -83,3 +83,23 @@
   and contains the perforated pickleball marker. The live bundle preserves the
   tennis marker and includes the Safari selector fix. No API Worker or D1
   changes were part of this release.
+
+### My Groups roles and compact group cards — December 9 follow-up
+
+- The Safari pointer-handling fix above was included with the reviewed group
+  card changes in Production website commits `557fce9`, `c59ba31`, and
+  `665bf39`. Pages deployment `5460c0bc-c506-4364-911c-9fb541425a74` is active;
+  its immediate rollback target is `57920fcf-0578-4e2d-885f-6f055fc6b3b7`.
+- My Groups cards now place the Owner/Co-owner/Member and status badges beside
+  the visibility badge, use distinct colors for roles, and reduce excess space
+  between the group name and location. Find groups shows role labels only for
+  active or pending memberships returned for the signed-in owner.
+- The separate API Worker release adds account-wide `groups/mine?scope=all` on
+  top of the documented Production API source. Worker version
+  `02527dd8-1ae3-40fe-af44-094bb4ce8da2` is active; no database/schema,
+  permission, membership, secret, or binding changes were made.
+- The Production JavaScript bundle `index-CQCWURNo.js` matches the reviewed
+  Preview asset (SHA-256
+  `a16d284b0d25346fe5abf233174c11861926e14693863869ea8d4e9f6bc646a8`). The
+  production build, API tests, group tests, page routes, and read-only API
+  checks are recorded in the [group-card handoff](WEB_GROUP_CARDS_HANDOFF_20261209.md).

@@ -41,15 +41,22 @@ navigation behavior are unchanged.
 - A local static Vite preview cannot validate sport selection because it does
   not execute the Pages API bridge; it returned the expected unavailable
   response when no API was connected.
-- Actual Safari verification is pending. Playwright WebKit could not launch in
-  this environment, and the Safari application is unavailable here. The
-  Chromium result does not establish Safari acceptance.
+- The owner reported that the sport switch works in Safari on the hosted
+  Preview. Playwright WebKit could not launch in this environment, so there is
+  no additional automated WebKit result.
 - `git diff --check`: passed.
 
-## Preview review
+## Preview review and Production release
 
-Follow `docs/DEPLOYMENT_WORKFLOW.md`: push the reviewed website-only commit to
-`feature/play-together` and confirm Cloudflare deployed the exact commit.
-Review the sport switch in Safari at
-`https://feature-play-together.opencourts.pages.dev/`; check the Preview API
-bridge at `/api/auth/me`. Production release requires separate authorization.
+The owner reviewed the fix on the stable Preview site and reported that the
+sport switch works in Safari. The fix was included in the clean-main Production
+website release at commit `557fce9` (rolled forward with the group-card website
+commits to `665bf39`). Production Pages deployment
+`5460c0bc-c506-4364-911c-9fb541425a74` serves
+`assets/index-CQCWURNo.js`, SHA-256
+`a16d284b0d25346fe5abf233174c11861926e14693863869ea8d4e9f6bc646a8`. The
+immediate website rollback target is `57920fcf-0578-4e2d-885f-6f055fc6b3b7`.
+Production `/` and both Groups routes returned HTTP 200 with this bundle. The
+17-case Playwright groups run could not start Chromium because the macOS
+sandbox denied `MachPortRendezvous`; this does not change the owner's hosted
+Safari confirmation.

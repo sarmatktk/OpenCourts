@@ -40,17 +40,25 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `57920fcf-0578-4e2d-885f-6f055fc6b3b7`
-  (`https://57920fcf.opencourts.pages.dev`), built from clean `main` commit
-  `28e1361` through the guarded static-only workflow on December 8, 2026. It
-  includes the dual-sport website, pickleball homepage SEO and social image,
-  perforated pickleball map markers, and the Safari sport-selector tap fix.
-  The immediate Pages rollback target is
-  `a91ce83e-5555-42bb-b60d-d7ec9a327538` (source `05ca83f`).
-- API Worker active version: `bad147f2-b6de-4762-9c4e-a519398de253`, deployed
-  from the dual-sport API source (`1b166ea`, aligned source base `3e3104a`).
-  The previous active Worker version, `eadedc1e-0866-4b4e-ab87-f4105ef8595b`,
-  is the code rollback target; leave the API route attached.
+- Static Pages deployment: `5460c0bc-c506-4364-911c-9fb541425a74`
+  (`https://5460c0bc.opencourts.pages.dev`), built from clean `main` commit
+  `665bf39` through the guarded static-only workflow on December 9, 2026. It
+  includes the Safari sport-selector fix and the reviewed My Groups/Find groups
+  role-label and compact-card changes. Its JavaScript asset is
+  `index-CQCWURNo.js` (SHA-256
+  `a16d284b0d25346fe5abf233174c11861926e14693863869ea8d4e9f6bc646a8`); CSS is
+  `index-DHWrB6XO.css` (SHA-256
+  `35098d21476509e567b93514c7c4ea4976be9aa112a84a93cb8c51f07d9ca435`). The
+  immediate Pages rollback target is
+  `57920fcf-0578-4e2d-885f-6f055fc6b3b7` (source `28e1361`).
+- API Worker active version: `02527dd8-1ae3-40fe-af44-094bb4ce8da2`, deployed
+  from API-only commit `6423590` on
+  `release/api-groups-all-production-aligned-20261209`, based on the previously
+  active Production source `1b166ea`. It adds account-wide
+  `groups/mine?scope=all` while retaining the existing court-catalog API code.
+  No D1 migration, data, secret, binding, or route change was made. The previous
+  known-good Worker rollback target is `bad147f2-b6de-4762-9c4e-a519398de253`;
+  leave the API route attached.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
 - Production D1 database `opencourts-courts`
   (`56c414b7-aca5-429b-acfa-b9e8e87b052b`) has migrations 0045–0050 applied;
