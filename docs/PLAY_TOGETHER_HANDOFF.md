@@ -1,9 +1,11 @@
 ## Pickleball map marker and Preview sport switching — December 8, 2026
 
-Pickleball court map markers now render larger with a dark badge, white rim and
-outlined paddle for contrast on light and dark map tiles. Tennis marker rendering
-is unchanged. The website sport selector no longer cancels pointer-down on its
-menu options, which could prevent Safari from completing the tap.
+Pickleball court map markers use a larger dark badge with a white rim, bright
+lime paddle face and dark perforations. The stronger face contrast makes the
+paddle-and-ball shape easier to recognize in both themes and across unknown
+lighting conditions. Tennis marker rendering is unchanged. The website sport
+selector no longer cancels pointer-down on its menu options, which could
+prevent Safari from completing the tap.
 
 Keep this website-only change on the Pages Preview branch. The per-commit Pages
 URL for `fix/pickleball-court-marker-contrast-20261208` does not have the Preview
@@ -25,6 +27,15 @@ and its built JavaScript returned HTTP 200, and `GET /api/auth/me` returned HTTP
 
 No API source, database, Production Pages, or native app files changed. Preview
 branch `feature/play-together` is updated; no Production deployment occurred.
+
+### Pickleball marker clarity follow-up — Dec 8, 2026
+
+The owner reported that the pickleball marker silhouette was still hard to
+recognize in the light and dark map screenshots. The marker now uses a bright
+lime paddle face with visible dark perforations, a separate perforated ball,
+and slightly larger rendering. Tennis markers remain unchanged. Preview build
+passed with `npm run build:frontend:preview`; hosted confirmation is pending.
+This is website-only; no API, D1, Production, or iOS changes are included.
 
 ## Player location pin - November 21, 2026
 
