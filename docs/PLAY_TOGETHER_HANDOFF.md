@@ -1,6 +1,22 @@
 # Play Together development handoff
 
-## Website Inbox acceptance checkpoint — December 1, 2026
+## Current status — December 9, 2026
+
+The current live iOS App Store version is 2.0.7. Version 2.0.8 (15) was
+submitted to Apple for review after restarting Xcode resolved the App Store
+Connect authentication error. Apple's review decision and release are pending. Current
+native feature/release details are in the [iOS handover](../ios-app/IOS_APP_HANDOVER.md)
+and [release checklist](PLAY_TOGETHER_RELEASE_CHECKLIST.md). Recent reporting,
+sharing, membership-label and menu changes use existing API routes; no Worker
+deployment or database migration was made for them. The API/Pages environment
+record is maintained in [deployment architecture](DEPLOYMENT_ARCHITECTURE.md).
+
+The older website Inbox and November 27 handoff snapshots below retain their
+dated evidence; they are not the current native or website deployment status.
+The website's current Production version is live; consult the deployment
+architecture handoff for its current Pages and API deployment identifiers.
+
+## Historical website Inbox acceptance checkpoint — December 1, 2026
 
 Read [the current Inbox verification and next-agent checklist](WEB_INBOX_PERFORMANCE_INVESTIGATION.md)
 before continuing. Local website Inbox read-sharing/lifecycle fixes and shared
@@ -28,7 +44,7 @@ requested one missed-reminder test; target profile/game confirmation is pending,
 and no test or normal late 24-hour replay was sent. Follow the guarded scheduler
 path in [DEPLOYMENT_WORKFLOW.md](DEPLOYMENT_WORKFLOW.md), not old release examples.
 
-## Current handoff status — November 27, 2026
+## Historical handoff snapshot — November 27, 2026 (superseded)
 
 The current tracked source baseline on Git branch `feature/play-together` is
 `99f03f6`; the stable Pages Preview alias is
@@ -2160,9 +2176,9 @@ Full 231-browser verification passed in the continuation above; check APP_TESTIN
 
 Latest readiness note: user confirmed Google Play internal testing. Full browser suite is green (231/231); physical Android and store gates remain open. See APP_TESTING_CHECKLIST.md before continuing.
 
-## App testing readiness ? November 19, 2026
+## Historical app testing readiness checkpoint — November 19, 2026
 
-See [APP_TESTING_CHECKLIST.md](APP_TESTING_CHECKLIST.md) for the ordered current acceptance gates and evidence. Public information pages were updated for current series, group visibility and optional push behavior. 339 unit tests, development build, 18 focused browser checks and Android debug/manifest checks passed. Store upload remains blocked by signing/version/destination decisions, physical-device acceptance and dependency review. No production deployment, store upload or authentication-secret changes.
+This November 19 checkpoint recorded signing/version/destination, physical-device and dependency-review blockers at that time. Those are historical website/Android readiness findings, not current iOS upload status. Current iOS release status is in [IOS_APP_HANDOVER.md](../ios-app/IOS_APP_HANDOVER.md); current deployment state is in [DEPLOYMENT_ARCHITECTURE.md](DEPLOYMENT_ARCHITECTURE.md). No production deployment, store upload or authentication-secret changes were made at that checkpoint.
 
 ## November 19 - Cache improvements Preview7bfb84b9
 

@@ -54,7 +54,7 @@ See [deployment architecture](DEPLOYMENT_ARCHITECTURE.md) and
 
 # Production rollout history
 
-## Current deployment snapshot — November 28, 2026
+## Historical deployment snapshot — November 28, 2026
 
 This file is a chronological rollout record. For the current independent
 website/API deployment IDs, release procedures and rollback steps, see the

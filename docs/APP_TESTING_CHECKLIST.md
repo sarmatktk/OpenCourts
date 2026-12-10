@@ -1,5 +1,41 @@
 # Website and Play Together testing history
 
+## Native App Store candidate checks — December 9, 2026
+
+Current live App Store version is 2.0.7. Candidate 2.0.8 (15),
+`us.opencourts.ios`, has been archived and submitted to Apple for review. Xcode
+BuildProject passed after the group membership badge correction; simulator
+installation and launch were reported. Organizer initially reported App Store
+Connect authentication/team-access errors; restarting Xcode resolved them.
+The owner confirms build 2.0.8 (15) has been submitted to Apple for review.
+Version 2.0.7 remains the confirmed live App Store version until Apple approves
+and releases the new build.
+
+- [x] Confirm native group/game share and report controls call existing API
+  routes; attendee reports use the same report form/handler as other subjects.
+- [x] Confirm Discover role labels read authenticated group membership and
+  overlay it onto public group results; public `/groups` response alone omits
+  the viewer role.
+- [x] Read-only Production check: Worker version
+  `02527dd8-1ae3-40fe-af44-094bb4ce8da2`; no remote Production D1 migrations
+  pending. No Worker deploy or migration made for the native work.
+- [ ] Visually verify Owner/Organizer/Member and pending membership states in
+  Discover and group details on simulator, including account switching and
+  cursor pagination when more than 100 memberships exist.
+- [ ] Verify group/game/player reporting, sharing, leave/Stop playing, and
+  owner/admin menu actions with suitable signed-in accounts.
+- [x] Confirm 2.0.8 (15) submitted to Apple for review.
+- [ ] Track Apple's review decision and release; finish any required
+  TestFlight/physical-device flows and metadata/screenshots follow-up.
+
+The Production Worker source revision was not independently correlated with
+the active version identifier, so verify deployed endpoint behavior during the
+authenticated TestFlight pass. The iOS report UI uses existing
+`/api/players/report` functionality; it did not require a new backend change.
+The owner confirms this Apple Account routinely uploads builds and that
+restarting Xcode resolved the Organizer error. No account-access change was
+needed according to the owner.
+
 ## Reminder scheduler release checks — November 30, 2026
 
 [IOS-REMINDERS-2026-11-30](IOS_GAME_REMINDER_INVESTIGATION.md): Production
@@ -18,7 +54,7 @@ scheduler `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa` is corrected from source `e7ec1
 No website/native/schema release, secret change or synthetic game. See the
 [notification catalog](NOTIFICATION_CATALOG.md) for all 26 supported kinds.
 
-## Current release status — November 27, 2026
+## Historical release status checkpoint — November 27, 2026
 
 This document keeps the dated website/Play Together verification history. For
 current deployment state and unresolved cross-platform acceptance, see the

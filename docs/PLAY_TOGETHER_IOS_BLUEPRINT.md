@@ -1,14 +1,24 @@
 # Play Together: native iOS implementation blueprint
 
-## Current group-game policy — November 21, 2026
+> **Status note — December 9, 2026:** This blueprint contains historical
+> planning text and is not the current release/deployment status. The native
+> app's live App Store version is 2.0.7; version 2.0.8 (15) was submitted to
+> Apple for review after restarting Xcode resolved its authentication error.
+> The current website is live in
+> Production. For current native status see [IOS_APP_HANDOVER.md](../ios-app/IOS_APP_HANDOVER.md);
+> for current release boundaries and instructions see
+> [DEPLOYMENT_ARCHITECTURE.md](DEPLOYMENT_ARCHITECTURE.md) and
+> [DEPLOYMENT_WORKFLOW.md](DEPLOYMENT_WORKFLOW.md).
+
+## Group-game policy decision — November 21, 2026
 
 User clarification supersedes historical public-group event exceptions (including migration 0022 and the November 18 public-event rollout notes): **all group games are members-only, in both public and private groups**. Public visibility exposes the limited group preview, never its games. A player requests group membership first; an active Owner, Co-owner or Organizer approves the request; only then can that approved active member view/join group games, subject to capacity and existing lifecycle rules. Pending, rejected, removed and signed-out players have no group-game access. Game-host approval, invitations and shared URLs cannot substitute for membership approval. Standalone public/unlisted games retain their separate host-approval rules. Organizers approve/reject membership requests but do not gain group metadata, role-assignment, archive or other managers' game powers. Legacy Admin compatibility remains existing behavior.
 
-Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. This migration and server changes have **not been applied remotely**. Previously deployed behavior remains until an approved server rollout. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI remains batch 6 work; native request/leave and approved-member game navigation exist.
+Implementation/deployment status in this older note is superseded. Migration `0036_members_only_group_games.sql` and associated server changes have since been deployed; the current Production migration ledger was checked December 9 and reported no pending migrations. Native group membership approval, request/leave and approved-member game navigation are implemented. Preserve the dated rollout history below as evidence; consult the current deployment documents before any new release.
 
-Historical baseline verified November 18, 2026; Preview release 31bafac6, database migrations through 0023 on live Preview. Host queue and Waitlisted schedule APIs are published to Preview. This is a handoff for building Swift UI against the shared backend, not a claim that native authentication is implemented. Latest release entries supersede older decisions in the chronological documents.
+Historical baseline verified November 18, 2026; Preview release 31bafac6, database migrations through 0023 on live Preview. Host queue and Waitlisted schedule APIs were published to Preview at that checkpoint. This is a dated handoff; native authentication has since been implemented. Latest release entries supersede older decisions in the chronological documents.
 
-## Current upgrade handover - November 21, 2026
+## Historical upgrade handover - November 21, 2026
 
 The November 18 baseline below is historical, not a complete description of the current production product. Production now includes migrations through 0033. Use the newest entries in PLAY_TOGETHER_HANDOFF.md, PLAY_TOGETHER_TEST_RESULTS.md and qa-evidence/production-launch-status.json for release state; older pending/Preview entries describe their date only. Database migrations are server deployment work, never client work.
 
@@ -22,7 +32,7 @@ Include these newer areas in iOS upgrade planning:
 - Current adult-only account eligibility, privacy/terms, account deletion with recent authentication, safety reporting and site moderation. Use the live policy copy and current account APIs.
 - Push delivery and notification preferences: consult NOTIFICATION_ARCHITECTURE.md and current sender/access checks. Existing web-push success does not establish native APNs support. Native authentication and native push integration must be verified independently for the iOS implementation.
 
-This is an upgrade scope/index, not a claim that native iOS is implemented or tested. Keep the native authentication warning below until a native flow is explicitly implemented and verified. Production web UI improvements do not automatically update an existing native iOS app.
+This was an upgrade scope/index, not a claim that native iOS was implemented or tested at that time. The native authentication warning below has since been superseded by the implemented native sign-in flow; use the current iOS handover and source for its status. Production web UI improvements do not automatically update an existing native iOS app.
 
 ## Read these first
 
@@ -36,9 +46,9 @@ This is an upgrade scope/index, not a claim that native iOS is implemented or te
 
 React/TypeScript/Vite web UI, Cloudflare Pages Functions APIs, D1 records and R2 media are already implemented. Native Swift screens should reuse the same backend/account IDs, not create an independent membership database. Google and Apple are the only identity providers. Explicitly linking a second provider while authenticated associates it with the same player; matching emails/names alone never merges accounts. Provider email is private account information, not public profile data.
 
-Current authentication is browser OAuth plus seven-day HttpOnly cookie sessions, server-hashed tokens, Origin validation and CSRF tokens for writes. Read functions/lib/auth.ts and src/game-api.ts. GET /api/auth/me returns player, csrfToken and provider information; PATCH /api/auth/me updates profile. POST logout/logout-all and DELETE me support account lifecycle with recent-sign-in requirements for sensitive operations.
+At the November 21 baseline, website authentication used browser OAuth plus seven-day HttpOnly cookie sessions, server-hashed tokens, Origin validation and CSRF tokens for writes. The native app later implemented its own supported sign-in flow; consult current source and the iOS handover for native details. Website API semantics described here remain a dated reference.
 
-**Native authentication is not ready:** do not assume URLSession can call these endpoints with a provider token or a copied web cookie. Before native implementation, design/approve a native sign-in exchange, token validation/audience rules, refresh/revocation and Keychain storage; verify Apple App ID/Services ID subject association, native callback handling and explicit provider linking. Do not weaken Origin/CSRF rules to make Swift requests work. Web uses exact stable-origin validation. Authentication transport is the first native milestone.
+**Historical warning, superseded:** this November 21 text described native authentication as unimplemented. Native authentication has since been implemented; do not use the old milestone as current status. Preserve its security guidance: never use a copied web cookie or weaken Origin/CSRF rules. Consult the current iOS handover and authentication source for the supported native flow.
 
 Preview: https://feature-play-together.opencourts.pages.dev. Never point native development writes at OpenCourts.us or production D1. Preview resources and production resources are separate. Unique numbered deployment URLs are unsuitable for OAuth.
 
@@ -48,7 +58,7 @@ Use Feed as the signed-in community landing screen; provide Find Games, My Games
 
 ## Shared product rules
 
-| Area | Current behavior |
+| Area | November 21 baseline (historical) |
 | --- | --- |
 | Game visibility | Public discovery; unlisted authorized invitation access; group-event visibility follows current parent group: public events visible to everyone, private events restricted to approved members. |
 | Group discovery | Both public/private groups have limited discoverable previews. All group games require approved membership; only standalone public games appear in public discovery. Member lists and other members-only content stay restricted in both group types. No hidden groups. |

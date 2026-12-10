@@ -2,14 +2,30 @@
 
 Current step-by-step plans and status: [implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md).
 
-## Group details and Series chat presentation — December 5, 2026
+## Current release candidate — December 9, 2026
 
-Group details now keeps the name above the location, places visibility and
-member-count badges at the right of the location row, right-aligns skill/status/
-role badges, and collapses the public description under “About this group.”
-Series chat now has an accent header icon, softly tinted message tiles, stronger
-title hierarchy and a trailing navigation chevron. Chat access, unread
-state/counts, game selection and navigation behavior are unchanged.
+Live App Store version: 2.0.7. Native candidate 2.0.8 (15) was submitted to
+Apple for review after restarting Xcode resolved the App Store Connect
+authentication error. Build and
+simulator launch pass; visual acceptance, TestFlight and physical-device checks
+remain open. See [IOS_APP_HANDOVER.md](IOS_APP_HANDOVER.md) and the
+[release checklist](../docs/PLAY_TOGETHER_RELEASE_CHECKLIST.md).
+
+## Group details and Series chat presentation — December 9, 2026
+
+Group details places visibility beside the name and arranges skill, activity,
+and membership/role labels in a trailing row beneath the location. Discover
+group cards show visibility and the signed-in viewer's role/status; the client
+loads every `/groups/mine?scope=all` cursor page to include memberships beyond
+the 100-row page size. Group and game ellipsis menus include share/report and
+appropriate leave/Stop playing actions. Attendees can report other players
+through the shared report form. The report and membership features use existing
+API routes; no Worker deployment or database migration was made.
+
+The December 5 group card arrangement below is superseded. Series chat keeps
+its accent header icon, tinted message tiles, title hierarchy and trailing
+navigation chevron. Chat access, unread state/counts, game selection and
+navigation behavior are unchanged.
 
 ## Native recurring-schedule restoration — December 4, 2026
 
@@ -261,11 +277,11 @@ Owner separately confirmed **game request notifications work on the real iPhone*
 
 Latest verified push status (November22): real iPhone17 Pro Max registered under confirmed sam test; corrected hosted sandbox diagnostic received Apple200. Dedicated sender/Preview opt-in active for that tester only. Owner confirmed physical alert receipt; tap and event-queue acceptance still pending; see newest execution log below. Production and existing auth secrets unchanged.
 
-## Current group-game policy — November 21, 2026
+## Group-game policy decision — November 21, 2026
 
 User clarification supersedes historical public-group event exceptions (including migration 0022 and the November 18 public-event rollout notes): **all group games are members-only, in both public and private groups**. Public visibility exposes the limited group preview, never its games. A player requests group membership first; an active Owner, Co-owner or Organizer approves the request; only then can that approved active member view/join group games, subject to capacity and existing lifecycle rules. Pending, rejected, removed and signed-out players have no group-game access. Game-host approval, invitations and shared URLs cannot substitute for membership approval. Standalone public/unlisted games retain their separate host-approval rules. Organizers approve/reject membership requests but do not gain group metadata, role-assignment, archive or other managers' game powers. Legacy Admin compatibility remains existing behavior.
 
-Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. This migration and server changes have **not been applied remotely**. Previously deployed behavior remains until an approved server rollout. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI is now implemented locally with a timestamp conflict guard (latest continuation); matching Preview backend rollout and enabled decision acceptance remain pending. Native request/leave and approved-member game navigation exist.
+Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. At the November 21, 2026 checkpoint, this migration and server changes had not yet been applied remotely. That dated status was superseded by later Production rollout records; the December 9 migration-ledger check reported no pending Production migrations. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI is now implemented locally with a timestamp conflict guard (latest continuation); check the current deployment handoff for backend rollout and acceptance status. Native request/leave and approved-member game navigation exist.
 
 Prepared November 21, 2026 from the iOS blueprint, parity checklist, handovers and current Swift source. This is an ordered planning list, not a claim of full implementation or acceptance. The detailed item IDs and rules remain in `../docs/IOS_FEATURE_PARITY_CHECKLIST.md`; current server handlers and newer handoff entries override historical notes.
 

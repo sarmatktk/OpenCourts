@@ -1,6 +1,6 @@
 # OpenCourts deployment architecture
 
-**Current as of December 1, 2026.** This is the short operational handoff for
+**Current as of December 9, 2026.** This is the short operational handoff for
 agents and maintainers. For the full migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
@@ -59,12 +59,16 @@ shared handler code.
   `6cb5905` on December 1, 2026 through the guarded static-only workflow. It
   adds compact mobile court search spacing to the reviewed website.
   Immediate Pages rollback target: `03cfb16d-f35c-468d-89bb-676fb62123de`.
-- API Worker active version: `ca83b2f3-02a1-407c-a382-bf9894984683`, deployed
-  December 1 from committed API-only revision `38c0eef` on
-  `release/performance-api-20261201`. It includes bounded waitlist maintenance,
-  schedule/map and badge projections, and identical in-flight moderation
-  coalescing. No D1 migration, secret, binding or route change. Previous API
-  rollback: `ee2870d7-5dc6-4a0e-bef0-3dad29b6cfa3` (leave its route attached).
+- API Worker active version (read-only Wrangler check, December 9):
+  `02527dd8-1ae3-40fe-af44-094bb4ce8da2`. Wrangler's version listing did not
+  independently identify its source Git revision, so do not attribute it to a
+  source commit without a release record. The Worker route remains
+  `opencourts.us/api/*`. `wrangler d1 migrations list --remote --env production`
+  reported no pending migrations for `opencourts-courts`. The iOS group role
+  badge, sharing, and reporting UI reviewed December 9 use existing API routes;
+  no Worker deployment or database migration was made for those native changes.
+  The previously recorded December 1 Worker and rollback versions are retained
+  in the separation log as historical deployment evidence.
 - API Worker route: `opencourts.us/api/*`; `workers_dev` is disabled.
 - Reminder scheduler: `opencourts-push-production` version
   `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa`, source `e7ec1ba`. Preview scheduler:

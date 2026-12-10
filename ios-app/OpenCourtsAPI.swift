@@ -3,14 +3,21 @@ import CoreLocation
 
 actor OpenCourtsAPI {
     static let shared = OpenCourtsAPI()
-    private let baseURL: URL = {
+    private static let defaultBaseURL: URL = {
         #if DEBUG
         NativeCommunityAPI.origin
         #else
         URL(string: "https://opencourts.us")!
         #endif
     }()
+    private let baseURL: URL
+    private let session: URLSession
     private let decoder = JSONDecoder()
+
+    init(baseURL: URL? = nil, session: URLSession = .shared) {
+        self.baseURL = baseURL ?? Self.defaultBaseURL
+        self.session = session
+    }
 
     func internationalCountryCode(for query: String) -> String? {
         let lastPart = query.split(separator: ",").last?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
@@ -53,10 +60,13 @@ actor OpenCourtsAPI {
             )
             suggestions = response.suggestions ?? []
         } catch {
+            try Task.checkCancellation()
+            if error is CancellationError || (error as? URLError)?.code == .cancelled { throw error }
             // Autocomplete can be temporarily unavailable while geocoding still
             // works. Keep native location entry usable through that outage.
             return [try await geocodedSuggestion(for: query, preferredCountryCode: preferredCountryCode)]
         }
+        try Task.checkCancellation()
         guard suggestions.isEmpty else { return suggestions }
 
         // Autocomplete can omit a valid location even when geocoding resolves it.
@@ -71,6 +81,7 @@ actor OpenCourtsAPI {
             label: place.label,
             lat: place.lat,
             lon: place.lon,
+            generalLabel: place.generalLabel,
             countryCode: place.countryCode
         )
     }
@@ -89,17 +100,22 @@ actor OpenCourtsAPI {
                 : "We couldn’t find that place. Try a city and country."
             throw APIError.message(message)
         }
-        return Place(label: result.displayName, lat: lat, lon: lon, countryCode: result.countryCode ?? countryCode)
+        return Place(label: result.displayName, lat: lat, lon: lon,
+                     countryCode: result.countryCode ?? countryCode, generalLabel: result.generalLabel)
     }
 
     func courts(near place: Place) async throws -> [Court] {
+        let sport = NativeSport.selected
         var queryItems = [("lat", String(place.lat)), ("lon", String(place.lon))]
         if let countryCode = place.countryCode, countryCode.lowercased() != "us" {
             queryItems.append(("country", countryCode.lowercased()))
         }
+        queryItems.append(("sport", sport.rawValue))
         let response: ElementsResponse = try await get(path: "/api/courts", query: queryItems)
-        let publicCourts = response.elements.compactMap(normalizeCourt).filter { $0.access != .restricted }
-        return groupCourtsByVenue(publicCourts)
+        let publicCourts = response.elements.compactMap { normalizeCourt($0, sport: sport) }.filter { $0.access != .restricted }
+        guard sport == .tennis else { return publicCourts }
+        let shared = publicCourts.filter { ($0.sports?.count ?? 0) > 1 }
+        return groupCourtsByVenue(publicCourts.filter { ($0.sports?.count ?? 0) <= 1 }) + shared
     }
 
     func weather(near place: Place) async throws -> WeatherData {
@@ -139,7 +155,9 @@ actor OpenCourtsAPI {
     }
 
     private func send<T: Decodable>(_ request: URLRequest) async throws -> T {
-        let (receivedData, response) = try await URLSession.shared.data(for: request)
+        try Task.checkCancellation()
+        let (receivedData, response) = try await session.data(for: request)
+        try Task.checkCancellation()
         guard let http = response as? HTTPURLResponse, 200..<300 ~= http.statusCode else {
             throw APIError.message("OpenCourts data is temporarily unavailable. Please try again.")
         }
@@ -151,20 +169,20 @@ actor OpenCourtsAPI {
         return try decoder.decode(T.self, from: data)
     }
 
-    private func normalizeCourt(_ element: OSMElement) -> Court? {
+    private func normalizeCourt(_ element: OSMElement, sport: NativeSport) -> Court? {
         let tags = element.tags ?? [:]
         guard ["pitch", "sports_centre"].contains(tags["leisure"] ?? ""),
-              (tags["sport"] ?? "").split(separator: ";").contains("tennis"),
+              (tags["sport"] ?? "").split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.contains(sport.rawValue),
               let lat = element.lat ?? element.center?.lat,
               let lon = element.lon ?? element.center?.lon else { return nil }
         let access: Court.Access = ["private", "members", "customers", "fee", "no"].contains(tags["access"] ?? "") || tags["fee"] == "yes" ? .restricted : (["yes", "public", "permissive"].contains(tags["access"] ?? "") ? .publicAccess : .unknown)
         let lighting: Court.Lighting = tags["lit"] == "yes" || tags["lighting"] == "yes" ? .yes : (tags["lit"] == "no" || tags["lighting"] == "no" ? .no : .unknown)
-        let name = tags["name"] ?? tags["name:en"] ?? "Tennis courts"
+        let name = tags["name"] ?? tags["name:en"] ?? "\(sport.title) courts"
         let addressLine = tags["addr:full"] ?? [tags["addr:housenumber"], tags["addr:street"]].compactMap { $0 }.joined(separator: " ")
         let nearbyPlace = tags["opencourts:nearby_place"]
         let nearbyStreet = tags["opencourts:nearby_street"]
         let address = !addressLine.isEmpty ? addressLine : nearbyPlace.map { "At \($0)" } ?? nearbyStreet.map { "Near \($0)" }
-        return Court(id: "osm-\(element.type)-\(element.id)", name: name, lat: lat, lon: lon, lighting: lighting, access: access, surface: tags["surface"], courts: Int(tags["count"] ?? tags["courts:count"] ?? ""), sheltered: tags["indoor"] == "yes" || tags["covered"] == "yes", address: address, addressApprox: addressLine.isEmpty && address != nil, contextName: nearbyPlace.map { "At \($0)" }, sourceURL: element.id.hasPrefix("geo-") ? URL(string: "https://opencourts.us")! : URL(string: "https://www.openstreetmap.org/\(element.type)/\(element.id)")!)
+        return Court(id: "osm-\(element.type)-\(element.id)", name: name, lat: lat, lon: lon, lighting: lighting, access: access, surface: tags["surface"], courts: NativeCourtSportPolicy.count(tags, sport: sport), sheltered: tags["indoor"] == "yes" || tags["covered"] == "yes", address: address, addressApprox: addressLine.isEmpty && address != nil, contextName: nearbyPlace.map { "At \($0)" }, environment: NativeCourtSportPolicy.environment(tags), sports: (tags["sport"] ?? "").split(separator: ";").compactMap { NativeSport(rawValue: $0.trimmingCharacters(in: .whitespaces)) }, sourceURL: element.id.hasPrefix("geo-") ? URL(string: "https://opencourts.us")! : URL(string: "https://www.openstreetmap.org/\(element.type)/\(element.id)")!)
     }
 
     private func groupCourtsByVenue(_ courts: [Court]) -> [Court] {
@@ -264,11 +282,13 @@ private nonisolated struct SuggestionsResponse: Decodable { let suggestions: [Pl
 private nonisolated struct GeocodeResponse: Decodable {
     nonisolated struct Result: Decodable {
         let displayName: String
+        let generalLabel: String?
         let lat: String
         let lon: String
         let countryCode: String?
         enum CodingKeys: String, CodingKey {
             case displayName = "display_name"
+            case generalLabel = "general_label"
             case lat, lon
             case countryCode = "country_code"
         }

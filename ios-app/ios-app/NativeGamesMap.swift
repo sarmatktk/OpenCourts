@@ -390,11 +390,11 @@ private struct GameMapMarkerView: View {
                 .overlay {
                     Capsule().stroke(isSelected ? Brand.accent : Color.secondary.opacity(0.3), lineWidth: 1)
                 }
-            Image(systemName: "tennisball.fill")
+            NativeSportIcon(sport: location.games.first?.actualSport ?? .tennis, tint: .white)
                 .font(.title3)
                 .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
-                .background(Brand.accent, in: Circle())
+                .background(Color(red: 0.07, green: 0.25, blue: 0.20), in: Circle())
                 .overlay { Circle().stroke(.white, lineWidth: 3) }
                 .accessibilityHidden(true)
         }

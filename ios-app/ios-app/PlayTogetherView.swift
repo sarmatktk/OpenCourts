@@ -11,6 +11,7 @@ struct PlayTogetherView: View {
     let onReturnToMap: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(NativeSport.storageKey) private var selectedSport = NativeSport.tennis.rawValue
     @State private var selectedTab: CommunityTab = .feed
     @State private var hasResolvedInitialTab = false
     @State private var communityDockHeight: CGFloat = 0
@@ -67,6 +68,7 @@ struct PlayTogetherView: View {
             .toolbar(.hidden, for: .tabBar)
                 .tabItem { Label("Players", systemImage: "person.2") }.tag(CommunityTab.players)
         }
+        .id(selectedSport)
         .environment(account)
         .environment(notificationSummary)
         .environment(\.communityDockHeight, communityDockHeight)
@@ -224,6 +226,7 @@ private struct CommunityToolbar: ViewModifier {
 
     func body(content: Content) -> some View {
         content.toolbar {
+            ToolbarItem(placement: .principal) { NativeSportSelector() }
             ToolbarItem(placement: .topBarLeading) {
                 HStack(spacing: 4) {
                     if account.player != nil, let createAction, let createActionTitle {
@@ -404,7 +407,7 @@ private struct CommunityExploreView: View {
                                                     .frame(width: 76, height: 66)
                                                     .accessibilityHidden(true)
                                                 VStack(alignment: .leading, spacing: 4) {
-                                                    Text(group.name)
+                                                    HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }
                                                         .font(.subheadline.weight(.semibold))
                                                         .lineLimit(2)
                                                     if let status = group.membershipStatus, status.lowercased() == "pending" {
@@ -663,7 +666,7 @@ private struct CommunityExploreView: View {
                                     CommunityDetailView(gameID: nil, groupID: group.id)
                                 }
                             } label: {
-                                CommunityGroupRow(group: group)
+                                CommunityGroupRow(group: group, membership: myGroups.first { $0.id == group.id })
                             }
                         }
                     }
@@ -769,8 +772,9 @@ private struct CommunityExploreView: View {
                 NativeCreateGameView(place: place, account: account) { reloadID = UUID() }
             }
             .refreshable {
-                await load()
-                if section == .feed { await loadMyGroups() }
+                async let listLoad: Void = load()
+                async let groupLoad: Void = loadMyGroupsIfNeeded()
+                _ = await (listLoad, groupLoad)
             }
             // TabView can instantiate offscreen tabs. Selection, rather than
             // construction/onAppear, owns their discovery requests.
@@ -806,7 +810,7 @@ private struct CommunityExploreView: View {
     }
 
     @MainActor private func loadMyGroupsIfNeeded() async {
-        if section == .feed { await loadMyGroups() }
+        if section == .feed || section == .groups { await loadMyGroups() }
     }
 
     @MainActor private func loadMyGroups() async {
@@ -821,10 +825,21 @@ private struct CommunityExploreView: View {
         myGroupsLoading = true
         defer { if myGroupsGeneration == token { myGroupsLoading = false } }
         do {
-            let page: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine")
-            guard myGroupsGeneration == token, account.player?.id == playerID,
-                  scenePhase == .active, !Task.isCancelled else { return }
-            myGroups = page.groups.filter {
+            var memberships: [CommunityGroup] = []
+            var cursor: String?
+            var seenCursors = Set<String>()
+            repeat {
+                var query = [URLQueryItem(name: "scope", value: "all")]
+                if let cursor { query.append(URLQueryItem(name: "before", value: cursor)) }
+                let page: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine", query: query)
+                guard myGroupsGeneration == token, account.player?.id == playerID,
+                      scenePhase == .active, !Task.isCancelled else { return }
+                memberships.append(contentsOf: page.groups)
+                guard let next = page.next else { break }
+                guard seenCursors.insert(next).inserted else { throw CommunityError.invalidResponse }
+                cursor = next
+            } while true
+            myGroups = memberships.filter {
                 $0.membershipStatus == "active" && $0.status == "active"
             }
         } catch {
@@ -979,36 +994,49 @@ private struct CommunityExploreView: View {
 
 private struct CommunityGroupRow: View {
     let group: CommunityGroup
+    let membership: CommunityGroup?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(group.name)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .layoutPriority(1)
+                    HStack(spacing: 6) {
+                        HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }
+                            .font(.headline)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .layoutPriority(1)
                     Spacer(minLength: 0)
                     NativeGroupMetadataChip(title: group.visibility.lowercased() == "private" ? "Private" : "Public")
                         .fixedSize()
+                    if let membershipLabel {
+                        NativeGroupMetadataChip(title: membershipLabel)
+                            .fixedSize()
+                    }
                     if let count = group.memberCount {
                         NativeMemberCountBadge(count: count)
                     }
                 }
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(group.name)
-                            .font(.headline)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .layoutPriority(1)
-                        NativeGroupMetadataChip(title: group.visibility.lowercased() == "private" ? "Private" : "Public")
-                            .fixedSize()
+                        HStack(spacing: 6) {
+                            HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }
+                                .font(.headline)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .layoutPriority(1)
                         Spacer(minLength: 0)
                     }
-                    if let count = group.memberCount {
-                        NativeMemberCountBadge(count: count)
+                    HStack(spacing: 6) {
+                        NativeGroupMetadataChip(title: group.visibility.lowercased() == "private" ? "Private" : "Public")
+                        if let membershipLabel {
+                            NativeGroupMetadataChip(title: membershipLabel)
+                        }
+                        if let count = group.memberCount {
+                            NativeMemberCountBadge(count: count)
+                        }
                     }
                 }
             }
@@ -1025,6 +1053,13 @@ private struct CommunityGroupRow: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private var membershipLabel: String? {
+        guard let membershipStatus = membership?.membershipStatus?.lowercased() else { return nil }
+        guard membershipStatus == "active" else { return membershipStatus.capitalized }
+        guard let role = membership?.role?.lowercased() else { return "Member" }
+        return role == "coowner" ? "Co-owner" : role.capitalized
     }
 }
 
@@ -1110,7 +1145,7 @@ struct CommunityGameRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            CommunityGameCompactHeading(title: game.title, dateLabel: game.dateLabel)
+            HStack(alignment: .top, spacing: 8) { NativeSportIcon(sport: game.actualSport); CommunityGameCompactHeading(title: game.title, dateLabel: game.dateLabel) }
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     let hostLayout = dynamicTypeSize.isAccessibilitySize
@@ -1267,10 +1302,16 @@ private struct CommunityGameGoingRow: View {
         let token = UUID()
         loadID = token
         players = []
-        guard scenePhase == .active, account.player != nil, canLoadPlayers else { return }
+        guard scenePhase == .active, let actor = account.player?.id, canLoadPlayers else { return }
         do {
-            let response: GameGoingPlayers = try await NativeCommunityAPI.shared.request("games/\(game.id)/participants")
-            guard !Task.isCancelled, scenePhase == .active else { return }
+            let session = try await NativeCommunityAPI.shared.authenticatedReadSession()
+            guard loadID == token, !Task.isCancelled, account.player?.id == actor,
+                  scenePhase == .active else { return }
+            let response: GameGoingPlayers = try await NativeCommunityAPI.shared.request(
+                "games/\(game.id)/participants", expectedSessionFingerprint: session.fingerprint,
+                expectedAccountReadEpoch: session.epoch)
+            guard loadID == token, !Task.isCancelled, account.player?.id == actor,
+                  scenePhase == .active else { return }
             players = Array(response.players.prefix(3))
         } catch {
             // The row still communicates attendance with a generic people icon.
@@ -1305,6 +1346,10 @@ struct CommunityDetailView: View {
     @State private var chatUnreadCount: Int?
     @State private var hostAction: NativeGameHostAction?
     @State private var gameDecision: NativeGameDecision?
+    @State private var showingGameReport = false
+    @State private var requestLeaveAction = false
+    @State private var canLeaveGame = false
+    @State private var leaveAsOrganizer = false
     @State private var participationLifetime = NativeGameParticipationLifetime()
 
     private var hasUnreadChat: Bool { (chatUnreadCount ?? 0) > 0 }
@@ -1314,7 +1359,7 @@ struct CommunityDetailView: View {
             if let game {
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(game.title).font(.title2.bold())
+                        HStack(spacing: 8) { NativeSportIcon(sport: game.actualSport); Text(game.title) }.font(.title2.bold())
                         Label(game.dateLabel, systemImage: "calendar")
                         Label(game.court.name, systemImage: "mappin.and.ellipse")
                         HStack(spacing: 6) {
@@ -1338,20 +1383,6 @@ struct CommunityDetailView: View {
                         if game.visibility == "group" {
                             Text("Only approved group members can open or join this game.")
                                 .font(.footnote).foregroundStyle(.secondary)
-                        }
-                        Menu {
-                            if game.visibility == "public" || (game.visibility == "group" && signedIn) {
-                                ShareLink(item: publicURL(path: "game", id: game.id)) {
-                                    Label("Share game", systemImage: "square.and.arrow.up")
-                                }
-                            }
-                            Button("Open court in Maps", systemImage: "map") { openCourt(game, directions: false) }
-                            Button("Directions to court", systemImage: "arrow.triangle.turn.up.right.diamond") {
-                                openCourt(game, directions: true)
-                            }
-                        } label: {
-                            Label("Share or get directions", systemImage: "arrow.up.right.square")
-                                .frame(minHeight: 44)
                         }
                         if signedIn && chatAvailable {
                             Button {
@@ -1387,7 +1418,9 @@ struct CommunityDetailView: View {
                     }
                 }
                 if signedIn {
-                    NativeGameParticipationView(game: game, lifetime: participationLifetime, updated: { updated in
+                    NativeGameParticipationView(game: game, lifetime: participationLifetime,
+                        requestLeaveAction: $requestLeaveAction, canLeaveGame: $canLeaveGame,
+                        leaveAsOrganizer: $leaveAsOrganizer, updated: { updated in
                         if self.game?.id == updated.id { self.game = updated }
                     }, accessChanged: {
                         participationLifetime.invalidate()
@@ -1451,6 +1484,41 @@ struct CommunityDetailView: View {
         .contentMargins(.bottom, dockHeight, for: .scrollContent)
         .navigationTitle(gameID != nil ? "Game" : group?.name ?? "Group")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let game {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        if signedIn, canLeaveGame {
+                            Button(role: .destructive) {
+                                requestLeaveAction = true
+                            } label: {
+                                Label(leaveAsOrganizer ? "Stop playing" : "Leave game",
+                                      systemImage: "person.crop.circle.badge.xmark")
+                            }
+                        }
+                        if game.visibility == "public" || (game.visibility == "group" && signedIn) {
+                            ShareLink(item: publicURL(path: "game", id: game.id)) {
+                                Label("Share game", systemImage: "square.and.arrow.up")
+                            }
+                        }
+                        if signedIn {
+                            Button("Report game", systemImage: "flag") { showingGameReport = true }
+                        }
+                        Button("Open court in Maps", systemImage: "map") { openCourt(game, directions: false) }
+                        Button("Directions to court", systemImage: "arrow.triangle.turn.up.right.diamond") {
+                            openCourt(game, directions: true)
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("Game options")
+                }
+            }
+        }
+        .sheet(isPresented: $showingGameReport) {
+            if let game { NativeGameReportView(gameID: game.id) }
+        }
         .sheet(isPresented: Binding(get: { chatGameID != nil }, set: { if !$0 { chatGameID = nil } }), onDismiss: {
             Task { await loadChatUnread() }
         }) {
@@ -1596,7 +1664,7 @@ private struct CommunityPublicGroupSummary: View {
             NativePublicGroupCover(groupID: group.id)
                 .padding(.bottom, 12)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(group.name)
+                HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }
                     .font(.title3.weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -1703,6 +1771,66 @@ struct CommunityGroupEvents: View {
             guard generation == token, account.player?.id == actor, scenePhase == .active, !Task.isCancelled else { return }
             games = []; next = nil
             self.error = (error as? CommunityError)?.localizedDescription ?? error.localizedDescription
+        }
+    }
+}
+
+private struct NativeGameReportView: View {
+    let gameID: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var category = "other"
+    @State private var details = ""
+    @State private var busy = false
+    @State private var error: String?
+    @State private var submitted = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if submitted {
+                    Text("Report submitted for moderator review.")
+                } else {
+                    Text("Tell the site moderators what happened and why you are reporting this game.")
+                    Picker("Reason", selection: $category) {
+                        ForEach(["harassment", "spam", "unsafe", "privacy", "other"], id: \.self) {
+                            Text($0.capitalized).tag($0)
+                        }
+                    }
+                    TextField("What happened?", text: $details, axis: .vertical)
+                        .lineLimit(4...8)
+                    Text("Required. Up to 1,000 characters. Reports are private to site moderators. Do not include passwords, private addresses or other sensitive information.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Button("Submit report") { Task { await send() } }
+                        .disabled(busy || details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || details.utf16.count > 1000)
+                }
+                if let error { Text(error).foregroundStyle(.red) }
+            }
+            .navigationTitle("Report game")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { dismiss() }.disabled(busy)
+                }
+            }
+        }
+        .interactiveDismissDisabled(busy)
+    }
+
+    @MainActor private func send() async {
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            let data = try JSONSerialization.data(withJSONObject: [
+                "subjectType": "game",
+                "subjectId": gameID,
+                "category": category,
+                "details": details.trimmingCharacters(in: .whitespacesAndNewlines)
+            ])
+            let _: NativeCommunityAPI.Empty = try await NativeCommunityAPI.shared.request("players/report", method: "POST", body: data)
+            submitted = true
+            details = ""
+        } catch {
+            self.error = error.localizedDescription
         }
     }
 }

@@ -43,6 +43,7 @@ struct NativeModernScheduleView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var notice: String?
+    @State private var completed = false
     @State private var legacy = false
     @State private var generation = UUID()
     @AccessibilityFocusState private var reviewFocused: Bool
@@ -70,7 +71,8 @@ struct NativeModernScheduleView: View {
                     if let notice { Text(notice).foregroundStyle(.secondary) }
                     if busy { ProgressView("Checking schedule…") }
                 }
-                .navigationTitle("Manage recurring schedule")
+                .alert("Schedule changes complete", isPresented: $completed) { Button("OK", role: .cancel) {} } message: { Text(notice ?? "Schedule updated.") }
+        .navigationTitle("Manage recurring schedule")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
@@ -165,11 +167,26 @@ struct NativeModernScheduleView: View {
         }.disabled(busy)
     }
 
+    private func skippedReason(_ key: String) -> LocalizedStringResource {
+        switch key {
+        case "alreadyCancelled": "Already cancelled"
+        case "notManaged": "Outside your management permissions"
+        case "pastOrStarted": "Past or already started"
+        case "individualExceptionPreserved": "Individually moved dates kept"
+        case "unchanged": "Already at the requested time"
+        default: "Other unchanged games"
+        }
+    }
+
     @ViewBuilder private func reviewSections(_ plan: NativeModernSchedulePlan) -> some View {
         Section {
             Text("Review schedule changes").font(.headline).accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($reviewFocused)
-            Text("\(plan.affectedCount) games will change. Nothing changes until you confirm.")
+            if plan.affectedCount == 1 {
+                Text("1 game will change. Nothing changes until you confirm.")
+            } else {
+                Text("\(plan.affectedCount) games will change. Nothing changes until you confirm.")
+            }
             ForEach(plan.affected) { row in
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Originally \(row.originalLocalDate)")
@@ -183,7 +200,12 @@ struct NativeModernScheduleView: View {
         }
         Section("Unchanged dates and future pattern") {
             ForEach(plan.skippedCounts.keys.sorted(), id: \.self) { key in
-                Text("\(key): \(plan.skippedCounts[key] ?? 0)").font(.footnote)
+                LabeledContent {
+                    Text(plan.skippedCounts[key] ?? 0, format: .number)
+                } label: {
+                    Text(skippedReason(key))
+                }
+                .font(.footnote)
             }
             if let pattern = plan.pattern {
                 Text("Future extension days: \(pattern.weekdays.map(NativeScheduleWeekday.name).formatted())")
@@ -266,8 +288,10 @@ struct NativeModernScheduleView: View {
                 expectedSessionFingerprint: review.session.fingerprint, expectedAccountReadEpoch: review.session.epoch)
             guard current(token, actor: review.actor) else { busy = false; return }
             guard result.ok else { throw CommunityError.invalidResponse }
+            let count = plan?.affectedCount ?? 0
             self.review = nil; plan = nil; uncertain = false
-            notice = "Schedule updated. Players and history remain with each game."
+            notice = operation == "cancel" ? "Cancellation complete. \(count) games cancelled." : "Schedule change complete. Players and history remain with each game."
+            completed = true
             succeeded = true
         } catch {
             guard current(token, actor: review.actor) else { busy = false; return }

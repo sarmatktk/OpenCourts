@@ -70,18 +70,20 @@ struct NativeMyGroupsView: View {
             ForEach(store.items) { group in
                 NavigationLink { NativeGroupMembershipView(groupID: group.id) } label: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(group.name).font(.headline)
+                        HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }.font(.headline)
                         if let count = group.memberCount { NativeMemberCountBadge(count: count) }
                         AppLocationLabel(title: group.generalLocation)
                         HStack(spacing: 6) {
-                            ForEach(Array([group.membershipStatus, group.role, group.status].compactMap { $0 }.enumerated()), id: \.offset) { item in
+                            ForEach(Array([group.membershipStatus, group.role,
+                                           group.status == group.membershipStatus ? nil : group.status]
+                                .compactMap { $0 }.enumerated()), id: \.offset) { item in
                                 NativeGroupMetadataChip(title: item.element.capitalized)
                             }
                         }
                     }.padding(.vertical, 4)
                 }
             }
-            NativeListStatus(store: store, retry: { reload = UUID() }, more: {})
+            NativeListStatus(store: store, retry: { reload = UUID() }, more: { Task { await load(more: true) } })
         }
         .contentMargins(.bottom, communityDockHeight, for: .scrollContent)
         .navigationTitle("My Groups")
@@ -91,10 +93,12 @@ struct NativeMyGroupsView: View {
         .onDisappear { store.suspend() }
         .onChange(of: phase) { _, value in store.clear(); if value == .active { reload = UUID() } }
     }
-    @MainActor private func load() async {
-        await store.load { _ in
-            let page: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine")
-            return (page.groups, nil)
+    @MainActor private func load(more: Bool = false) async {
+        await store.load(more: more) { cursor in
+            var query = [URLQueryItem(name: "scope", value: "all")]
+            if let cursor { query.append(URLQueryItem(name: "before", value: cursor)) }
+            let page: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine", query: query)
+            return (page.groups, page.next)
         }
     }
 }
@@ -196,9 +200,11 @@ struct NativeGroupMembershipView: View {
     @State private var generation = UUID()
     @State private var busy = false
     @State private var pendingGroupAction: String?
+    @State private var showingGroupReport = false
     @Environment(\.communityPlace) private var communityPlace
     @State private var creatingGame = false
     @State private var editingGroup = false
+    @State private var showingGroupInvitations = false
     @State private var groupSection: NativeGroupSection = .details
     @State private var discussionCount: Int?
     @State private var unreadDiscussionNotificationIDs: [String] = []
@@ -206,6 +212,16 @@ struct NativeGroupMembershipView: View {
     @State private var discussionSubmissions = NativeDiscussionSubmissionStore()
     private var showsMemberSections: Bool {
         hasDiscussionAccess && account.player != nil && phase == .active
+    }
+    private var groupShareURL: URL {
+        #if DEBUG
+        let origin = NativeCommunityAPI.origin
+        #else
+        let origin = URL(string: "https://opencourts.us")!
+        #endif
+        var components = URLComponents(url: origin.appending(path: "play-together/group"), resolvingAgainstBaseURL: false)
+        components?.queryItems = [URLQueryItem(name: "id", value: groupID)]
+        return components?.url ?? origin
     }
     var body: some View {
         VStack(spacing: 0) {
@@ -225,9 +241,16 @@ struct NativeGroupMembershipView: View {
                         Section {
                             VStack(alignment: .leading, spacing: 10) {
                                 if !detail.archived { NativePublicGroupCover(groupID: groupID) }
-                                Text(detail.group.name)
+                                HStack(spacing: 8) {
+                                    Text(detail.group.name)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
+                                    NativeSportIcon(sport: detail.group.actualSport)
+                                    Spacer(minLength: 4)
+                                    NativeGroupMetadataChip(title: detail.archived ? "Archived" : detail.group.visibility.capitalized)
+                                }
                                     .font(.title2.weight(.semibold))
-                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                 ViewThatFits(in: .horizontal) {
                                     HStack(spacing: 8) {
                                         if !detail.group.generalLocation.isEmpty {
@@ -236,13 +259,9 @@ struct NativeGroupMembershipView: View {
                                                 .foregroundStyle(.secondary)
                                         }
                                         Spacer(minLength: 0)
-                                        HStack(spacing: 8) {
-                                            NativeGroupMetadataChip(title: detail.archived ? "Archived" : detail.group.visibility.capitalized)
-                                            if let memberCount = detail.group.memberCount {
-                                                NativeMemberCountBadge(count: memberCount)
-                                            }
+                                        if let memberCount = detail.group.memberCount {
+                                            NativeMemberCountBadge(count: memberCount)
                                         }
-                                        .fixedSize(horizontal: true, vertical: false)
                                     }
                                     VStack(alignment: .leading, spacing: 6) {
                                         if !detail.group.generalLocation.isEmpty {
@@ -250,48 +269,29 @@ struct NativeGroupMembershipView: View {
                                                 .font(.subheadline)
                                                 .foregroundStyle(.secondary)
                                         }
-                                        HStack(spacing: 8) {
-                                            NativeGroupMetadataChip(title: detail.archived ? "Archived" : detail.group.visibility.capitalized)
-                                            if let memberCount = detail.group.memberCount {
+                                        if let memberCount = detail.group.memberCount {
+                                            HStack {
+                                                Spacer(minLength: 0)
                                                 NativeMemberCountBadge(count: memberCount)
                                             }
                                         }
-                                        .frame(maxWidth: .infinity, alignment: .trailing)
                                     }
                                 }
                                 if let content = detail.content, !detail.archived {
-                                    ViewThatFits(in: .horizontal) {
-                                        HStack(spacing: 8) {
-                                            Spacer(minLength: 0)
-                                            HStack(spacing: 8) {
-                                                NativeGroupMetadataChip(title: content.skillPreference == "any"
-                                                    ? "Any skill level"
-                                                    : "\\(content.skillPreference.capitalized) skill")
-                                                if let membership = detail.membership {
-                                                    NativeGroupMetadataChip(title: membership.status.capitalized)
-                                                    if let role = membership.role {
-                                                        NativeGroupMetadataChip(title: role.capitalized)
-                                                    }
-                                                }
-                                            }
-                                            .fixedSize(horizontal: true, vertical: false)
-                                        }
-                                        .frame(maxWidth: .infinity)
-                                        VStack(alignment: .trailing, spacing: 6) {
-                                            HStack(spacing: 8) {
-                                                NativeGroupMetadataChip(title: content.skillPreference == "any"
-                                                    ? "Any skill level"
-                                                    : "\\(content.skillPreference.capitalized) skill")
-                                                if let membership = detail.membership {
-                                                    NativeGroupMetadataChip(title: membership.status.capitalized)
-                                                }
-                                            }
-                                            if let role = detail.membership?.role {
-                                                NativeGroupMetadataChip(title: role.capitalized)
+                                    HStack(spacing: 8) {
+                                        Spacer(minLength: 0)
+                                        NativeGroupMetadataChip(title: content.skillPreference == "any"
+                                            ? "Any skill level"
+                                            : "\(content.skillPreference.capitalized) skill")
+                                        if let membership = detail.membership {
+                                            NativeGroupMetadataChip(title: membership.status.capitalized)
+                                            if membership.status == "active", let role = membership.role {
+                                                NativeGroupMetadataChip(title: role == "coowner" ? "Co-owner" : role.capitalized)
                                             }
                                         }
-                                        .frame(maxWidth: .infinity, alignment: .trailing)
                                     }
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
                                 }
                                 if !detail.group.publicDescription.isEmpty {
                                     DisclosureGroup("About this group") {
@@ -334,15 +334,6 @@ struct NativeGroupMembershipView: View {
                                     .frame(minHeight: 44)
                                     .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                                 }
-                                if detail.canManageInvitations {
-                                    NavigationLink {
-                                        NativeGroupInvitationsView(groupID: groupID)
-                                    } label: {
-                                        Label("Group invitations", systemImage: "link")
-                                    }
-                                    .frame(minHeight: 44)
-                                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                                }
                                 if detail.canManageCover {
                                     NavigationLink {
                                         NativeGroupCoverView(groupID: groupID)
@@ -351,11 +342,6 @@ struct NativeGroupMembershipView: View {
                                     }
                                     .frame(minHeight: 44)
                                     .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                                }
-                                if detail.canEditMetadata {
-                                    Button("Edit group", systemImage: "pencil") { editingGroup = true }
-                                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                                 }
                                 if !content.description.isEmpty {
                                     Text(content.description)
@@ -373,18 +359,16 @@ struct NativeGroupMembershipView: View {
                         }
                         if !detail.archived {
                             Section {
-                                if detail.membership?.status == "active" || detail.membership?.status == "pending" {
-                                    if detail.membership?.role != "owner" {
-                                        Button(detail.membership?.status == "pending" ? "Withdraw membership request" : "Leave group", role: .destructive) { pendingGroupAction = "leave" }
-                                    }
-                                } else { Button("Request membership") { Task { await act("request") } } }
+                                if detail.membership?.status != "active" && detail.membership?.status != "pending" {
+                                    Button("Request membership") { Task { await act("request") } }
+                                }
                                 if detail.membership?.status == "pending" {
                                     NativeNotificationOptInNudge(reason: .groupRequest)
                                 }
                             }.disabled(busy)
                         }
                         if detail.content != nil, !detail.archived, detail.membership?.status == "active" {
-                            NativeGroupUpcomingGamesSection(groupID: groupID)
+                            NativeGroupUpcomingGamesSection(groupID: groupID, sport: detail.group.actualSport)
                         }
                     } else if error == nil { ProgressView("Loading group…") }
                     if let error { Text(error); Button("Try again") { reload = UUID() } }
@@ -398,6 +382,47 @@ struct NativeGroupMembershipView: View {
         .disabled(busy)
         .navigationTitle(detail?.group.name ?? "Group")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let detail {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        ShareLink(item: groupShareURL) {
+                            Label("Share group", systemImage: "square.and.arrow.up")
+                        }
+                        if !detail.archived {
+                            if detail.canManageInvitations {
+                                Button("Group invitations", systemImage: "link") {
+                                    showingGroupInvitations = true
+                                }
+                            }
+                            if detail.canEditMetadata {
+                                Button("Edit group", systemImage: "pencil") { editingGroup = true }
+                            }
+                            Button("Report group", systemImage: "flag") { showingGroupReport = true }
+                        }
+                        if !detail.archived,
+                           (detail.membership?.status == "active" || detail.membership?.status == "pending"),
+                           detail.membership?.role != "owner" {
+                            Button(detail.membership?.status == "pending" ? "Withdraw membership request" : "Leave group",
+                                   systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                                pendingGroupAction = "leave"
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("Group options")
+                    .disabled(busy)
+                }
+            }
+        }
+        .navigationDestination(isPresented: $showingGroupInvitations) {
+            NativeGroupInvitationsView(groupID: groupID)
+        }
+        .sheet(isPresented: $showingGroupReport) {
+            NativeGroupReportView(groupID: groupID)
+        }
         .sheet(isPresented: $creatingGame, onDismiss: { reload = UUID() }) {
             if let communityPlace {
                 NativeCreateGameView(place: communityPlace, account: account, groupID: groupID) { reload = UUID() }
@@ -496,6 +521,7 @@ struct NativeGroupMembershipView: View {
 
 private struct NativeGroupUpcomingGamesSection: View {
     let groupID: String
+    let sport: NativeSport
     @Environment(NativeAccountStore.self) private var account
     @Environment(\.scenePhase) private var phase
     @State private var games: [CommunityGame] = []
@@ -513,7 +539,7 @@ private struct NativeGroupUpcomingGamesSection: View {
 
     private var upcomingGames: [CommunityGame] {
         let now = Date()
-        return games.filter { $0.startDate.map { $0 > now } ?? false }
+        return games.filter { $0.status == "scheduled" && ($0.startDate.map { $0 > now } ?? false) }
     }
 
     private var seriesChats: [(seriesID: String, gameID: String, title: String, dateLabel: String)] {
@@ -662,12 +688,11 @@ private struct NativeGroupUpcomingGamesSection: View {
         do {
             // The authenticated feed endpoint enforces active group membership itself.
             // Avoid extra sequential group-detail requests that delayed the first cards.
-            let page = try await CommunityAPI.shared.feed(groupID: groupID, cursor: cursor)
+            let page = try await CommunityAPI.shared.feed(groupID: groupID, cursor: cursor, sport: sport)
             guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }
             var ids = Set(previous.map(\.id))
             games = previous + page.games.filter { ids.insert($0.id).inserted }
             nextCursor = page.nextCursor
-            if !more { seriesUnreadCounts = [:]; authorizedSeriesChats = [] }
             Task { await refreshSeriesUnreadCounts(actor: actor, token: token) }
         } catch {
             guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }
@@ -677,6 +702,8 @@ private struct NativeGroupUpcomingGamesSection: View {
     }
 
     @MainActor private func refreshSeriesUnreadCounts(actor: String, token: UUID) async {
+        var refreshedUnreadCounts: [String: Int] = [:]
+        var refreshedAuthorizedSeriesChats = Set<String>()
         for chat in seriesChats {
             guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }
             do {
@@ -684,12 +711,15 @@ private struct NativeGroupUpcomingGamesSection: View {
                 let page = try response.validated(for: actor)
                 guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }
                 guard page.available, page.expired != true, page.series == true else { continue }
-                authorizedSeriesChats.insert(chat.seriesID)
-                seriesUnreadCounts[chat.seriesID] = max(0, page.unread ?? 0)
+                refreshedAuthorizedSeriesChats.insert(chat.seriesID)
+                refreshedUnreadCounts[chat.seriesID] = max(0, page.unread ?? 0)
             } catch {
                 // Keep the group page usable if chat metadata cannot be loaded.
             }
         }
+        guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }
+        authorizedSeriesChats = refreshedAuthorizedSeriesChats
+        seriesUnreadCounts = refreshedUnreadCounts
     }
 
     @MainActor private func refreshSeriesUnreadCountsAfterChat() async {
@@ -715,6 +745,8 @@ private struct NativeUnreadChatBadge: View {
 }
 
 nonisolated struct NativeScheduledGame: Decodable, Identifiable, Sendable {
+    var sport: NativeSport? = nil
+    var actualSport: NativeSport { sport ?? .tennis }
     let id: String
     let title: String
     let starts_at: Double
@@ -844,7 +876,10 @@ struct NativeMyGamesView: View {
                 Section {
                     NavigationLink { CommunityDetailView(gameID: game.id, groupID: nil) } label: {
                         VStack(alignment: .leading, spacing: 9) {
-                            Text(game.title)
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                NativeSportIcon(sport: game.actualSport)
+                                Text(game.title)
+                            }
                                 .font(.title3.weight(.semibold))
                                 .foregroundStyle(.primary)
                                 .lineLimit(2)
@@ -955,6 +990,13 @@ nonisolated struct NativeDiscoveredPlayer: Decodable, Identifiable, Sendable {
     let skillLevel: String?
     let bio: String?
     let activityStatus: String?
+    let sports: [NativeSport]?
+
+    var visibleSports: [NativeSport] {
+        let available = Set(sports ?? [])
+        let ordered = NativeSport.allCases.filter(available.contains)
+        return ordered.isEmpty ? [NativeSport.selected] : ordered
+    }
 
     var activityLabel: String? {
         switch activityStatus {
@@ -1179,7 +1221,7 @@ struct NativePlayersView: View {
             if value == .active { reload = UUID() }
         }
         .sheet(item: $invite) { NativePlayerInvitationView(player: $0) }
-        .sheet(item: $report) { NativePlayerReportView(player: $0) }
+        .sheet(item: $report) { NativePlayerReportView(playerID: $0.id, displayName: $0.displayName) }
         .alert("Block this player?", isPresented: Binding(get: { block != nil }, set: { if !$0 { block = nil } })) {
             if let block { Button("Block player", role: .destructive) { Task { await safetyAction("block", player: block) } } }
             Button("Cancel", role: .cancel) { block = nil }
@@ -1266,6 +1308,12 @@ private struct NativeDiscoveredPlayerProfileView: View {
                     NativePlayerAvatar(playerID: player.id, displayName: player.displayName, refreshID: refreshID)
                     Text(player.displayName)
                         .font(.title3.weight(.semibold))
+                    Spacer(minLength: 8)
+                    HStack(spacing: 6) {
+                        ForEach(player.visibleSports, id: \.self) { sport in
+                            NativeSportIcon(sport: sport)
+                        }
+                    }
                 }
                 if let location = player.generalLocation, !location.isEmpty {
                     Label(location, systemImage: "mappin")
@@ -1351,8 +1399,9 @@ private struct NativePlayerInvitationView: View {
     }
 }
 
-private struct NativePlayerReportView: View {
-    let player: NativeDiscoveredPlayer
+struct NativePlayerReportView: View {
+    let playerID: String
+    let displayName: String
     @Environment(\.dismiss) private var dismiss
     @State private var category = "other"
     @State private var details = ""
@@ -1364,7 +1413,7 @@ private struct NativePlayerReportView: View {
             Form {
                 if submitted { Text("Report submitted for moderator review.") }
                 else {
-                    Text("Report \(player.displayName)")
+                    Text("Report \(displayName)")
                     Picker("Reason", selection: $category) {
                         ForEach(["harassment", "spam", "unsafe", "privacy", "other"], id: \.self) { Text($0.capitalized).tag($0) }
                     }
@@ -1372,7 +1421,7 @@ private struct NativePlayerReportView: View {
                     Text("Explain what happened in up to 1,000 characters. Do not include passwords or private addresses.")
                         .font(.footnote).foregroundStyle(.secondary)
                     Button("Submit report") { Task { await send() } }
-                        .disabled(busy || details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || details.count > 1000)
+                        .disabled(busy || details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || details.utf16.count > 1000)
                 }
                 if let error { Text(error).foregroundStyle(.red) }
             }
@@ -1383,10 +1432,70 @@ private struct NativePlayerReportView: View {
     @MainActor private func send() async {
         busy = true; error = nil; defer { busy = false }
         do {
-            let data = try JSONSerialization.data(withJSONObject: ["subjectType": "player", "subjectId": player.id,
+            let data = try JSONSerialization.data(withJSONObject: ["subjectType": "player", "subjectId": playerID,
                 "category": category, "details": details.trimmingCharacters(in: .whitespacesAndNewlines)])
             let _: NativeCommunityAPI.Empty = try await NativeCommunityAPI.shared.request("players/report", method: "POST", body: data)
             submitted = true; details = ""
         } catch { self.error = error.localizedDescription }
+    }
+}
+
+private struct NativeGroupReportView: View {
+    let groupID: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var category = "other"
+    @State private var details = ""
+    @State private var busy = false
+    @State private var error: String?
+    @State private var submitted = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if submitted {
+                    Text("Report submitted for moderator review.")
+                } else {
+                    Text("Tell the site moderators what happened and why you are reporting this group.")
+                    Picker("Reason", selection: $category) {
+                        ForEach(["harassment", "spam", "unsafe", "privacy", "other"], id: \.self) {
+                            Text($0.capitalized).tag($0)
+                        }
+                    }
+                    TextField("What happened?", text: $details, axis: .vertical)
+                        .lineLimit(4...8)
+                    Text("Required. Up to 1,000 characters. Reports are private to site moderators. Do not include passwords, private addresses or other sensitive information.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Button("Submit report") { Task { await send() } }
+                        .disabled(busy || details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || details.utf16.count > 1000)
+                }
+                if let error { Text(error).foregroundStyle(.red) }
+            }
+            .navigationTitle("Report group")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { dismiss() }.disabled(busy)
+                }
+            }
+        }
+        .interactiveDismissDisabled(busy)
+    }
+
+    @MainActor private func send() async {
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            let data = try JSONSerialization.data(withJSONObject: [
+                "subjectType": "group",
+                "subjectId": groupID,
+                "category": category,
+                "details": details.trimmingCharacters(in: .whitespacesAndNewlines)
+            ])
+            let _: NativeCommunityAPI.Empty = try await NativeCommunityAPI.shared.request("players/report", method: "POST", body: data)
+            submitted = true
+            details = ""
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 }

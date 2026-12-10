@@ -21,7 +21,7 @@ the missed 24-hour reminder as a normal late alert. The older November 27 snapsh
 below is historical and does not override this correction or the current release
 procedure in [DEPLOYMENT_WORKFLOW.md](DEPLOYMENT_WORKFLOW.md).
 
-## Current status — November 27, 2026
+## Historical status snapshot — November 27, 2026
 
 - Production website is static Pages deployment
   `7c50b3e0-8925-4a09-8c19-13ce8cbf09b2`, built from frontend release commit

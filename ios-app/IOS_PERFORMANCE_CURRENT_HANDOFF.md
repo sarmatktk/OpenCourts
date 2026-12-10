@@ -1,10 +1,21 @@
 # Current iOS performance handoff
 
-Updated December 1, 2026. Read this first to resume without rereading the long logs.
+Updated December 9, 2026. Read this first to resume without rereading the long logs.
 The [implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md) remains the checklist;
 the [analysis log](IOS_PERFORMANCE_ANALYSIS_HANDOFF.md) contains historical evidence.
 
-Latest website compatibility checkpoint: see
+## Native release status — December 9, 2026
+
+The live App Store version is 2.0.7. Version 2.0.8 (15) was submitted to Apple
+for review after restarting Xcode resolved the App Store Connect authentication
+error. The current
+source builds and launches in the simulator, but visual, TestFlight and
+physical-device acceptance remain open. Recent native group/game reporting,
+sharing and role-label changes use existing API routes and require no Worker
+deployment. See the [release handover](IOS_APP_HANDOVER.md) and [release
+checklist](../docs/PLAY_TOGETHER_RELEASE_CHECKLIST.md).
+
+The website compatibility checkpoint below is historical as of December 1; see
 [the website/API compatibility report](../docs/WEB_BACKEND_PERFORMANCE_COMPATIBILITY.md).
 Website Preview is deployed at
 `https://feature-play-together.opencourts.pages.dev` (Pages deployment

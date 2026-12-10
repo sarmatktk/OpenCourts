@@ -19,6 +19,12 @@ PACKAGE
 for source_file in Models.swift OpenCourtsAPI.swift; do
     ln -s "$source_root/$source_file" "$package_dir/Sources/CourtLoading/$source_file"
 done
+python3 - "$source_root/ios-app/NativeSport.swift" "$package_dir/Sources/CourtLoading/NativeSport.swift" <<'PYTHON'
+from pathlib import Path
+import sys
+s = Path(sys.argv[1]).read_text()
+Path(sys.argv[2]).write_text('import Foundation\n' + s[s.index('nonisolated enum NativeSport:'):s.index('struct NativeSportIcon:')] + s[s.index('nonisolated enum NativeCourtSportPolicy'):])
+PYTHON
 # Keep the production loading implementation unchanged; omit iOS-only location
 # permission/delegate/directions methods from this macOS command-line harness.
 python3 - "$source_root/OpenCourtsStore.swift" "$package_dir/Sources/CourtLoading/OpenCourtsStore.swift" <<'PYTHON'

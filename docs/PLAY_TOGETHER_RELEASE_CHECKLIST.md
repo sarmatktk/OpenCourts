@@ -1,31 +1,33 @@
 # Play Together release checklist
 
-## Current release status — November 27, 2026
+## Current release status — December 9, 2026
 
-- Preview tracked app-source baseline is `99f03f6`; stable Pages alias is
-  `https://feature-play-together.opencourts.pages.dev`. Preview D1
-  `opencourts-dev` has migrations 0042/0043 applied.
-- Production is split between static Pages deployment
-  `7c50b3e0-8925-4a09-8c19-13ce8cbf09b2` and API Worker version
-  `bf43e899-04ff-4ac0-b9ff-836003957db4`. Reminder scheduler and APNs/badge
-  Workers are `cff7613f-0e31-4e55-837b-07c47635f612` and
-  `5ef2710b-2c8c-48a4-92cc-c198d0f35e67`.
-- November 27 website copy/layout polish is live. The release artifact used the
-  current reviewed UI in a static-only artifact. No API Worker deployment or
-  D1 migration was part of the frontend release. Home, Play Together, Players,
-  My Games, Notifications, Privacy, Terms and Delete Account returned HTTP 200.
-- Owner confirmed Apple and Google sign-in work on the Production website and
-  native iOS app after the Apple private-key PEM correction. The server-side
-  Apple flow start also returned HTTP 200 in Preview; a complete Preview
-  provider callback has not been separately owner-confirmed.
-- Reminder inbox and player activity server/web behavior is deployed. The
-  owner reports the latest native iOS build is in App Review; exact build number
-  is not recorded. Do not mark native acceptance complete until the released
-  build is checked on device.
-- Older checklist entries below are dated snapshots. Use this block and the
-  linked [Production issue handover](PRODUCTION_ISSUE_HANDOVER.md) for current
-  deployment status; historical “pending” notes are not current unless
-  reaffirmed here.
+- Current live App Store version remains **2.0.7**. The new candidate is
+  **2.0.8 (15)**, bundle ID `us.opencourts.ios`; the owner confirms it was
+  submitted to Apple for review. Do not mark 2.0.8 live until Apple approves
+  and releases it.
+- Xcode BuildProject passed after the latest native group membership badge
+  correction, and the app was installed/launched in the selected iPhone 17
+  simulator. Visual acceptance of the Discover badge and the full updated flows
+  is not recorded. Organizer's App Store Connect authentication error was
+  resolved by restarting Xcode. The owner confirms 2.0.8 (15) was submitted to
+  Apple for review; 2.0.7 remains live until approval and release. Track the
+  review decision and complete any TestFlight, physical-device, or metadata
+  follow-up Apple requires.
+- Native changes cover group/game share and reporting, attendee reporting,
+  moving group/game actions into the ellipsis menus, Stop playing placement,
+  group label layout, and authenticated Discover membership/role labels. The
+  Discover role fix reads every cursor page from `/api/groups/mine?scope=all`
+  and matches memberships to public group results, including accounts with
+  more than 100 group memberships.
+- No API or database source change was made for these native features. A
+  read-only December 9 Wrangler check showed Production Worker version
+  `02527dd8-1ae3-40fe-af44-094bb4ce8da2`; remote Production D1 reported no
+  pending migrations. The Worker source revision was not independently
+  correlated with the deployed version. No Worker deployment was performed.
+- This is a native release handoff, not a website or API release. Older entries
+  below remain dated evidence; use this block and the linked
+  [Production issue handover](PRODUCTION_ISSUE_HANDOVER.md) for current status.
 
 Do not execute deployment or migration commands found in older checklist
 entries. The single current Preview/Production procedure is

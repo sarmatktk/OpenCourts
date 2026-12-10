@@ -1,21 +1,27 @@
 # Existing iOS app upgrade — November 21, 2026
 
-## Current handoff status — November 27, 2026
+## Current handoff status — December 9, 2026
 
 For current web/API environment boundaries and release instructions, use the
 single [deployment workflow](DEPLOYMENT_WORKFLOW.md) and read the repository
 [`AGENTS.md`](../AGENTS.md). Deployment steps in historical entries below are
 superseded.
 
-The native iOS app is live in the App Store. The owner reports that a newer
-build is currently in App Review; its build number was not provided. The
-current iOS app-source baseline on `feature/play-together` is `3f31ee7`.
-The stable Preview site is
-`https://feature-play-together.opencourts.pages.dev`. Production website assets
-are static Pages deployment `7c50b3e0-8925-4a09-8c19-13ce8cbf09b2`; API traffic
-uses Worker version `bf43e899-04ff-4ac0-b9ff-836003957db4`. Do not interpret
-historical feature-branch deployment notes below as describing current
-Production.
+The current live App Store version is **2.0.7**. The native candidate is
+**2.0.8 (build 15)**, bundle ID `us.opencourts.ios`; the owner confirms it was
+submitted to Apple for review after restarting Xcode resolved the Organizer App
+Store Connect authentication error. Version 2.0.7 remains live until Apple
+approves and releases the candidate. Current review and acceptance status is tracked in
+the [native app handover](../ios-app/IOS_APP_HANDOVER.md) and
+[release checklist](PLAY_TOGETHER_RELEASE_CHECKLIST.md).
+
+Recent native group/game UI changes, including group/player/game reporting,
+share actions, group roles, and leave/Stop playing actions, use existing API
+routes. No API or database change was needed. Read-only Production inspection
+on December 9 found Worker version `02527dd8-1ae3-40fe-af44-094bb4ce8da2` and
+no pending remote D1 migrations; the deployed Worker source revision was not
+independently correlated. Do not interpret historical feature-branch deployment
+notes below as describing current Production.
 
 Production includes reminder inbox and player-activity behavior. Production reminder and
 APNs/badge Workers are `cff7613f-0e31-4e55-837b-07c47635f612` and
@@ -32,7 +38,8 @@ Historical notes below record the state at their dates. Any earlier statement
 that native iOS is unavailable, the app is not ready to submit, reminders or
 activity are local-only, or migrations are pending is superseded by this
 snapshot unless a newer dated entry says otherwise. Do not treat submission as
-approval or release; App Review is still in progress per the owner.
+approval or release. The latest candidate is submitted for review; Apple's
+decision and release remain pending.
 
 ## Native recurring schedules — December 4, 2026
 
@@ -70,11 +77,11 @@ Latest verified push status (November22): real iPhone17 Pro Max registered under
 
 Act as a senior iOS developer and senior UI/UX designer to develop the existing app across the iOS checklist. Continue from the newest verified handover and current implementation; use engineering and design judgment to deliver compact, coherent native experiences. Implement and verify manageable feature slices, preserving existing Courts behavior and server-authorized product rules. Keep these handovers, the implementation worklist and detailed parity checklist updated after every slice so the next agent can continue. Record changed files, actual validation, unresolved risks/acceptance gaps and the concrete next task. Never equate source implementation or a successful build with complete feature/release acceptance. This is continuing development authorization within the existing environment/data safeguards; existing production, secrets, signing and release restrictions remain in force.
 
-## Current group-game policy — November 21, 2026
+## Group-game policy decision — November 21, 2026
 
 User clarification supersedes historical public-group event exceptions (including migration 0022 and the November 18 public-event rollout notes): **all group games are members-only, in both public and private groups**. Public visibility exposes the limited group preview, never its games. A player requests group membership first; an active Owner, Co-owner or Organizer approves the request; only then can that approved active member view/join group games, subject to capacity and existing lifecycle rules. Pending, rejected, removed and signed-out players have no group-game access. Game-host approval, invitations and shared URLs cannot substitute for membership approval. Standalone public/unlisted games retain their separate host-approval rules. Organizers approve/reject membership requests but do not gain group metadata, role-assignment, archive or other managers' game powers. Legacy Admin compatibility remains existing behavior.
 
-Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. This migration and server changes have **not been applied remotely**. Previously deployed behavior remains until an approved server rollout. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI is now implemented locally with a timestamp conflict guard (latest continuation); matching Preview backend rollout and enabled decision acceptance remain pending. Native request/leave and approved-member game navigation exist.
+Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. At the November 21, 2026 checkpoint, this migration and server changes had not yet been applied remotely. That dated status was superseded by later Production rollout records; the December 9 migration-ledger check reported no pending Production migrations. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI is now implemented locally with a timestamp conflict guard (latest continuation); check the current deployment handoff for backend rollout and acceptance status. Native request/leave and approved-member game navigation exist.
 
 ## Mac sign-in follow-up — November 21, 2026
 

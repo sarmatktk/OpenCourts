@@ -51,6 +51,7 @@ struct NativeGroupMembersView: View {
     @State private var notice: String?
     @State private var removing: NativeGroupMemberPage.Player?
     @State private var editingRole: NativeGroupMemberPage.Player?
+    @State private var reporting: NativeGroupMemberPage.Player?
     @State private var generation = UUID()
 
     var body: some View {
@@ -97,10 +98,11 @@ struct NativeGroupMembersView: View {
                 Section("Members") {
                     ForEach(players) { player in
                         NativeGroupMemberRow(player: player, refreshID: generation,
+                            canReport: player.id != account.player?.id,
                             canRemove: detail.canRemoveMember(player, actorID: account.player?.id),
                             canAssign: detail.canAssignMemberRole(player, actorID: account.player?.id),
-                            disabled: loading || busy, remove: { removing = player },
-                            assign: { editingRole = player })
+                            disabled: loading || busy, report: { reporting = player },
+                            remove: { removing = player }, assign: { editingRole = player })
                             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                     }
                     if players.isEmpty && !loading { Text("No members match this search.") }
@@ -131,6 +133,9 @@ struct NativeGroupMembersView: View {
         .sheet(item: $editingRole, onDismiss: { Task { await load() } }) { player in
             NativeGroupRoleEditor(groupID: groupID, player: player).environment(account)
         }
+        .sheet(item: $reporting) { player in
+            NativePlayerReportView(playerID: player.id, displayName: player.displayName)
+        }
         .alert("Remove this member?", isPresented: Binding(
             get: { removing != nil }, set: { if !$0 { removing = nil } }
         ), presenting: removing) { player in
@@ -143,7 +148,7 @@ struct NativeGroupMembersView: View {
 
     private func invalidateResults() {
         generation = UUID(); players = []; next = nil; detail = nil
-        loading = false; error = nil; notice = nil; removing = nil; editingRole = nil
+        loading = false; error = nil; notice = nil; removing = nil; editingRole = nil; reporting = nil
     }
 
     private func clear() {
@@ -208,9 +213,11 @@ private struct NativeGroupMemberRow: View {
     let player: NativeGroupMemberPage.Player
     @Environment(\.colorScheme) private var colorScheme
     let refreshID: UUID
+    let canReport: Bool
     let canRemove: Bool
     let canAssign: Bool
     let disabled: Bool
+    let report: () -> Void
     let remove: () -> Void
     let assign: () -> Void
 
@@ -223,8 +230,11 @@ private struct NativeGroupMemberRow: View {
                     .foregroundStyle(NativeGroupCategoryPalette.color(for: player.role, colorScheme: colorScheme))
             }
             Spacer(minLength: 0)
-            if canRemove || canAssign {
+            if canReport || canRemove || canAssign {
                 Menu {
+                    if canReport {
+                        Button("Report player", systemImage: "flag", action: report)
+                    }
                     if canAssign {
                         Button("Change role", systemImage: "person.badge.key", action: assign)
                     }

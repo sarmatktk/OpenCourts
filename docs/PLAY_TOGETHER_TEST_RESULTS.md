@@ -1685,9 +1685,9 @@ Regression fixtures/selectors now match approved site pickers, 12-hour time fiel
 
 Read-only npm audit now reports one MapLibre sanitizer advisory flag; official 5.24.1 release documents the fix while advisory metadata flags its version. No advisory suppression or forced runtime major upgrade applied. Physical Android acceptance remains unverified. No production deployment or authentication-secret changes.
 
-## App testing readiness ? November 19, 2026
+## Historical app testing readiness checkpoint — November 19, 2026
 
-See [APP_TESTING_CHECKLIST.md](APP_TESTING_CHECKLIST.md) for the ordered current acceptance gates and evidence. Public information pages were updated for current series, group visibility and optional push behavior. 339 unit tests, development build, 18 focused browser checks and Android debug/manifest checks passed. Store upload remains blocked by signing/version/destination decisions, physical-device acceptance and dependency review. No production deployment, store upload or authentication-secret changes.
+This November 19 checkpoint recorded signing/version/destination, physical-device and dependency-review blockers at that time. Those are historical website/Android readiness findings, not current iOS upload status. Current iOS release status is in [IOS_APP_HANDOVER.md](../ios-app/IOS_APP_HANDOVER.md); current deployment state is in [DEPLOYMENT_ARCHITECTURE.md](DEPLOYMENT_ARCHITECTURE.md). No production deployment, store upload or authentication-secret changes were made at that checkpoint.
 
 ## November 19 - Distinct notification wording published (198b7cbc)
 

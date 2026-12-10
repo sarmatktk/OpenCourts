@@ -100,6 +100,8 @@ struct NativeCreateGameView: View {
     @State private var title = ""
     @State private var visibility = "public"
     @State private var hostingGroups: [CommunityGroup] = []
+    @State private var sport = NativeSport.selected
+    private var creationSport: NativeSport { visibility == "group" ? (hostingGroups.first(where: { $0.id == selectedGroupID })?.actualSport ?? sport) : sport }
     @State private var selectedGroupID = ""
     @State private var groupsLoading = false
     @State private var groupsError: String?
@@ -183,6 +185,7 @@ struct NativeCreateGameView: View {
                 }
             }
             .navigationTitle(groupID == nil ? "Create game" : "Create group game")
+            .onChange(of: creationSport) { _, _ in selected = nil; pendingCourtSelectionID = nil; searchToken = UUID(); finding = false; pendingBody = nil; clearScheduleReview() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -231,6 +234,10 @@ struct NativeCreateGameView: View {
 
     private var form: some View {
         Form {
+            Section("Sport") {
+                if visibility == "group" { Label(creationSport.title, systemImage: "person.2") }
+                else { Picker("Sport", selection: $sport) { ForEach(NativeSport.allCases, id: \.rawValue) { Text($0.title).tag($0) } }.disabled(busy || pendingBody != nil) }
+            }
             Section("1. Choose a court") {
                 Picker("Location", selection: $manual) {
                     Text("Find a court").tag(false)
@@ -505,7 +512,7 @@ struct NativeCreateGameView: View {
         groupsError = nil
         defer { if groupsGeneration == generation { groupsLoading = false } }
         do {
-            let result: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine")
+            let result: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine", query: [URLQueryItem(name: "scope", value: "all")])
             guard groupsGeneration == generation, account.player?.id == actor, scenePhase == .active, !Task.isCancelled else { return }
             hostingGroups = result.groups.filter { $0.canSuggestGameHosting && (groupID == nil || $0.id == groupID) }
             if groupID != nil {
@@ -572,6 +579,7 @@ struct NativeCreateGameView: View {
     }
 
     @MainActor private func searchCourts(selectingCourtID: String? = nil) async {
+        let requestedSport = creationSport
         let token = UUID(); searchToken = token; finding = true; courtError = nil; courts = []; selected = nil
         pendingCourtSelectionID = selectingCourtID
         defer { if searchToken == token { finding = false } }
@@ -580,19 +588,19 @@ struct NativeCreateGameView: View {
             let center: Place
             if text.isEmpty { center = place }
             else if let selectedCourtSearchPlace { center = selectedCourtSearchPlace }
-            else { center = try await OpenCourtsAPI.shared.findPlace(text) }
+            else { center = try await OpenCourtsAPI.shared.findPlace(text, preferredCountryCode: place.countryCode) }
             guard searchToken == token, !Task.isCancelled,
                   let accountID = account.player?.id else { return }
-            let cacheKey = CreateGameCourtCache.key(accountID: accountID, place: center)
+            let cacheKey = CreateGameCourtCache.key(accountID: accountID + ":" + requestedSport.rawValue, place: center)
             if let cached = CreateGameCourtCache.entry(for: cacheKey) {
                 courts = cached.courts
                 courtError = nil
             }
-            var items = [URLQueryItem(name: "lat", value: String(center.lat)), URLQueryItem(name: "lon", value: String(center.lon))]
+            var items = [URLQueryItem(name: "sport", value: requestedSport.rawValue), URLQueryItem(name: "lat", value: String(center.lat)), URLQueryItem(name: "lon", value: String(center.lon))]
             if let country = center.countryCode { items.append(URLQueryItem(name: "country", value: country.lowercased())) }
             // Discovery can include provider lookup followed by bounded context enrichment.
             let result: CreateCourtPage = try await NativeCommunityAPI.shared.request("games/courts", query: items, timeout: 45)
-            guard searchToken == token, !Task.isCancelled else { return }
+            guard searchToken == token, creationSport == requestedSport, !Task.isCancelled else { return }
             let selectedID = selected?.id ?? pendingCourtSelectionID
             courts = result.courts
             CreateGameCourtCache.save(result.courts, for: cacheKey)
@@ -618,7 +626,7 @@ struct NativeCreateGameView: View {
         let address = manualAddress.trimmingCharacters(in: .whitespacesAndNewlines)
         defer { if searchToken == token { finding = false } }
         do {
-            let result = try await OpenCourtsAPI.shared.findPlace(address)
+            let result = try await OpenCourtsAPI.shared.findPlace(address, preferredCountryCode: place.countryCode)
             guard searchToken == token, address == manualAddress.trimmingCharacters(in: .whitespacesAndNewlines), !Task.isCancelled else { return }
             manualPlace = result
         } catch { if searchToken == token && !Task.isCancelled { self.courtError = error.localizedDescription } }
@@ -703,7 +711,7 @@ struct NativeCreateGameView: View {
                     }
                 }
                 if visibility == "group" {
-                    let result: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine")
+                    let result: CommunityGroupPage = try await NativeCommunityAPI.shared.request("groups/mine", query: [URLQueryItem(name: "scope", value: "all")])
                     guard account.player?.id == playerID, scenePhase == .active, !Task.isCancelled,
                           result.groups.contains(where: { $0.id == selectedGroupID && $0.canSuggestGameHosting }) else {
                         clearHostingGroups()
@@ -714,7 +722,7 @@ struct NativeCreateGameView: View {
                 formatter.locale = Locale(identifier: "en_US_POSIX")
                 formatter.timeZone = TimeZone(identifier: timeZone)
                 formatter.dateFormat = "yyyy-MM-dd'T'HH:mm"
-                var payload: [String: Any] = ["title": title.trimmingCharacters(in: .whitespacesAndNewlines), "visibility": visibility,
+                var payload: [String: Any] = ["sport": creationSport.rawValue, "title": title.trimmingCharacters(in: .whitespacesAndNewlines), "visibility": visibility,
                     "joinPolicy": visibility == "group" ? "instant" : "approval", "startLocal": formatter.string(from: start), "timeZone": timeZone,
                     "durationMinutes": duration, "format": format, "capacity": capacity, "courtCount": courtCount,
                     "repeatWeeks": repeatWeeks, "skillPreference": skill, "notes": notes, "requestId": UUID().uuidString,
@@ -746,6 +754,8 @@ struct NativeCreateGameView: View {
             let result: CommunityGameDetail = try await NativeCommunityAPI.shared.request("games", method: "POST", body: body)
             // Preserve the exact retry body if a response arrives after account/lifecycle changes.
             guard account.player?.id == playerID, scenePhase == .active else { return }
+            let expectedSport = (try JSONSerialization.jsonObject(with: body) as? [String: Any])?["sport"] as? String ?? "tennis"
+            guard result.game.actualSport.rawValue == expectedSport else { throw CommunityError.invalidResponse }
             pendingBody = nil
             pendingPlayerID = nil
             createdGame = result.game

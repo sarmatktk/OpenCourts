@@ -9,11 +9,15 @@
 > status and release notes. The feature and provider notes below are retained
 > as historical implementation context; verify source and current status first.
 
-Current native upgrade status (November 21, 2026): see
-[IOS_UPGRADE_HANDOVER.md](../docs/IOS_UPGRADE_HANDOVER.md) for the repository assessment,
-local native discovery/account/Players/My Groups/My Games implementation, development
-authentication integration/APNs gaps,
-validation limits and remaining release steps. Website parity is not complete.
+Current native status (December 9, 2026): the live App Store version is 2.0.7;
+2.0.8 (15) was submitted to Apple for review after restarting Xcode resolved
+the Organizer authentication error. Version 2.0.7 remains live pending Apple's
+approval and release.
+See [IOS_APP_HANDOVER.md](IOS_APP_HANDOVER.md) and
+[IOS_UPGRADE_HANDOVER.md](../docs/IOS_UPGRADE_HANDOVER.md) for current release
+status and remaining acceptance checks. The website's current production
+version is live; this native handoff does not describe website release status.
+The November 21 upgrade assessment and international notes below are historical.
 The historical international notes below must be checked against current Swift source.
 Feature-by-feature progress is tracked in
 [IOS_FEATURE_PARITY_CHECKLIST.md](../docs/IOS_FEATURE_PARITY_CHECKLIST.md).

@@ -1,6 +1,52 @@
 # OpenCourts iOS app: working handover
 
-Current step-by-step plans and status: [implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md).
+Current native release status: this handover's December 9 section. Current step-by-step plans: [implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md). The website's current production version is live; website release status is maintained separately in the deployment handoff.
+
+## App Store candidate review — December 9, 2026
+
+The current Xcode project settings are version 2.0.8, build 15, bundle ID
+`us.opencourts.ios`. Version 2.0.7 remains live; 2.0.8 (15) has been submitted
+to Apple for review. Xcode BuildProject passed after the
+latest group role badge change, and the app was installed/launched in the
+selected iPhone 17 simulator. Visual acceptance of role labels and updated
+menus, TestFlight, and physical-device acceptance remain open.
+
+**Review status:** Organizer initially reported “Unable to authenticate with
+App Store Connect” and “No App Store Connect access for the team.” The owner
+confirmed restarting Xcode resolved the error. Upload and processing of this
+archive completed, and the owner confirms version 2.0.8 (15) was submitted to
+Apple for review. Version 2.0.7 remains the live App Store version until Apple
+approves and releases the candidate. If the authentication error returns,
+verify the browser account/team and retry after re-authenticating Xcode. If
+browser access or the app record is actually missing, an App Store Connect
+Account Holder/Admin should verify user/app access and upload role. Apple's
+instructions: [add and edit App
+Store Connect users](https://developer.apple.com/help/app-store-connect/manage-your-team/add-and-edit-users/)
+and [upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/).
+Apple's [Developer Forums](https://developer.apple.com/forums/thread/741770)
+have documented this same generic Organizer error even for an existing admin
+account; it does not by itself prove team access was revoked. If retrying Xcode
+still fails while browser access works, try Apple's other supported uploader
+(Transporter) or contact Apple Developer Support with the Xcode distribution
+log and the exact error.
+
+The native app's new group/game/player reporting UI uses the existing
+`/api/players/report` endpoint with `subjectType` values `group`, `game`, and
+`player`; the API handler and report authorization are pre-existing. The app's
+Discover role label combines public group results with authenticated
+`/api/groups/mine?scope=all` membership data and follows the cursor pages so
+memberships beyond the first 100 are included. No API handler, Worker config,
+secret, binding, route, or database migration changed for this native work. A
+read-only check on December 9 found Production Worker version
+`02527dd8-1ae3-40fe-af44-094bb4ce8da2` and no pending remote Production D1
+migrations; its deployed source revision was not independently correlated.
+No Worker deployment was made.
+
+The group detail card now places visibility beside the group name, with skill,
+activity, and membership/role labels grouped beneath the location. Discover
+cards show visibility and, for groups the signed-in user belongs to, the
+current membership role/status. The earlier December 5 layout description
+below is historical.
 
 ## Group details presentation — December 5, 2026
 
@@ -242,7 +288,7 @@ Remaining map acceptance:
   verify stale results do not reappear.
 - [ ] VoiceOver, larger Dynamic Type sizes, light/dark appearance and narrow screens.
 
-## Current checkout — November 29, 2026
+## Historical checkout snapshot — November 29, 2026
 
 At documentation review, HEAD is `c875e06` (`Add native player discovery and invite
 refinements`) on `feature/play-together`. Pending Swift work is
@@ -392,7 +438,7 @@ Scope caveat: profile bios, game descriptions/notes, group descriptions and othe
 
 Historical next step (November 24), superseded by the Production rollout below: run authenticated provider checks and audit the remaining user-generated-content surfaces. Continue the broader UGC/App Review audit; this chat fix does not establish moderation coverage for profiles, game descriptions/notes, or group descriptions.
 
-## Current continuation — court discovery and autocomplete (November 23, 2026)
+## Historical continuation — court discovery and autocomplete (November 23, 2026)
 
 - Latest owner finding/fix: `22033` could show a Ukrainian result first because the suggestion API used global Photon ranking. The API now gets the preferred country first (active/saved place or browser locale), then adds other-country fallbacks; a five-digit ZIP defaults to US preference and exact ZIP matching. The suggestion cache key includes the preferred country. Native Courts and Create Game send their selected place country as the preference.
 - Venue grouping now removes court-number suffixes (for example, “Chantilly High School Tennis Court 1”), groups same-facility courts within 0.15 miles regardless of per-court lighting/surface/access/shelter differences, and reports an aggregate court count. Mixed lighting/surface metadata stays conservative. This change is shared by website court results, native Court results, and authenticated Create Game signing.
@@ -419,11 +465,11 @@ Latest verified push status (November 22): owner confirmed group and game reques
 
 Act as a senior iOS developer and senior UI/UX designer to develop the existing app across the iOS checklist. Continue from the newest verified handover and current implementation; use engineering and design judgment to deliver compact, coherent native experiences. Implement and verify manageable feature slices, preserving existing Courts behavior and server-authorized product rules. Keep these handovers, the implementation worklist and detailed parity checklist updated after every slice so the next agent can continue. Record changed files, actual validation, unresolved risks/acceptance gaps and the concrete next task. Never equate source implementation or a successful build with complete feature/release acceptance. This is continuing development authorization within the existing environment/data safeguards; existing production, secrets, signing and release restrictions remain in force.
 
-## Current group-game policy — November 21, 2026
+## Group-game policy decision — November 21, 2026
 
 User clarification supersedes historical public-group event exceptions (including migration 0022 and the November 18 public-event rollout notes): **all group games are members-only, in both public and private groups**. Public visibility exposes the limited group preview, never its games. A player requests group membership first; an active Owner, Co-owner or Organizer approves the request; only then can that approved active member view/join group games, subject to capacity and existing lifecycle rules. Pending, rejected, removed and signed-out players have no group-game access. Game-host approval, invitations and shared URLs cannot substitute for membership approval. Standalone public/unlisted games retain their separate host-approval rules. Organizers approve/reject membership requests but do not gain group metadata, role-assignment, archive or other managers' game powers. Legacy Admin compatibility remains existing behavior.
 
-Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. This migration and server changes have **not been applied remotely**. Previously deployed behavior remains until an approved server rollout. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI is now implemented locally with a timestamp conflict guard (latest continuation); matching Preview backend rollout and enabled decision acceptance remain pending. Native request/leave and approved-member game navigation exist.
+Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. At the November 21, 2026 checkpoint, this migration and server changes had not yet been applied remotely. That dated status was superseded by later Production rollout records; the December 9 migration-ledger check reported no pending Production migrations. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI is now implemented locally with a timestamp conflict guard (latest continuation); check the current deployment handoff for backend rollout and acceptance status. Native request/leave and approved-member game navigation exist.
 
 Updated November 21, 2026. This document describes the current native project for future iOS work. It is a working handover; inspect current code and newer evidence before relying on a status. The implementation queue is [IOS_IMPLEMENTATION_WORKLIST.md](IOS_IMPLEMENTATION_WORKLIST.md), and the detailed requirement IDs are in [the repository parity checklist](../docs/IOS_FEATURE_PARITY_CHECKLIST.md).
 
@@ -834,7 +880,7 @@ Applied device-interaction skill via verify_photo_navigation agent. Explicit sim
 Next: launch the current build on an explicitly selected simulator and verify Account → Your photo → picker → local crop/discard without backend writes. Provision an isolated local account/media processor/storage acceptance environment before actual upload/replace/share/remove/account-switch checks. P03–P06/L02 remain Partial. Do not repeat stale-installed-binary checks or claim current runtime acceptance from previews. git diff --check passed.
 
 
-## Current simulator photo-flow verification — November 22, 2026
+## Historical simulator photo-flow verification — November 22, 2026
 
 Resolved the stale-installed-app verification blocker using an Xcode workspace interaction session explicitly pinned to B0DF137B-1CF1-4D65-B682-3C70FC66192F. StartWorkspaceSession returned the exact UUID and deviceIsSimulator=true; InstallAndRun with that session's key successfully built/installed/launched the current app on the simulator. This replaces the previous overly conservative assumption that the keyed install could not target the explicit simulator. Shell simctl remains unavailable in its command environment; no shell escalation or phone installation was needed. Use this explicitly confirmed session-key workflow for continuation, never an omitted/default device or a phone session. No explicit signing/scheme/destination edits were made.
 
@@ -1346,7 +1392,7 @@ Changed `ios-app/ContentView.swift`, `ios-app/PlayTogetherView.swift`, `ios-app/
 
 Final simulator build `BuildProject-Log-20261122-191921.txt` passed. Explicit simulator B0DF137B-1CF1-4D65-B682-3C70FC66192F session closed. Evidence in ActionArtifacts/1762360B-A4C3-4C07-8079-CD1BD191E271/DeviceInteractionSynthesize, `Verify Host Action Presenter` timestamps: Edit19_15_08_273, Invite19_18_21_978, Schedule19_18_56_847, centered cancellation alert19_20_28_922, playing-place sheet19_20_55_322, Account19_21_33_021. Edit/Invite/Schedule passed before final alert-placement-only revision; final build verified cancellation/leave, Courts/reopen and Account. No server writes were performed. Physical iPhone 17 Pro Max BuildProject passed64.756 seconds (`BuildProject-Log-20261122-192251.txt`), and devicectl successfully installed the updated `us.opencourts.ios` app. Owner physical retest remains required. Do not resume feature work or mark broader stability/release acceptance complete from these targeted passes.
 
-## Current agent continuation — November 22, 2026
+## Historical agent continuation — November 22, 2026
 
 I read the implementation worklist and this handover through the latest entries. The immediate next action is the owner’s physical iPhone 17 Pro Max retest of the installed game-detail stability build. Repeat Edit/Cancel, Invite/Done, Schedule/Done, centered Cancel Game alert and safe cancel, Stop Playing/Keep my place, Courts→Map→reopen Play Together, and Account. The final simulator build passed and the physical-target build was installed, but physical UI acceptance is still outstanding. Do not resume feature work or mark the broader stability/release audit complete before this retest.
 

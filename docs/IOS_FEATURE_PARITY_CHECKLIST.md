@@ -1,5 +1,32 @@
 # Website to native iOS feature checklist
 
+## Group and game actions / release check — December 9, 2026
+
+Native group details now place visibility alongside the name and arrange skill,
+activity, and membership/role labels beneath the location. Discover group cards
+show the signed-in user's Owner/Organizer/Member or membership-request state by
+combining public group results with all cursor pages from
+`/api/groups/mine?scope=all`; public
+`/api/groups` does not provide that viewer-specific data.
+
+Group and standalone game ellipsis menus include share/report actions and
+appropriate leave/Stop playing actions. Attendees can report other players
+through the same native report form used for other report subjects. The app
+uses the existing `/api/players/report` handler for group, game, and player
+reports; these UI changes did not modify the API or require a Worker deployment.
+
+Xcode BuildProject passed after the latest role-badge fix, and simulator
+installation/launch was reported. Project settings are 2.0.8 (15), submitted
+to Apple for review. Restarting Xcode resolved the App Store
+Connect authentication/team-access error; the owner confirms 2.0.8 (15) was
+submitted to Apple for review. The live App Store version remains 2.0.7 until
+approval and release. Visual acceptance and physical-device checks
+remain open. Wrangler read-only inspection found active Production Worker
+version `02527dd8-1ae3-40fe-af44-094bb4ce8da2` and no pending remote Production
+D1 migrations. The deployed Worker version was not source-revision-correlated.
+See the [current iOS handover](../ios-app/IOS_APP_HANDOVER.md#app-store-candidate-review--december-9-2026)
+and [release checklist](PLAY_TOGETHER_RELEASE_CHECKLIST.md).
+
 ## Game reminder correction acceptance — November 30, 2026
 
 **IOS-REMINDERS-2026-11-30:** Production scheduler `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa`, source
@@ -297,7 +324,7 @@ Owner separately confirmed **game request notifications work on the real iPhone*
 
 User clarification supersedes historical public-group event exceptions (including migration 0022 and the November 18 public-event rollout notes): **all group games are members-only, in both public and private groups**. Public visibility exposes the limited group preview, never its games. A player requests group membership first; an active Owner, Co-owner or Organizer approves the request; only then can that approved active member view/join group games, subject to capacity and existing lifecycle rules. Pending, rejected, removed and signed-out players have no group-game access. Game-host approval, invitations and shared URLs cannot substitute for membership approval. Standalone public/unlisted games retain their separate host-approval rules. Organizers approve/reject membership requests but do not gain group metadata, role-assignment, archive or other managers' game powers. Legacy Admin compatibility remains existing behavior.
 
-Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. This migration and server changes have **not been applied remotely**. Previously deployed behavior remains until an approved server rollout. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI is now implemented locally with a timestamp conflict guard (latest continuation); matching Preview backend rollout and enabled decision acceptance remain pending. Native request/leave and approved-member game navigation exist.
+Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. At the November 21, 2026 checkpoint, this migration and server changes had not yet been applied remotely. That dated status was superseded by later Production rollout records; the December 9 migration-ledger check reported no pending Production migrations. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI is now implemented locally with a timestamp conflict guard (latest continuation); check the current deployment handoff for backend rollout and acceptance status. Native request/leave and approved-member game navigation exist.
 
 Updated November 21, 2026. Implementation tracker for the **existing** SwiftUI app.
 This checklist is based on current website routes, components, API handlers and the

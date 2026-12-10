@@ -1,6 +1,6 @@
 # Play Together: product decisions, architecture and progress
 
-## Current status — November 27, 2026
+## Current status — December 9, 2026
 
 This document retains the product decisions and implementation history below.
 For live release state, use the [Play Together handoff](PLAY_TOGETHER_HANDOFF.md),
@@ -9,7 +9,13 @@ For live release state, use the [Play Together handoff](PLAY_TOGETHER_HANDOFF.md
 feature Preview are separate environments. The Production website/API has the
 24-hour and 3-hour game reminder inbox path and approximate player activity
 labels deployed; real reminder delivery still needs natural, platform-specific
-confirmation. The owner reports the current native iOS build is in App Review.
+confirmation. The live iOS App Store version is 2.0.7. Candidate 2.0.8 (build
+15) was submitted to Apple for review after restarting Xcode resolved the
+App Store Connect authentication error. Version 2.0.7 remains live until Apple
+approves and releases 2.0.8. Current native release gates are in the
+[iOS handover](../ios-app/IOS_APP_HANDOVER.md) and
+[release checklist](PLAY_TOGETHER_RELEASE_CHECKLIST.md). The latest native
+changes use existing APIs; no Production Worker update was made for them.
 
 Entries below are dated implementation snapshots. Their old shell commands,
 deployment steps, and statements that something is local-only, pending rollout,
@@ -50,7 +56,7 @@ the four-to-two-place change remains open.
 
 User clarification supersedes historical public-group event exceptions (including migration 0022 and the November 18 public-event rollout notes): **all group games are members-only, in both public and private groups**. Public visibility exposes the limited group preview, never its games. A player requests group membership first; an active Owner, Co-owner or Organizer approves the request; only then can that approved active member view/join group games, subject to capacity and existing lifecycle rules. Pending, rejected, removed and signed-out players have no group-game access. Game-host approval, invitations and shared URLs cannot substitute for membership approval. Standalone public/unlisted games retain their separate host-approval rules. Organizers approve/reject membership requests but do not gain group metadata, role-assignment, archive or other managers' game powers. Legacy Admin compatibility remains existing behavior.
 
-Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. This migration and server changes have **not been applied remotely**. Previously deployed behavior remains until an approved server rollout. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI remains batch 6 work; native request/leave and approved-member game navigation exist.
+Local implementation: membership checks in details, discovery/feed, participation, chat, invitations, inbox and push delivery; migration `0036_members_only_group_games.sql` restores the database participant guard and includes Organizers in membership-request notifications. At the November 21, 2026 checkpoint, this migration and server changes had not yet been applied remotely. That dated status was superseded by later Production rollout records; the December 9 migration-ledger check reported no pending Production migrations. Review existing outsider attendance/requests for a separate explicit migration decision before rollout; this migration does not silently delete historic attendance. Native group membership approval UI is implemented; native request/leave and approved-member game navigation exist.
 
 Preview 1019f776: GET games/:id/guests includes canAddGuestsDirectly. It is true
 for current active group owners/co-owners/assigned organizers or the non-group
@@ -64,9 +70,9 @@ confirmed/pending guest places must be cancelled before replacement. One to thre
 guests, confirmed sponsor required. No schema change.
 This supersedes historical blanket guest-approval descriptions below.
 
-## App testing readiness ? November 19, 2026
+## Historical app testing readiness checkpoint — November 19, 2026
 
-See [APP_TESTING_CHECKLIST.md](APP_TESTING_CHECKLIST.md) for the ordered current acceptance gates and evidence. Public information pages were updated for current series, group visibility and optional push behavior. 339 unit tests, development build, 18 focused browser checks and Android debug/manifest checks passed. Store upload remains blocked by signing/version/destination decisions, physical-device acceptance and dependency review. No production deployment, store upload or authentication-secret changes.
+At this November 19 checkpoint, the documented store-upload blockers were signing/version/destination decisions, physical-device acceptance and dependency review. This is historical website/native evidence, not the current App Store status. See the December 9 current release summaries in [APP_TESTING_CHECKLIST.md](APP_TESTING_CHECKLIST.md) and [IOS_APP_HANDOVER.md](../ios-app/IOS_APP_HANDOVER.md). No production deployment, store upload or authentication-secret changes were made at that checkpoint.
 
 ## November 19 - Cache improvements Preview7bfb84b9
 

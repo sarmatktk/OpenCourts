@@ -6,6 +6,7 @@ nonisolated struct Place: Codable, Equatable, Sendable {
     let lat: Double
     let lon: Double
     var countryCode: String? = nil
+    var generalLabel: String? = nil
     static let fairfax = Place(label: "Fairfax, Virginia", lat: 38.8462, lon: -77.3064, countryCode: "us")
 }
 
@@ -22,11 +23,13 @@ nonisolated struct PlaceSuggestion: Codable, Identifiable, Sendable {
     var generalLocationLabel: String {
         let area = generalLabel?.trimmingCharacters(in: .whitespacesAndNewlines)
         let value = (area?.isEmpty == false ? area : nil) ?? title
+        guard !NativeGeneralLocationPrivacy.isStreetAddress(value) else { return "" }
         guard let countryCode, countryCode.lowercased() != "us",
               let country = Locale(identifier: "en_US").localizedString(forRegionCode: countryCode),
               !value.localizedCaseInsensitiveContains(country) else { return value }
         return "\(value), \(country)"
     }
+
 }
 
 struct Court: Identifiable, Codable, Hashable, Sendable {
@@ -44,6 +47,8 @@ struct Court: Identifiable, Codable, Hashable, Sendable {
     let address: String?
     let addressApprox: Bool
     let contextName: String?
+    var environment: String? = nil
+    var sports: [NativeSport]? = nil
     let sourceURL: URL
 
     func distance(from place: Place) -> Double {

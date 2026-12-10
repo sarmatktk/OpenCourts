@@ -1,5 +1,20 @@
 # OpenCourts UI/UX and QA audit
 
+## Native App Store review addendum — December 9, 2026
+
+This dated web audit does not cover the current native iOS candidate. The
+current iOS candidate is version 2.0.8 (build 15), submitted to Apple for
+review; the live App Store version remains 2.0.7. Xcode BuildProject
+passed after the latest group membership role-label correction and simulator
+installation/launch was reported. Restarting Xcode resolved the Organizer App
+Store Connect authentication/team-access errors; the owner confirms version
+2.0.8 (15) has been submitted to Apple for review. Version 2.0.7 remains live
+until approval and release. Review notes and remaining native acceptance
+gates are recorded in the [iOS handover](../ios-app/IOS_APP_HANDOVER.md#app-store-candidate-review--december-9-2026),
+[release checklist](PLAY_TOGETHER_RELEASE_CHECKLIST.md), and
+[testing checklist](APP_TESTING_CHECKLIST.md). Submission is confirmed; Apple's
+review decision and release are pending.
+
 Audit date: November 17, 2026. Branch: `feature/play-together`.
 
 ## Approved remediation update - November 17, 2026

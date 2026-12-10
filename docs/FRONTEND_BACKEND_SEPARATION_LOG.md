@@ -8,6 +8,38 @@ For the concise current architecture, safe future release steps and rollback
 procedure, read [DEPLOYMENT_ARCHITECTURE.md](DEPLOYMENT_ARCHITECTURE.md).
 This file retains the full dated investigation and migration activity log.
 
+## Native iOS release boundary check — December 9, 2026
+
+The current iOS work adds group membership/role labels in Discover, group and
+game share/report actions, attendee reporting, and group/game action placement.
+These are native client changes using existing `/api/groups/mine` and
+`/api/players/report` routes. No API handler, Worker configuration, binding,
+secret, route, or database schema was changed for this work. A read-only
+Wrangler check found Production Worker version
+`02527dd8-1ae3-40fe-af44-094bb4ce8da2`; the remote Production D1 migration
+ledger reported no pending migrations. Wrangler did not provide a verified Git
+source revision for that deployed version, so this entry records the deployment
+identifier without claiming source-to-binary correlation. No Production API
+deployment or migration was performed or authorized by this iOS task.
+
+The owner subsequently confirmed a local Xcode Organizer archive for iOS
+2.0.8 (15). Organizer initially reported App Store Connect authentication and
+team-access errors; restarting Xcode resolved them. The owner confirms 2.0.8
+(15) was submitted to Apple for review. Version 2.0.7 remains live until Apple
+approves and releases the new build. This is unrelated to API deployment. The
+website's current production version is live; this native release work did not
+change website or Worker source.
+
+The Discover membership badge was initially missing because the public
+`/api/groups` response does not include the signed-in viewer's role. The native
+client now overlays matching membership data from the existing authenticated
+`/api/groups/mine?scope=all` response, following its cursor pages so the
+endpoint's 100-row page size does not omit later memberships. This is a
+client-side composition fix; no public endpoint or API contract change was
+made. Xcode BuildProject passed after the fix. Simulator installation/launch
+was reported, but visual badge acceptance and signed archive/TestFlight
+acceptance remain open.
+
 ## Intended architecture
 
 Keep one Git repository (a monorepo), not a Git submodule. The web UI and API share types, validation, and domain code; a submodule would add version pinning and synchronization work without isolating Cloudflare deployments.

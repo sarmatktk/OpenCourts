@@ -45,7 +45,7 @@ struct AppFloatingBar<Content: View>: View {
     var body: some View {
         HStack(spacing: 3) { content }
             .padding(6)
-            .background(.ultraThinMaterial, in: Capsule())
+            .background(Color(uiColor: .secondarySystemBackground), in: Capsule())
             .overlay { Capsule().stroke(.separator.opacity(0.75), lineWidth: 0.8) }
             .shadow(color: .black.opacity(0.15), radius: 14, y: 6)
     }
