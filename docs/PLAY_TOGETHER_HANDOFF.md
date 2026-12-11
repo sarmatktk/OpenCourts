@@ -3699,3 +3699,21 @@ at https://feature-play-together.opencourts.pages.dev. The alias serves JS
 200 with `noindex, nofollow`, and signed-out `/api/auth/me` returns HTTP 200.
 Browser screenshot review was not run. No Production deployment or
 API/database change.
+
+### December 11, 2026 — Pending request status on game details
+
+When the signed-in viewer has a pending request for a future game, the game
+header now shows “Awaiting approval,” matching the wording and blue pending
+status color used in My Games. Cancelled and ended badges take precedence, and
+other players' requests do not affect the viewer's header. The Preview build
+`CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed (1,676
+modules; existing MapLibre chunk-size advisory). Pushed code commit `f874c09`
+to `feature/play-together`; automatic deployment
+`e1130ad5-2279-41b1-9fe4-d24f9b006721` reported Active while the stable alias
+still served prior assets. Following the documented Preview fallback,
+published `dist-preview/` from its own working directory; manual deployment
+`ed801af3-d69c-40d6-a6da-63c2770690e6` is active at
+https://feature-play-together.opencourts.pages.dev. The stable alias serves JS
+`index-nBf-kIbp.js` and CSS `index-DqrRh6zZ.css`; the root and game route return
+HTTP 200, and signed-out `/api/auth/me` returns HTTP 200. Browser screenshot
+review was not run. No Production deployment or API/database change.
