@@ -3558,6 +3558,30 @@ deployment `804aad95-7149-4854-bce0-31b5171f61fa` from `f6ed88c`, listed Active
 by Wrangler. The stable Preview alias returned HTTP 200; the deployment-specific
 URL returned 404.
 
+### December 11, 2026 — Desktop layout and moderator analytics follow-up
+
+The “View members” disclosure and Feed group-creation shortcut are content-sized
+on desktop and remain full-width touch targets on phones. Best-play forecast rows
+use a responsive multi-column desktop layout and stay stacked on smaller screens.
+The long Play score description is now a short visible summary with the detailed
+scoring explanation under “How scoring works.” Site moderation opens on Analytics,
+with a prominent count of new accounts today and that count first in the metric grid.
+No API, database, account-data, or native-app behavior changed. The initial main
+based build passed `npm run build:dev`; the integrated feature branch passed
+`CF_PAGES_BRANCH=feature/play-together npm run build:pages` (1,676 modules; the
+existing MapLibre chunk advisory remains). Automatic deployment `dafc7aec-f6d9-4378-83fa-33f465a7e93e`
+reported Active, but its unique URL returned 404 and the stable alias still served
+the previous bundle. With Preview publication authorized, deployed the prepared
+static artifact from `dist/` (not the repository root). Manual Preview deployment
+`ae64890b-8395-4d95-8a6d-c86e3195f584`, source `291b949`, now serves
+https://feature-play-together.opencourts.pages.dev. Verified the root and
+`/play-together/players` return HTTP 200 with `noindex, nofollow`; signed-out
+`/api/auth/me` returns HTTP 200. Served JS `index-CRx9ZGmJ.js` SHA-256
+`733b3f64591081283e3066653008f8db99bd9f53e1f5930951175f7d4b173d64` and CSS
+`index-BRiaqc5Z.css` SHA-256
+`a41dfca5be73ca6ff202cb06ac1817625bdf6ca62a233e7558c283822546097e`. Browser
+checks were not run. No Production deployment or API/database change.
+
 ### December 11, 2026 — Desktop feed and player result cards
 
 On wide screens, upcoming games are arranged in compact two-column cards within
