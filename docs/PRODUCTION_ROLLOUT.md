@@ -3,6 +3,27 @@
 See [deployment architecture](DEPLOYMENT_ARCHITECTURE.md) and
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) for current state and procedures.
 
+## 2026-12-11 — Notification outcome colors
+
+- After the owner reviewed the hosted Preview, released the focused website
+  change from clean `main` commit `760858b` using the guarded static Pages
+  workflow. Production Pages deployment
+  `7955f7a5-ecd5-4e09-8f07-c3cb4838513d` is active at
+  https://opencourts.us. Immediate Pages rollback target:
+  `fc8ab4b2-aed1-4155-8c85-e0af0edfce84` (source `f274d6c`).
+- “Approved” badges now use the existing green success palette; “Cancelled”
+  invitation badges use the existing red cancellation palette, with dark-theme
+  equivalents. Other notification states stay neutral. Production
+  `/play-together/notifications` and `/api/auth/me` returned HTTP 200. Served
+  assets match the release build: `index-DgEWBzGO.js` SHA-256
+  `bebc2c38dd13bccce81b559a1a3f9619445dd05b42cdbe6a40a656e442532264` and
+  `index-BFGnK8l2.css` SHA-256
+  `4f7c53c912f4ec9cbe70081444e4122fc06b147317a9bdb300b0cabc757db629`.
+- Production build and guarded deploy checks passed, including active Worker
+  and Production API health. Chromium browser checks remain unavailable because
+  macOS denied the browser Mach-port bootstrap (1100). No API Worker, database,
+  secrets, bindings, or native app source/release changed.
+
 ## 2026-12-09 — My Groups roles and Safari sport selector
 
 - Production API Worker `opencourts-api-production` is active at version

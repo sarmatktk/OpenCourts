@@ -1,3 +1,17 @@
+## Production notification colors — December 11, 2026
+
+The status-color adjustment is now live in Production. Approved notification
+badges use the existing green success palette; Cancelled invitation badges use
+the existing red cancellation palette in light and dark themes. Read/Earlier
+request and other neutral statuses are unchanged. Website-only release from
+clean `main` commit `760858b`, Pages deployment
+`7955f7a5-ecd5-4e09-8f07-c3cb4838513d`. Production notification route and
+`/api/auth/me` returned HTTP 200; served JS/CSS hashes are recorded in
+`DEPLOYMENT_ARCHITECTURE.md` and `PRODUCTION_ROLLOUT.md`. The production build
+and guarded deploy checks passed. Browser automation remains unverified because
+Chromium launch is blocked by macOS Mach-port permission 1100. No API, database,
+secret, binding, or native app release occurred.
+
 ## Player location pin - November 21, 2026
 
 Added the existing MapPin icon before player location metadata, with compact spacing and theme-inherited color. Decorative icon is hidden from screen readers. Production build passed after rerunning outside the sandbox to allow esbuild; initial sandbox build could not start its process. No backend, database or secret changes.

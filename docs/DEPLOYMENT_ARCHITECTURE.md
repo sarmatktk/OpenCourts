@@ -40,17 +40,17 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `5460c0bc-c506-4364-911c-9fb541425a74`
-  (`https://5460c0bc.opencourts.pages.dev`), built from clean `main` commit
-  `665bf39` through the guarded static-only workflow on December 9, 2026. It
-  includes the Safari sport-selector fix and the reviewed My Groups/Find groups
-  role-label and compact-card changes. Its JavaScript asset is
-  `index-CQCWURNo.js` (SHA-256
-  `a16d284b0d25346fe5abf233174c11861926e14693863869ea8d4e9f6bc646a8`); CSS is
-  `index-DHWrB6XO.css` (SHA-256
-  `35098d21476509e567b93514c7c4ea4976be9aa112a84a93cb8c51f07d9ca435`). The
+- Static Pages deployment: `7955f7a5-ecd5-4e09-8f07-c3cb4838513d`
+  (`https://7955f7a5.opencourts.pages.dev`), built from clean `main` commit
+  `760858b` through the guarded static-only workflow on December 11, 2026. It
+  includes the previously released site plus green Approved and red Cancelled
+  notification status badges in light/dark themes. Its JavaScript asset is
+  `index-DgEWBzGO.js` (SHA-256
+  `bebc2c38dd13bccce81b559a1a3f9619445dd05b42cdbe6a40a656e442532264`); CSS is
+  `index-BFGnK8l2.css` (SHA-256
+  `4f7c53c912f4ec9cbe70081444e4122fc06b147317a9bdb300b0cabc757db629`). The
   immediate Pages rollback target is
-  `57920fcf-0578-4e2d-885f-6f055fc6b3b7` (source `28e1361`).
+  `fc8ab4b2-aed1-4155-8c85-e0af0edfce84` (source `f274d6c`).
 - API Worker active version: `02527dd8-1ae3-40fe-af44-094bb4ce8da2`, deployed
   from API-only commit `6423590` on
   `release/api-groups-all-production-aligned-20261209`, based on the previously
