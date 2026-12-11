@@ -3680,3 +3680,22 @@ series chat rule. `/` returns HTTP 200 with `noindex, nofollow`,
 `/play-together/groups` returns HTTP 200, and signed-out `/api/auth/me` returns
 HTTP 200. Browser screenshot review was not run. No Production deployment or
 API/database change.
+
+### December 11, 2026 — Inline game links and ended status on details
+
+Moved the compact “View game” action on Find games cards into the player and
+organizer metadata row, aligned it to the right, and removed its separate row
+so cards use less vertical space. On game details, non-cancelled games whose
+end time has passed now show a green “Game ended” badge beside the game type;
+cancelled games retain their existing status badge. Pushed commits `d7b729e`
+and `d32e528` to `feature/play-together`. `CF_PAGES_BRANCH=feature/play-together
+npm run build:pages` passed (1,676 modules; existing MapLibre chunk-size
+advisory). Automatic deployment `782f553c-cbe0-4d5f-ac12-02cc4ad4c787`
+reported Active while the stable alias still served prior assets. Following the
+documented Preview fallback, published `dist-preview/` from its own working
+directory; manual deployment `aace3332-4eac-4774-8197-f8ce10d8c8e1` is active
+at https://feature-play-together.opencourts.pages.dev. The alias serves JS
+`index-Db7Q8QQ5.js` and CSS `index-T3WQgRHY.css`. The game route returns HTTP
+200 with `noindex, nofollow`, and signed-out `/api/auth/me` returns HTTP 200.
+Browser screenshot review was not run. No Production deployment or
+API/database change.
