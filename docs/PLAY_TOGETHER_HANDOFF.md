@@ -3450,6 +3450,9 @@ permission, or native changes.
 Preview artifact build and TypeScript frontend check passed. Focused Playwright
 coverage was added for section order and the collapsed/expanded roster, but the
 test could not launch Chromium because macOS denied its Mach port bootstrap
-(1100); hosted browser and screenshot review remain pending. Preview publication
-is pending the authorized push. Worktree: `/private/tmp/opencourts-web-group-membership-preview-20261211`,
-branch `feature/web-group-membership-preview-20261211`, base `31728161`.
+(1100). The authorized push produced active Preview deployment
+`0c41e576-7bd3-4034-bd45-948f2e0fcfdc` from `034fc5f`. Requests to both the
+deployment URL and stable Preview alias returned HTTP 403 in this environment,
+so served asset and screenshot review remain unverified. Worktree:
+`/private/tmp/opencourts-web-group-membership-preview-20261211`, branch
+`feature/web-group-membership-preview-20261211`, base `31728161`.
