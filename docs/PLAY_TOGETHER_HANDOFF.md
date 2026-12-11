@@ -6,8 +6,18 @@ light and dark themes. Other states remain neutral. This is presentation-only;
 notification state and actions are unchanged. Preview build and TypeScript
 compilation passed. The focused invitation browser suite was attempted but
 Chromium could not launch because macOS denied its Mach-port bootstrap (1100),
-so visual/browser assertions remain unverified. Production release follows
-only after Preview review and the guarded clean-`main` Pages workflow.
+so browser assertions remain unverified. Automatic Pages deployment for
+`9b23080` reported Active but returned 404; deployed the isolated
+`dist-preview/` artifact using the authorized Preview fallback. Manual Pages
+deployment `406348d3-1d98-4333-8b7b-c01d06d30c38` now serves the stable alias
+https://feature-play-together.opencourts.pages.dev. Verified the notification
+route returns HTTP 200 with `noindex, nofollow`, `/api/auth/me` returns HTTP 200
+signed out, and hosted assets `index-CZdtRJYg.js` (SHA-256
+`0334c2b15e19a5bfcbf6f8278b4732c00b067e7c5de059da2a0cbd30a2596436`) and
+`index-D9iIDnnR.css` (SHA-256
+`a749491ea477cc6db337cce354fe09c54eebe70a2970bf708b6b40cf5979722a`)
+contain the new status styles. Production release follows Preview review and
+the guarded clean-`main` Pages workflow.
 
 ## Group role picker colors — December 11, 2026
 
