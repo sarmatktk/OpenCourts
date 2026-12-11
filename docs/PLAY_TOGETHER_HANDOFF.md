@@ -13,6 +13,17 @@ The member disclosure now places its expand mark before the pending-request
 count and formats the count with separators; the badge grows to fit larger
 values. Browser visual review was not run for this styling-only update.
 
+Preview build passed (1,676 modules; the existing MapLibre chunk-size advisory
+remains). Automatic branch deployment `fecfa562-cbdb-4dd0-a9ec-febad44fbbcf`
+reported Active, but its deployment URL returned 404 and the stable alias was
+still serving the previous bundle. Used the documented, owner-authorized
+Preview artifact fallback. Manual Preview deployment `e2a488c5-e0ac-44a1-a232-77fd697352b9` now serves the stable alias
+https://feature-play-together.opencourts.pages.dev with HTTP 200 and
+`noindex, nofollow`; served JS `index-hyBDw3-c.js` includes the leave action and
+localized request count, and CSS `index-WDg_H74Z.css` includes the role colors
+and responsive count badge. No Production, Worker/API, database or native app
+change.
+
 ## Personal feed groups on mobile — December 11, 2026
 
 The “Your groups” shortcuts occupied a full-width row per group on phones. They
