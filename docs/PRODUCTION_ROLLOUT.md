@@ -7,7 +7,7 @@ See [deployment architecture](DEPLOYMENT_ARCHITECTURE.md) and
 
 - Promoted the Preview-reviewed website-only changes in clean `main` commit
   `454d4d1` through `npm run build:frontend:release` and the guarded static
-  Pages asset workflow. Deployment `39627ead-8a6c-4a6c-9c91-46d33b22649e` is
+  Pages asset workflow. Deployment `39627ead-53e2-4223-a707-a4f698524f01` is
   live at `https://opencourts.us`; immediate rollback target is
   `6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3` (source `f41376b`).
 - The release compacts desktop feed, player, group, weather and game layouts;

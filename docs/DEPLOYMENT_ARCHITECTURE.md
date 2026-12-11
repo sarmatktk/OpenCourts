@@ -40,7 +40,7 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `39627ead-8a6c-4a6c-9c91-46d33b22649e`
+- Static Pages deployment: `39627ead-53e2-4223-a707-a4f698524f01`
   (`https://39627ead.opencourts.pages.dev`), built from clean `main` commit
   `454d4d1` through the guarded static-only workflow on December 11, 2026. It
   adds compact desktop group/feed/player/game layouts, consistent right-aligned

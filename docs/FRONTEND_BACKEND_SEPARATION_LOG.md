@@ -4,7 +4,7 @@
 
 - Released the Preview-reviewed website-only commit `454d4d1` from a clean
   `main` clone through the guarded static Pages workflow. Deployment
-  `39627ead-8a6c-4a6c-9c91-46d33b22649e` is active; the immediate Pages rollback
+  `39627ead-53e2-4223-a707-a4f698524f01` is active; the immediate Pages rollback
   target is `6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3` (source `f41376b`).
 - `npm ci` and `npm run build:frontend:release` passed. The release guard
   verified `main`, a clean checkout, a static-only `dist-frontend/` artifact,

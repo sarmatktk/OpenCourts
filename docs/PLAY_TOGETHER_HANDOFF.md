@@ -1,7 +1,7 @@
 ## Desktop layout and game status — Production release December 11, 2026
 
 The latest reviewed website UI is live on Production from `main` commit
-`454d4d1`, Pages deployment `39627ead-8a6c-4a6c-9c91-46d33b22649e`. It includes
+`454d4d1`, Pages deployment `39627ead-53e2-4223-a707-a4f698524f01`. It includes
 compact desktop group/feed/player/game cards and series chats, consistently
 right-aligned View game actions, ended/pending game labels, and the shorter
 expandable Play score explanation. Analytics opens on its default tab and shows
