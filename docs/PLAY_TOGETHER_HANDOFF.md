@@ -3437,3 +3437,19 @@ Changes remain local and uncommitted; no deployment, database change or producti
 
 Latest search-order verification: all 113 browser regression checks passed; approved
 full-page baselines refreshed. Development build passed. No publication this milestone.
+
+### December 11, 2026 — Group details member roster placement
+
+Moved the Members section above Upcoming games on the approved-members group
+details view. The roster, member search and pagination now sit inside a collapsed
+“View members” disclosure, keeping the page compact while preserving organizer
+tools; Leave group remains visible outside the disclosure. The existing About
+group roles disclosure remains beside the Members heading. No API, data, auth,
+permission, or native changes.
+
+Preview artifact build and TypeScript frontend check passed. Focused Playwright
+coverage was added for section order and the collapsed/expanded roster, but the
+test could not launch Chromium because macOS denied its Mach port bootstrap
+(1100); hosted browser and screenshot review remain pending. Preview publication
+is pending the authorized push. Worktree: `/private/tmp/opencourts-web-group-membership-preview-20261211`,
+branch `feature/web-group-membership-preview-20261211`, base `31728161`.
