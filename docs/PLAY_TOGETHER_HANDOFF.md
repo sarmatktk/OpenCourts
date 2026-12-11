@@ -3624,6 +3624,12 @@ two-column `.pt-page .pt-player-list` grid rule; `/` and
 `/api/auth/me` returns HTTP 200. Browser screenshot review was not run. No
 Production deployment or API/database change.
 
+### December 11, 2026 — Past game status label
+
+Past games now use the status label “Game ended” instead of “Organized” or
+“Attended.” Cancelled games continue to show “Game cancelled.” Build and Preview
+publication results follow.
+
 ### December 11, 2026 — Desktop player invite button sizing
 
 Reduced the Invite to game button's desktop height, horizontal padding, label
