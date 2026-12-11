@@ -24,10 +24,18 @@ checks that the status badge appears after cancellation.
 Playwright cases (public/group, light/dark) were attempted but Chromium could
 not launch because macOS denied its Mach port bootstrap; visual browser review
 is unavailable in this environment. The automatic Pages deployment URLs for
-`aa567e5` and `ea6e883` returned 404, so the isolated `dist-preview/` artifact
-was published manually under the existing Preview authorization. The currently
-verified stable Preview revision and deployment details follow after publishing
-the cancellation badge update. Production was not changed.
+`aa567e5`, `ea6e883`, and `3eb3e8c` returned 404, so the isolated
+`dist-preview/` artifact was published manually under the existing Preview
+authorization. Manual Preview deployment
+`99c18ff4-114d-4576-9c0a-bde7f735d94f` is Active for source `3eb3e8c`; stable
+Preview is https://feature-play-together.opencourts.pages.dev. HTML returns HTTP
+200 with `noindex, nofollow`; JavaScript asset `index-DLJUI9_h.js` SHA-256 is
+`1d5ddf67bf47b244ddad4fcad58e2e16360073d66d926a47196ade6cf8707eed`, and CSS
+asset `index-BXEjCd9Z.css` SHA-256 is
+`4ecfbebc25fa128bc47f645bc331b17c4a84612c2a11e91a4bd2c5d250d5261c`. The
+served JS contains the “Cancelled” badge and organizer menu action; CSS contains
+the 32px confirmed-player avatar/grid rule. `/api/auth/me` returned HTTP 200
+with `private, no-store`. Production was not changed.
 
 ## Game details and confirmed player list — December 11, 2026
 
