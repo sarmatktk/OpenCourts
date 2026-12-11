@@ -3717,3 +3717,21 @@ https://feature-play-together.opencourts.pages.dev. The stable alias serves JS
 `index-nBf-kIbp.js` and CSS `index-DqrRh6zZ.css`; the root and game route return
 HTTP 200, and signed-out `/api/auth/me` returns HTTP 200. Browser screenshot
 review was not run. No Production deployment or API/database change.
+
+### December 11, 2026 — Consistent View game links
+
+Expanded the game card metadata row to the card's full content width so Find
+games' compact “View game” action stays at the far right, after the player and
+organizer chips. Applied the same compact typography and right-aligned action
+behavior to feed cards and game invitation notices. Preview build
+`CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed (1,676
+modules; existing MapLibre chunk-size advisory). Pushed code commit `2b51c36`
+to `feature/play-together`; automatic deployment
+`c3a94dc8-77c5-42f1-8b76-4f3ae817cd5d` reported Active while the stable alias
+still served previous assets. Following the documented Preview fallback,
+published `dist-preview/` from its own working directory; manual deployment
+`e38795a7-d876-47ca-be3b-4813425bdbe7` is active at
+https://feature-play-together.opencourts.pages.dev. The stable alias serves JS
+`index-CB0VA-6d.js` and CSS `index-CGrxcOgY.css`; `/`, `/play-together`, and
+signed-out `/api/auth/me` return HTTP 200. Browser screenshot review was not
+run. No Production deployment or API/database change.
