@@ -1,3 +1,18 @@
+## Personal feed groups on mobile — December 11, 2026
+
+The “Your groups” shortcuts occupied a full-width row per group on phones. They
+now use two compact columns from 360px through 480px, while retaining one
+column on narrower 320–359px screens. Reduced the cover thumbnails to 48×44px
+and trimmed the “Start a group” tile to 64px minimum height with tighter
+padding. Link targets remain at least 44px high through their content/padding.
+The feed events and backend/API behavior are unchanged.
+
+Build passed. The focused `tests/feed-compact-layout.spec.ts` run could not
+launch Chromium because macOS denied its Mach-port bootstrap (permission 1100),
+so layout assertions and screenshot comparison could not execute. The existing
+feed screenshots need a browser-enabled visual re-review after this layout
+change. No Production change.
+
 ## Organizer actions in game details — December 11, 2026
 
 Moved the organizer's “I'm not playing” action into the Game details overflow
