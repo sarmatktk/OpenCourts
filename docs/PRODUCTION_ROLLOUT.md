@@ -3,6 +3,29 @@
 See [deployment architecture](DEPLOYMENT_ARCHITECTURE.md) and
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) for current state and procedures.
 
+## 2026-12-11 — Mobile group and game interface refinements
+
+- After the owner reviewed the corresponding Preview changes and authorized
+  Production, released website-only commit `f41376b` from clean `main` through
+  the guarded static Pages workflow. Deployment
+  `6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3` is live at `https://opencourts.us`;
+  immediate rollback target is `7955f7a5-ecd5-4e09-8f07-c3cb4838513d`
+  (source `760858b`). The release covers compact group cards and feed shortcuts,
+  shared mobile heading sizing, concise group/game copy, group photo controls,
+  member/request disclosure and role colors, game organizer/avatar and player
+  roster presentation, attendance/overflow actions, cancellation styling, and
+  shorter guest guidance. The notification status colors were already live.
+- The guarded frontend build passed and produced only static assets. Live `/`,
+  group, My Games, notifications, and group SPA routes returned HTTP 200;
+  `/api/auth/me` returned HTTP 200. Served JS SHA-256 is
+  `1554ac80e0a4c6bea9a8c06edd984f1f8123698060705815bb366162626a3916`; CSS
+  SHA-256 is `a749491ea477cc6db337cce354fe09c54eebe70a2970bf708b6b40cf5979722a`.
+- Full Vitest: 473 passed, 7 failed in unrelated court grouping/catalog/cache
+  tests. Playwright could not start Chromium because macOS denied Mach-port
+  bootstrap (1100); no browser test body ran. Existing MapLibre large-chunk
+  advisory remains. No Worker/API, database, secret, binding, native app, SEO,
+  or landing-page changes were deployed.
+
 ## 2026-12-11 — Notification outcome colors
 
 - After the owner reviewed the hosted Preview, released the focused website

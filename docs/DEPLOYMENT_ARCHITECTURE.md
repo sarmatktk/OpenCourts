@@ -1,6 +1,6 @@
 # OpenCourts deployment architecture
 
-**Current as of December 8, 2026.** This is the short operational handoff for
+**Current as of December 11, 2026.** This is the short operational handoff for
 agents and maintainers. For the full migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
@@ -40,17 +40,17 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `7955f7a5-ecd5-4e09-8f07-c3cb4838513d`
-  (`https://7955f7a5.opencourts.pages.dev`), built from clean `main` commit
-  `760858b` through the guarded static-only workflow on December 11, 2026. It
-  includes the previously released site plus green Approved and red Cancelled
-  notification status badges in light/dark themes. Its JavaScript asset is
-  `index-DgEWBzGO.js` (SHA-256
-  `bebc2c38dd13bccce81b559a1a3f9619445dd05b42cdbe6a40a656e442532264`); CSS is
-  `index-BFGnK8l2.css` (SHA-256
-  `4f7c53c912f4ec9cbe70081444e4122fc06b147317a9bdb300b0cabc757db629`). The
+- Static Pages deployment: `6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3`
+  (`https://6488c4b5.opencourts.pages.dev`), built from clean `main` commit
+  `f41376b` through the guarded static-only workflow on December 11, 2026. It
+  includes the reviewed group/game mobile refinements and the previously
+  released green Approved/red Cancelled notification badges in light/dark
+  themes. Its JavaScript asset is `index-1rWcmXUE.js` (SHA-256
+  `1554ac80e0a4c6bea9a8c06edd984f1f8123698060705815bb366162626a3916`); CSS is
+  `index-D9iIDnnR.css` (SHA-256
+  `a749491ea477cc6db337cce354fe09c54eebe70a2970bf708b6b40cf5979722a`). The
   immediate Pages rollback target is
-  `fc8ab4b2-aed1-4155-8c85-e0af0edfce84` (source `f274d6c`).
+  `7955f7a5-ecd5-4e09-8f07-c3cb4838513d` (source `760858b`).
 - API Worker active version: `02527dd8-1ae3-40fe-af44-094bb4ce8da2`, deployed
   from API-only commit `6423590` on
   `release/api-groups-all-production-aligned-20261209`, based on the previously

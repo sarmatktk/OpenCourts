@@ -1,24 +1,29 @@
-## Mobile group and game UI release candidate — December 11, 2026
+## Mobile group and game UI — Production release December 11, 2026
 
-Preparing a website-only Production release from the reviewed Preview work. It
-includes the requested shared serif heading scale; compact group cards and
-feed shortcuts; concise group descriptions and member-only copy; group photo
-controls; member list and request disclosure/count; role colors and ordered
-group overflow actions; compact game metadata, organizer/avatar and roster
-presentation; attendance status and game overflow actions; red cancelled
-states; and shorter guest guidance. Notification Approved/Cancelled colors
-were released separately earlier today.
+Released the requested website refinements from clean `main` commit `f41376b`
+through the guarded static-only workflow. Production Pages deployment
+`6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3` is active at `https://opencourts.us`;
+immediate rollback target is `7955f7a5-ecd5-4e09-8f07-c3cb4838513d`
+(source `760858b`). The release includes the shared serif heading scale;
+compact group cards/feed shortcuts and My Games heading layout; concise
+group/game copy; group photo controls; member/request disclosure and count;
+role colors and ordered group overflow actions; game organizer/avatar and
+roster presentation; attendance and game overflow actions; cancellation red
+states; and compact guest guidance. Notification Approved/Cancelled colors
+were released separately immediately before this deployment.
 
-The candidate is isolated from Worker/API, database, native-app, landing-page,
-and SEO changes. Current Production API routes are unchanged. Static Production
-build passed. Full Vitest run: 473 passed, 7 failed in unrelated court grouping,
-catalog reconciliation, and browser-cache service tests. Playwright layout
-checks could not launch Chromium because macOS denied the browser Mach-port
-bootstrap (permission 1100), so browser visual acceptance remains outstanding.
-The owner has reviewed the corresponding Preview changes and authorized the
-Production website release. Pending publication; record the final Git revision,
-Pages deployment, live asset hashes, health checks, and rollback target here
-after deployment.
+The static build passed. Production `/`, `/play-together/groups`,
+`/play-together/my-games`, `/play-together/notifications`, the group SPA route,
+and `/api/auth/me` returned HTTP 200. Served JS `index-1rWcmXUE.js` matches
+SHA-256 `1554ac80e0a4c6bea9a8c06edd984f1f8123698060705815bb366162626a3916`;
+CSS `index-D9iIDnnR.css` matches SHA-256
+`a749491ea477cc6db337cce354fe09c54eebe70a2970bf708b6b40cf5979722a`.
+The build emitted the existing MapLibre large-chunk advisory. Full Vitest run
+reported 473 passed and 7 failed in unrelated court grouping, catalog
+reconciliation, and court browser-cache service tests. Playwright layout checks
+could not launch Chromium because macOS denied the browser Mach-port bootstrap
+(permission 1100); no browser test body ran. No API Worker, database, secret,
+binding, native app, SEO, or landing-page changes were included.
 
 ## Production notification colors — December 11, 2026
 

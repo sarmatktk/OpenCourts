@@ -1,5 +1,23 @@
 # Frontend and backend deployment separation log
 
+## December 11, 2026 — Mobile group/game website Production release
+
+- The owner authorized Production for the reviewed website refinements. Only
+  the affected frontend components/styles and related UI checks were released
+  from clean `main` commit `f41376b`; deployment
+  `6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3` is active. The immediate Pages rollback
+  target is `7955f7a5-ecd5-4e09-8f07-c3cb4838513d` (source `760858b`).
+- `npm run build:frontend:release` and the guarded Pages asset deploy passed.
+  Live home, groups, My Games, notifications, group SPA, and `/api/auth/me`
+  returned HTTP 200. Served JS/CSS hashes are recorded in
+  `DEPLOYMENT_ARCHITECTURE.md`.
+- Vitest reported 473 passing and 7 unrelated failures in court grouping,
+  court catalog reconciliation, and court browser-cache services. Playwright
+  could not start Chromium because macOS denied Mach-port bootstrap (1100);
+  no browser cases ran. Existing MapLibre chunk-size advisory remains.
+- No Worker/API, D1 migration/data, secret, binding, native app, landing page, or
+  SEO change was included. Production API resources and routes are unchanged.
+
 ## December 9, 2026 — My Groups roles and Safari selector Production release
 
 - The owner authorized Production publication and allowed the API Worker to be
