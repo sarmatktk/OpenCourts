@@ -1160,3 +1160,29 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-page>.pt-back.pt-back-mobile{display:inline-flex;margin-bottom:16px;min-height:44px}
 
 .pt-group-detail-title>.pt-card-sport-icon{margin-inline-start:.4em;margin-inline-end:0}
+
+@media(min-width:701px){
+  .pt-page .pt-game-results .pt-game-card .pt-card-action,
+  .pt-page .pt-notification-actions>a.pt-secondary[href*="/play-together/game"]{
+    align-self:flex-end;
+    min-height:44px;
+    margin-top:auto;
+    padding:0;
+    border:0;
+    background:transparent;
+    box-shadow:none;
+    font-size:13px;
+    font-weight:600;
+  }
+  .pt-page .pt-game-results .pt-game-card .pt-card-action:focus-visible,
+  .pt-page .pt-notification-actions>a.pt-secondary[href*="/play-together/game"]:focus-visible{
+    outline:2px solid var(--text);
+    outline-offset:3px;
+  }
+}
+
+@media(min-width:1000px){
+  .pt-page .pt-group-series-chats ul{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
