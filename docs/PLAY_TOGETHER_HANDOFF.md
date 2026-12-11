@@ -3470,4 +3470,7 @@ permission, or native changes.
 chunk advisory). Focused Playwright tests for the member disclosure and photo
 controls were attempted but Chromium failed during startup because macOS denied
 Mach port bootstrap (1100). Visual screenshot review remains unavailable. The
-authorized Preview push and hosted verification are pending.
+authorized push published Preview deployment `f1fd2532-ccf8-4a45-8e49-13e9fd3b30e3`
+from `88e9751`, listed Active by Wrangler. Requests to both its deployment URL
+and the stable Preview alias returned HTTP 403 from this environment, so hosted
+asset and screenshot review remain unverified.
