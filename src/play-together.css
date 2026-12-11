@@ -1102,6 +1102,8 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-game-details-menu-content{position:absolute;z-index:8;top:calc(100% + 6px);right:0;min-width:176px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:var(--shadow)}
 .pt-game-details-menu-content>button,.pt-game-details-menu-content>.pt-report>button{display:flex;align-items:center;width:100%;min-height:44px;padding:9px 12px;border:0;border-radius:5px;background:transparent;color:var(--text);font:600 13px/1.4 'DM Sans',sans-serif;text-align:left}
 .pt-game-details-menu-content>button:hover,.pt-game-details-menu-content>button:focus-visible,.pt-game-details-menu-content>.pt-report>button:hover,.pt-game-details-menu-content>.pt-report>button:focus-visible{background:var(--bg)}
+.pt-game-details-menu-content>.pt-danger-button{min-height:44px;border:1px solid #d7a09b;background:#fff3f2;color:#a3211b}
+.app.dark .pt-page .pt-game-details-menu-content>.pt-danger-button{background:color-mix(in srgb,#8f1d18 24%,var(--surface));border-color:#a74740;color:#ffd4cf}
 .pt-game-management-controls{scroll-margin-top:96px}
 
 .pt-page>.pt-back.pt-back-mobile{display:inline-flex;margin-bottom:16px;min-height:44px}

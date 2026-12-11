@@ -1,6 +1,24 @@
+## Organizer actions in game details — December 11, 2026
+
+Moved the organizer's “I'm not playing” action into the Game details overflow
+menu, alongside Manage game and Report game. It still opens the existing
+release-place confirmation, and the menu item keeps the site's red destructive
+style in light and dark themes. Removed the duplicate inline attendance action
+and organizer status chip from the sidebar; “You're organizing” now appears by
+the organizer name. The header avatar uses the existing participants response
+when exactly one participant matches the organizer name, falling back to
+initials when the existing data cannot safely identify the person. No API,
+database, authentication, or native app changes.
+
+`npm run build:frontend:preview` and `git diff --check` passed. Four focused
+Playwright cases (public/group, light/dark) were attempted but Chromium could
+not launch because macOS denied its Mach port bootstrap; visual browser review
+is unavailable in this environment. Preview publication and hosted asset checks
+are recorded below once complete. Production was not changed.
+
 ## Game details and confirmed player list — December 11, 2026
 
-Refined the Play Together game detail view for mobile. Replaced repeated attendance headings and prose with the existing member/organizer role chips; destructive leave actions use the red danger style. Manage game and Report game now share the three-dot menu in the Game details heading; selecting Manage game scrolls to the controls on phones. The lower duplicate report menu was removed, and the existing report form/submission flow is preserved. Confirmed players now use the shared avatar component, aligned name rows, secondary guest counts, and organizer-only removal controls. Empty rosters show a concise empty state. The details API exposes only the organizer display name, so the organizer badge uses the shared avatar's initials fallback; adding organizer profile photos would require a separate API contract change and was not done.
+Refined the Play Together game detail view for mobile. Replaced repeated attendance headings and prose with the existing member/organizer role chips; destructive leave actions use the red danger style. Manage game and Report game now share the three-dot menu in the Game details heading; selecting Manage game scrolls to the controls on phones. The lower duplicate report menu was removed, and the existing report form/submission flow is preserved. Confirmed players now use the shared avatar component, aligned name rows, secondary guest counts, and organizer-only removal controls. Empty rosters show a concise empty state. At that point, the organizer avatar used initials; the newer organizer-actions update above can resolve it from participants data when safe.
 
 The game header now uses a compact weekly-series summary and an organizer identity row with the existing organizer color. Shortened the repeated invitations/attendance sentence to “Per-game invites and attendance” and fixed the blank “Week of” fallback by omitting unavailable series-week data. Shortened the guest access explanation while retaining capacity and group-privacy details. No API, database, native app, or SEO behavior changed.
 
