@@ -3,10 +3,12 @@
 The member role choices in the roster manager now use the site's existing
 role-chip palette: teal for Member, amber for Organizer, and violet for
 Co-owner. Light and dark theme values match the existing group role badges.
-The current role remains visibly disabled, now labeled “Current role.” No role
-permissions or assignment behavior changed. `npm run build:frontend:preview`
-and `git diff --check` passed; the existing MapLibre chunk-size advisory
-remains. Browser visual review was not run for this styling-only update.
+The current role remains visibly disabled, now labeled “Current role.” “Leave
+group” moved into the group overflow menu for non-owners and remains a red
+action with its existing confirmation and access-loss explanation. No role or
+membership permission behavior changed. `npm run build:frontend:preview` and
+`git diff --check` passed; the existing MapLibre chunk-size advisory remains.
+Browser visual review was not run for this styling-only update.
 
 ## Personal feed groups on mobile — December 11, 2026
 
