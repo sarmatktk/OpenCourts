@@ -1,3 +1,12 @@
+## Group detail mobile refinements — December 11, 2026
+
+On the current Play Together Preview branch, shortened the membership-approval
+and role explanations, removed the repeated “Group details” heading, changed the
+events heading to “Upcoming games,” and applied the existing red destructive
+style to “Leave group.” The branch already uses `ExpandableGroupDescription` for
+long group descriptions; that behavior is retained. Website UI only; no API,
+database, or native changes.
+
 ## Current release status — December 8, 2026
 
 The reviewed dual-sport site, pickleball homepage SEO/social image, perforated
