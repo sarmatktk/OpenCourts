@@ -3659,3 +3659,24 @@ Verified the stable alias serves CSS `index-zOXjPwSD.css` with the compact
 desktop invite button rules. `/` and `/play-together/players` return HTTP 200
 with `noindex, nofollow`; signed-out `/api/auth/me` returns HTTP 200. Browser
 screenshot review was not run. No Production deployment or API/database change.
+
+### December 11, 2026 — Compact game links and desktop series chats
+
+On desktop, Find games cards now use a compact text-and-arrow “View game” link
+instead of a full outlined button. Game invitation notifications use the same
+compact treatment for their “View game” action. The feed's existing compact
+link remains unchanged. Group series chat cards use two columns at desktop
+widths and remain one column on smaller screens. `npm ci` and
+`CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed (1,676
+modules; existing MapLibre chunk-size advisory). Pushed code commit `b5db755`
+to `feature/play-together`. Automatic deployment
+`b413a2de-6979-495d-abe8-8a02ab3d1d96` reported Active, but its deployment URL
+returned 404 and the stable alias still served the prior CSS. Following the
+documented Preview fallback, published `dist-preview/` (not the repository
+root); manual Preview deployment `3eda8318-bccc-4b2f-b562-7fbc1faae5d1` is active at
+https://feature-play-together.opencourts.pages.dev. The stable alias serves
+`index-Bc8nSZFh.css` with the compact game action selectors and two-column
+series chat rule. `/` returns HTTP 200 with `noindex, nofollow`,
+`/play-together/groups` returns HTTP 200, and signed-out `/api/auth/me` returns
+HTTP 200. Browser screenshot review was not run. No Production deployment or
+API/database change.
