@@ -3486,4 +3486,8 @@ pencil. Player photo behavior is unchanged.
 `npm run build:frontend:preview` passed (1,676 modules; existing large MapLibre
 chunk advisory). The focused Playwright owner check was attempted but Chromium
 could not launch because macOS denied Mach port bootstrap (1100); visual review
-could not run. Preview publication is pending.
+could not run. Push published Preview deployment
+`98dedee0-8e63-4c32-a988-b130232ad633` from `a4dc40a`, listed Active by
+Wrangler. The stable Preview alias returned HTTP 200; the deployment-specific
+URL returned 404. Browser screenshot review remains unavailable because of the
+Chromium launch restriction.
