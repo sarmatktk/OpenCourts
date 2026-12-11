@@ -1,3 +1,14 @@
+## Notification outcome colors — December 11, 2026
+
+Made “Approved” notification badges use the existing green success palette and
+“Cancelled” invitation badges use the existing red cancellation palette, in
+light and dark themes. Other states remain neutral. This is presentation-only;
+notification state and actions are unchanged. Preview build and TypeScript
+compilation passed. The focused invitation browser suite was attempted but
+Chromium could not launch because macOS denied its Mach-port bootstrap (1100),
+so visual/browser assertions remain unverified. Production release follows
+only after Preview review and the guarded clean-`main` Pages workflow.
+
 ## Group role picker colors — December 11, 2026
 
 The member role choices in the roster manager now use the site's existing

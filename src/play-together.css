@@ -691,6 +691,10 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 
 /* Notification states and actions should remain easy to spot in dark mode. */
 .pt-notification-badges{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.pt-notification-status--approved{border-color:#bfdfc9;background:#e4f3e9;color:#155b3c;font-weight:700}
+.pt-notification-status--cancelled{border-color:#d7a09b;background:#fff3f2;color:#a3211b;font-weight:700}
+.app.dark .pt-notification-status--approved{border-color:#315f43;background:#1c3b2b;color:#a9e4bd}
+.app.dark .pt-notification-status--cancelled{border-color:#a74740;background:color-mix(in srgb,#8f1d18 24%,var(--surface));color:#ffd4cf}
 .pt-notification-unread-badge{display:inline-flex;align-items:center;min-height:26px;padding:4px 9px;border:1px solid #a8c95b;border-radius:999px;background:#edf6d2;color:#34551d;font-size:11px;font-weight:700;line-height:1.3}
 .pt-notification-card-unread{border-color:color-mix(in srgb,#a8c95b 45%,var(--line));background:color-mix(in srgb,#a8c95b 4%,var(--surface))}
 .pt-notification-card-unread .pt-notification-heading strong{font-weight:700}
