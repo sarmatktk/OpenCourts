@@ -27,6 +27,9 @@ for (const width of [320, 393, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await expect(page.locator('.current-weather-hero')).toBeVisible();
+    const forecastRows=page.locator('.daily-best-row');await expect(forecastRows).toHaveCount(3);
+    const firstForecast=await forecastRows.nth(0).boundingBox(),secondForecast=await forecastRows.nth(1).boundingBox();expect(firstForecast&&secondForecast).toBeTruthy();
+    if(width>=1024){expect(firstForecast!.y).toBe(secondForecast!.y);expect(firstForecast!.width).toBeLessThan(400);}else expect(secondForecast!.y).toBeGreaterThan(firstForecast!.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }

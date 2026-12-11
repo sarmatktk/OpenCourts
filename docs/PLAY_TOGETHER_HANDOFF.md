@@ -3557,3 +3557,15 @@ interaction and visual review remain unverified. Push published Preview
 deployment `804aad95-7149-4854-bce0-31b5171f61fa` from `f6ed88c`, listed Active
 by Wrangler. The stable Preview alias returned HTTP 200; the deployment-specific
 URL returned 404.
+
+### December 11, 2026 — Desktop layout and moderator analytics follow-up
+
+The “View members” disclosure and Feed group-creation shortcut are content-sized
+on desktop and remain full-width touch targets on phones. Best-play forecast rows
+use a responsive multi-column desktop layout and stay stacked on smaller screens.
+The long Play score description is now a short visible summary with the detailed
+scoring explanation under “How scoring works.” Site moderation opens on Analytics,
+with a prominent count of new accounts today and that count first in the metric grid.
+No API, database, account-data, or native-app behavior changed. `npm run build:dev`
+passed on the source branch; browser checks were not run. Preview publication and
+hosted verification are being completed on `feature/play-together`.
