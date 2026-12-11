@@ -3506,4 +3506,7 @@ Updated the group, owner-request, and compact-layout browser checks for the new
 locations and menu order. `npm run build:frontend:preview` passed (1,676 modules;
 existing large MapLibre chunk advisory). The 29 focused Playwright checks could
 not launch Chromium: macOS denied its Mach port bootstrap (1100), so browser
-interaction and visual review remain unverified. Preview publication pending.
+interaction and visual review remain unverified. Push published Preview
+deployment `804aad95-7149-4854-bce0-31b5171f61fa` from `f6ed88c`, listed Active
+by Wrangler. The stable Preview alias returned HTTP 200; the deployment-specific
+URL returned 404.
