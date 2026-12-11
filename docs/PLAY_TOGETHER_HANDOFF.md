@@ -3456,3 +3456,18 @@ deployment URL and stable Preview alias returned HTTP 403 in this environment,
 so served asset and screenshot review remain unverified. Worktree:
 `/private/tmp/opencourts-web-group-membership-preview-20261211`, branch
 `feature/web-group-membership-preview-20261211`, base `31728161`.
+
+### December 11, 2026 — Group header and cover controls refinement
+
+Added a people icon to the collapsed “View members” disclosure. Consolidated the
+group cover actions under the image pencil: it opens the cover controls with
+Change cover photo and Remove photo, replacing the separate Manage cover photo
+link. Tightened vertical spacing around the group cover and public description
+on group details. Player photo controls are unchanged. No API, data, auth,
+permission, or native changes.
+
+`npm run build:frontend:preview` passed (1,676 modules; existing large MapLibre
+chunk advisory). Focused Playwright tests for the member disclosure and photo
+controls were attempted but Chromium failed during startup because macOS denied
+Mach port bootstrap (1100). Visual screenshot review remains unavailable. The
+authorized Preview push and hosted verification are pending.
