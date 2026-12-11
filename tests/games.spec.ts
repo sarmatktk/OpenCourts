@@ -222,10 +222,10 @@ for(const visibility of ['public','group'])for(const theme of ['light','dark'] a
  await page.goto('/play-together/game?id='+id);await page.getByRole('button',{name:"I'm not playing",exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Confirm action'});await expect(dialog).toContainText('The game will continue');await dialog.getByRole('button',{name:'Keep my place',exact:true}).click();expect(joined).toBe(true);
  await page.getByRole('button',{name:"I'm not playing",exact:true}).click();await dialog.getByRole('button',{name:'Release my place',exact:true}).click();
- await expect(page.getByText('You are managing this game without a playing place.',{exact:true})).toBeVisible();await expect(page.getByText('Organized by Court Friend · Not playing',{exact:true})).toBeVisible();
+ await expect(page.getByText("You're organizing",{exact:true})).toBeVisible();await expect(page.getByText('Not playing',{exact:true})).toBeVisible();await expect(page.locator('.pt-game-organizer .pt-player-avatar')).toBeVisible();await expect(page.locator('.pt-confirmed-player-row')).toHaveCount(1);await expect(page.locator('.pt-confirmed-player-row .pt-player-avatar')).toBeVisible();
  await expect(page.getByRole('button',{name:'Cancel game',exact:true})).toBeVisible();await expect(page.getByText('Other Player',{exact:true})).toBeVisible();expect(cancelled).toBe(false);
  await page.screenshot({path:'.wrangler/qa-audit/organizer-attendance-'+visibility+'-'+theme+'.png',fullPage:true});
- await page.getByRole('button',{name:'Join as a player',exact:true}).click();await expect(page.getByRole('button',{name:"I'm not playing",exact:true})).toBeVisible();await expect(page.getByText('Organized by Court Friend · Not playing',{exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Join as a player',exact:true}).click();await expect(page.getByRole('button',{name:"I'm not playing",exact:true})).toBeVisible();await expect(page.getByText('Not playing',{exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Cancel game',exact:true}).click();await page.getByRole('button',{name:'Confirm cancellation',exact:true}).click();expect(cancelled).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

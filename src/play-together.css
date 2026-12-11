@@ -1076,6 +1076,33 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-reload-dates{margin-top:16px}
 
 .pt-game-attendance{margin-bottom:20px}
+.pt-confirmed-player-list{gap:0;margin:0;padding:0}
+.pt-page .pt-management-list.pt-confirmed-player-list>li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.pt-page .pt-management-list.pt-confirmed-player-list>li:last-child{border-bottom:0}
+.pt-confirmed-player-list .pt-player-avatar{width:40px;height:40px;flex-basis:40px;font-size:12px}
+.pt-confirmed-player-info{display:grid;gap:2px;min-width:0;color:var(--text);font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.pt-confirmed-player-info>strong{font-weight:650}
+.pt-confirmed-player-info>small{color:var(--muted);font-size:12px}
+.pt-confirmed-player-action{justify-self:end}
+.pt-confirmed-player-action>.pt-secondary{min-height:40px;padding:8px 12px;font-size:12px}
+.pt-game-organizer{display:flex;align-items:center;flex-wrap:wrap;gap:8px!important;margin:12px 0!important;font-size:13px!important;line-height:1.4!important}
+.pt-game-organizer>.pt-player-avatar{width:36px;height:36px;flex-basis:36px;font-size:11px}
+.pt-game-organizer>.pt-group-role{margin:0;min-height:28px;padding:4px 9px;font-size:12px}
+.pt-game-organizer-note{color:var(--muted);font-size:12px}
+.pt-game-series-meta{font-size:13px!important;line-height:1.4!important;margin:8px 0!important}
+.pt-game-attendance-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.pt-game-attendance-row>.pt-group-role{min-height:30px;padding:5px 10px}
+.pt-game-attendance-row>.pt-danger-button{min-height:44px;padding:10px 14px;font-size:13px}
+.pt-game-details-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.pt-game-details-heading>h2{margin:0}
+.pt-game-details-menu{position:relative;flex:0 0 auto}
+.pt-game-details-menu>summary{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--text);cursor:pointer;list-style:none}
+.pt-game-details-menu>summary::-webkit-details-marker{display:none}
+.pt-game-details-menu>summary:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.pt-game-details-menu-content{position:absolute;z-index:8;top:calc(100% + 6px);right:0;min-width:176px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:var(--shadow)}
+.pt-game-details-menu-content>button,.pt-game-details-menu-content>.pt-report>button{display:flex;align-items:center;width:100%;min-height:44px;padding:9px 12px;border:0;border-radius:5px;background:transparent;color:var(--text);font:600 13px/1.4 'DM Sans',sans-serif;text-align:left}
+.pt-game-details-menu-content>button:hover,.pt-game-details-menu-content>button:focus-visible,.pt-game-details-menu-content>.pt-report>button:hover,.pt-game-details-menu-content>.pt-report>button:focus-visible{background:var(--bg)}
+.pt-game-management-controls{scroll-margin-top:96px}
 
 .pt-page>.pt-back.pt-back-mobile{display:inline-flex;margin-bottom:16px;min-height:44px}
 

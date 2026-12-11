@@ -1,3 +1,11 @@
+## Game details and confirmed player list — December 11, 2026
+
+Refined the Play Together game detail view for mobile. Replaced repeated attendance headings and prose with the existing member/organizer role chips; destructive leave actions use the red danger style. Manage game and Report game now share the three-dot menu in the Game details heading; selecting Manage game scrolls to the controls on phones. The lower duplicate report menu was removed, and the existing report form/submission flow is preserved. Confirmed players now use the shared avatar component, aligned name rows, secondary guest counts, and organizer-only removal controls. Empty rosters show a concise empty state. The details API exposes only the organizer display name, so the organizer badge uses the shared avatar's initials fallback; adding organizer profile photos would require a separate API contract change and was not done.
+
+The game header now uses a compact weekly-series summary and an organizer identity row with the existing organizer color. Shortened the repeated invitations/attendance sentence to “Per-game invites and attendance” and fixed the blank “Week of” fallback by omitting unavailable series-week data. Shortened the guest access explanation while retaining capacity and group-privacy details. No API, database, native app, or SEO behavior changed.
+
+`npm run build:frontend:preview` passed. Focused Playwright cases were attempted for game attendance/roster behavior; Chromium could not launch because macOS denied its Mach port bootstrap (`KERN_SUCCESS` / permission denied), so browser visual review remains pending. Existing MapLibre large-chunk warning remains. Production was not changed. Stable Preview: https://feature-play-together.opencourts.pages.dev. This reviewed update is queued for publication.
+
 ## Shared mobile heading scale and group card review — December 11, 2026
 
 Reduced the shared Play Together page-level serif heading from 30px to 27px
