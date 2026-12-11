@@ -109,8 +109,9 @@ test('requests a place and can withdraw without claiming a confirmed spot',async
  await page.getByRole('button',{name:'Withdraw request'}).click();await expect(page.getByRole('button',{name:'Request to join',exact:true})).toBeVisible();
 });
 test('My Games distinguishes pending requests and organizer games',async({page})=>{
+ await page.setViewportSize({width:393,height:844});
  await page.route('**/api/games/mine*',r=>r.fulfill({json:{games:[{id,title:sample.title,starts_at:Date.parse(sample.startsAt),time_zone:sample.timeZone,court_name:sample.court.name,status:'scheduled',joined:0,request_status:'pending',isOrganizer:false}]}}));
- await page.goto('/play-together/my-games');await expect(page.getByRole('heading',{name:'My Games',exact:true})).toBeVisible();await page.getByRole('group',{name:'Schedule views'}).getByRole('button',{name:'Requests',exact:true}).click();await expect(page.getByText('Awaiting approval',{exact:true})).toBeVisible();
+ await page.goto('/play-together/my-games');const title=page.getByRole('heading',{name:'My Games',exact:true}),browse=page.getByRole('link',{name:'Browse public games',exact:true});await expect(title).toBeVisible();const titleBox=await title.boundingBox(),browseBox=await browse.boundingBox();expect(Math.abs((titleBox!.y+titleBox!.height/2)-(browseBox!.y+browseBox!.height/2))).toBeLessThanOrEqual(3);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);await page.setViewportSize({width:320,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);await page.getByRole('group',{name:'Schedule views'}).getByRole('button',{name:'Requests',exact:true}).click();await expect(page.getByText('Awaiting approval',{exact:true})).toBeVisible();
 });
 
 test('organizer approves a request and confirms cancellation',async({page})=>{
@@ -219,14 +220,14 @@ for(const visibility of ['public','group'])for(const theme of ['light','dark'] a
  await page.route('**/api/games/'+id+'/leave',r=>{expect(r.request().headers()['x-csrf-token']).toBe('test-csrf');joined=false;return r.fulfill({json:{ok:true}});});
  await page.route('**/api/games/'+id+'/join',r=>{joined=true;return r.fulfill({json:{ok:true}});});
  await page.route('**/api/games/'+id+'/cancel',r=>{cancelled=true;return r.fulfill({json:{ok:true}});});
- await page.goto('/play-together/game?id='+id);await page.getByRole('button',{name:"I'm not playing",exact:true}).click();
+ await page.goto('/play-together/game?id='+id);await expect(page.locator('.pt-game-organizer')).toContainText("You're organizing");await expect(page.locator('.pt-game-organizer .pt-player-avatar img')).toHaveAttribute('src',/player-1/);await page.getByRole('button',{name:'More game actions'}).click();await expect(page.locator('.pt-game-details-menu-content button').allTextContents()).resolves.toEqual(["I'm not playing",'Manage game','Report game']);await page.getByRole('button',{name:"I'm not playing",exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Confirm action'});await expect(dialog).toContainText('The game will continue');await dialog.getByRole('button',{name:'Keep my place',exact:true}).click();expect(joined).toBe(true);
- await page.getByRole('button',{name:"I'm not playing",exact:true}).click();await dialog.getByRole('button',{name:'Release my place',exact:true}).click();
- await expect(page.getByText('You are managing this game without a playing place.',{exact:true})).toBeVisible();await expect(page.getByText('Organized by Court Friend · Not playing',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'More game actions'}).click();await page.getByRole('button',{name:"I'm not playing",exact:true}).click();await dialog.getByRole('button',{name:'Release my place',exact:true}).click();
+ await expect(page.getByText("You're organizing",{exact:true})).toBeVisible();await expect(page.getByText('Not playing',{exact:true})).toBeVisible();await expect(page.locator('.pt-game-organizer .pt-player-avatar')).toBeVisible();await expect(page.locator('.pt-confirmed-player-row')).toHaveCount(1);await expect(page.locator('.pt-confirmed-player-row .pt-player-avatar')).toBeVisible();
  await expect(page.getByRole('button',{name:'Cancel game',exact:true})).toBeVisible();await expect(page.getByText('Other Player',{exact:true})).toBeVisible();expect(cancelled).toBe(false);
  await page.screenshot({path:'.wrangler/qa-audit/organizer-attendance-'+visibility+'-'+theme+'.png',fullPage:true});
- await page.getByRole('button',{name:'Join as a player',exact:true}).click();await expect(page.getByRole('button',{name:"I'm not playing",exact:true})).toBeVisible();await expect(page.getByText('Organized by Court Friend · Not playing',{exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'Cancel game',exact:true}).click();await page.getByRole('button',{name:'Confirm cancellation',exact:true}).click();expect(cancelled).toBe(true);
+ await page.getByRole('button',{name:'Join as a player',exact:true}).click();await expect(page.locator('.pt-game-organizer')).toContainText("You're organizing");await expect(page.getByRole('button',{name:"I'm not playing",exact:true})).toHaveCount(0);await page.getByRole('button',{name:'More game actions'}).click();await expect(page.getByRole('button',{name:"I'm not playing",exact:true})).toBeVisible();await expect(page.getByText('Not playing',{exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Cancel game',exact:true}).click();await page.getByRole('button',{name:'Confirm cancellation',exact:true}).click();expect(cancelled).toBe(true);await expect(page.locator('.pt-game-status--cancelled')).toHaveText('Cancelled');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 test('notifications do not push the schedule down and inbox shows a bounded page',async({page})=>{

@@ -1,3 +1,25 @@
+## Mobile group and game UI release candidate — December 11, 2026
+
+Preparing a website-only Production release from the reviewed Preview work. It
+includes the requested shared serif heading scale; compact group cards and
+feed shortcuts; concise group descriptions and member-only copy; group photo
+controls; member list and request disclosure/count; role colors and ordered
+group overflow actions; compact game metadata, organizer/avatar and roster
+presentation; attendance status and game overflow actions; red cancelled
+states; and shorter guest guidance. Notification Approved/Cancelled colors
+were released separately earlier today.
+
+The candidate is isolated from Worker/API, database, native-app, landing-page,
+and SEO changes. Current Production API routes are unchanged. Static Production
+build passed. Full Vitest run: 473 passed, 7 failed in unrelated court grouping,
+catalog reconciliation, and browser-cache service tests. Playwright layout
+checks could not launch Chromium because macOS denied the browser Mach-port
+bootstrap (permission 1100), so browser visual acceptance remains outstanding.
+The owner has reviewed the corresponding Preview changes and authorized the
+Production website release. Pending publication; record the final Git revision,
+Pages deployment, live asset hashes, health checks, and rollback target here
+after deployment.
+
 ## Production notification colors — December 11, 2026
 
 The status-color adjustment is now live in Production. Approved notification
