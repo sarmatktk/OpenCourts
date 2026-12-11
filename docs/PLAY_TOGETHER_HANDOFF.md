@@ -25,6 +25,26 @@ could not launch Chromium because macOS denied the browser Mach-port bootstrap
 (permission 1100); no browser test body ran. No API Worker, database, secret,
 binding, native app, SEO, or landing-page changes were included.
 
+## Desktop member disclosure width — local follow-up
+
+The owner noted that the “View members” disclosure looked awkward at full card
+width on desktop. Its trigger now sizes to its content on screens wider than
+700px, keeping the icon, label, request count, and expand indicator together;
+the mobile trigger remains full-width for an easy touch target. The disclosure
+panel itself can still use the available card width when expanded. On desktop,
+the Feed’s “Start a tennis group” shortcut is also content-sized and shorter;
+the phone version remains a full-width shortcut. Layout assertions cover both
+responsive treatments in `tests/owner-request-layout.spec.ts` and
+`tests/feed-compact-layout.spec.ts`. Branch
+`fix/group-members-disclosure-desktop-20261211` is based on `main` at `b7bf398`.
+Verification: `npm run build:frontend:release` passed (the existing MapLibre
+large-chunk advisory remains). Eight focused Playwright cases were attempted
+across phone/desktop sizes and light/dark themes; all stopped before the test
+bodies because macOS denied Chromium's Mach-port bootstrap (permission 1100).
+The worktree has no visual browser result yet. This follow-up is local only:
+not pushed, previewed, or deployed. Branch
+`fix/group-members-disclosure-desktop-20261211` is based on `main` at `b7bf398`.
+
 ## Production notification colors — December 11, 2026
 
 The status-color adjustment is now live in Production. Approved notification
@@ -3202,3 +3222,20 @@ Changes remain local and uncommitted; no deployment, database change or producti
 
 Latest search-order verification: all 113 browser regression checks passed; approved
 full-page baselines refreshed. Development build passed. No publication this milestone.
+
+### Moderator analytics default view and daily signup indicator - December 11, 2026 (local)
+
+Site moderation now opens on Analytics by default. The analytics workspace shows a
+prominent “new accounts today” count above its explanatory text, including an explicit
+zero state, and puts Registered today first in the metric grid. The count comes from
+the existing moderator analytics endpoint; no API, database or account data behavior
+changed. Browser coverage was updated for the default tab and visible count. This
+follow-up is local and uncommitted; build/browser verification and any hosted release
+remain pending.
+
+The weather overview now lays out daily best-play windows in responsive columns on
+desktop, while retaining a single-column stack at smaller widths. The Play score
+explanation is reduced to a short visible summary with full scoring and forecast
+caveats under “How scoring works.” Navigation layout assertions cover the desktop
+grid. `npm run build:dev` passed; browser checks have not been run. These changes are
+included in the same local Preview candidate, with hosted review pending.

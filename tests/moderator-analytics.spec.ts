@@ -12,9 +12,10 @@ for(const width of [375,1440])for(const theme of ['light','dark'])test(`moderato
   return route.fulfill({json});
  });
  await page.goto('/play-together/players');
- const tab=page.getByRole('button',{name:'Analytics',exact:true});await expect(tab).toBeVisible();expect(requests).toBe(0);
- await tab.click();const region=page.getByRole('region',{name:'User analytics'});
- await expect(region.locator('dd').first()).toHaveText('120');expect(requests).toBe(1);
+ const tab=page.getByRole('button',{name:'Analytics',exact:true});await expect(tab).toBeVisible();await expect(tab).toHaveAttribute('aria-pressed','true');
+ const region=page.getByRole('region',{name:'User analytics'});
+ await expect(region.locator('dd').first()).toHaveText('3');expect(requests).toBe(1);
+ await expect(region.locator('.pt-analytics-today')).toContainText('3');await expect(region.locator('.pt-analytics-today')).toContainText('new accounts today');
  await expect(region).toContainText('midnight UTC');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  await expect(page.locator('.app').first()).toHaveClass(theme==='dark'?/dark/:/^(?!.*dark)/);
