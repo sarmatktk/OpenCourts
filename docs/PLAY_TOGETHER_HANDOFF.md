@@ -20,6 +20,10 @@ immediately below the kicker, with a matching high-contrast dark-mode style.
 The existing cancelled-game message remains. The cancellation flow test now
 checks that the status badge appears after cancellation.
 
+The latest menu refinement places “I'm not playing” first and keeps its red
+styling while matching the Manage and Report rows' left alignment, 44px minimum
+height, and typography. A focused organizer test now checks the menu item order.
+
 `npm run build:frontend:preview` and `git diff --check` passed. Four focused
 Playwright cases (public/group, light/dark) were attempted but Chromium could
 not launch because macOS denied its Mach port bootstrap; visual browser review
