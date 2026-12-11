@@ -1,3 +1,15 @@
+## Desktop layout and game status — Production release December 11, 2026
+
+The latest reviewed website UI is live on Production from `main` commit
+`454d4d1`, Pages deployment `39627ead-8a6c-4a6c-9c91-46d33b22649e`. It includes
+compact desktop group/feed/player/game cards and series chats, consistently
+right-aligned View game actions, ended/pending game labels, and the shorter
+expandable Play score explanation. Analytics opens on its default tab and shows
+today's account-creation count at the top. The release was static-only; API,
+database and native app deployments were not part of it. Rollback target and
+asset hashes are recorded in `DEPLOYMENT_ARCHITECTURE.md` and
+`PRODUCTION_ROLLOUT.md`.
+
 ## Mobile group and game UI — Production release December 11, 2026
 
 Released the requested website refinements from clean `main` commit `f41376b`

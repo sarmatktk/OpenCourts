@@ -3,6 +3,29 @@
 See [deployment architecture](DEPLOYMENT_ARCHITECTURE.md) and
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) for current state and procedures.
 
+## 2026-12-11 — Desktop layouts and consistent game actions
+
+- Promoted the Preview-reviewed website-only changes in clean `main` commit
+  `454d4d1` through `npm run build:frontend:release` and the guarded static
+  Pages asset workflow. Deployment `39627ead-8a6c-4a6c-9c91-46d33b22649e` is
+  live at `https://opencourts.us`; immediate rollback target is
+  `6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3` (source `f41376b`).
+- The release compacts desktop feed, player, group, weather and game layouts;
+  aligns View game links in a consistent right-side position; labels past games
+  as “Game ended” and pending requests as “Awaiting approval”; shortens the Play
+  score explanation behind “How scoring works”; and shows today's new-account
+  count when Analytics opens. The full release artifact is static-only.
+- The guarded build/deploy checks passed, including clean `main`, no Functions or
+  Worker entry point in `dist-frontend/`, active Production API Worker, and
+  healthy `/api/auth/me`. Production `/`, `/play-together`, game, Players and My
+  Games routes returned HTTP 200. `/api/auth/me` returned HTTP 200. Live JS/CSS
+  hashes match the local artifact: `index-DjgtqZYy.js`
+  `d3665433042e3be21b3c41bb634cc9812422eb1479642d65f52a586dcf03f517` and
+  `index-CGrxcOgY.css`
+  `d49ffaf85f626364bc9d5e9cb74251c1e1c3888c76eb0179af951619e9b18db1`.
+- No API Worker, database, secrets, bindings, native app, SEO or landing-page
+  release was included. The existing MapLibre large-chunk advisory remains.
+
 ## 2026-12-11 — Mobile group and game interface refinements
 
 - After the owner reviewed the corresponding Preview changes and authorized

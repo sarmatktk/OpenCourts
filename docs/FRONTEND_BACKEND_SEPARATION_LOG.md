@@ -1,5 +1,26 @@
 # Frontend and backend deployment separation log
 
+## December 11, 2026 — Desktop layouts and consistent game actions Production release
+
+- Released the Preview-reviewed website-only commit `454d4d1` from a clean
+  `main` clone through the guarded static Pages workflow. Deployment
+  `39627ead-8a6c-4a6c-9c91-46d33b22649e` is active; the immediate Pages rollback
+  target is `6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3` (source `f41376b`).
+- `npm ci` and `npm run build:frontend:release` passed. The release guard
+  verified `main`, a clean checkout, a static-only `dist-frontend/` artifact,
+  an active Production API Worker and healthy `/api/auth/me`. Production home,
+  Play Together, game, Players, My Games and API auth routes returned HTTP 200.
+  Live JS/CSS hashes exactly match the local release artifact and are recorded
+  in `DEPLOYMENT_ARCHITECTURE.md`.
+- This release contains the compact desktop layouts, consistent game-link
+  placement and size, ended/pending game statuses, shorter expandable Play
+  score explanation, and the Analytics new-account-today indicator. No Worker,
+  API source/config, D1 migration/data, secret, binding, native app, or landing
+  page change was published. The Production API version and route are unchanged.
+- The existing MapLibre large-chunk advisory remains. No browser automation was
+  run for this release.
+
+
 ## December 11, 2026 — Mobile group/game website Production release
 
 - The owner authorized Production for the reviewed website refinements. Only

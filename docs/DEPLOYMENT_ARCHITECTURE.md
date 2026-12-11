@@ -40,17 +40,18 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3`
-  (`https://6488c4b5.opencourts.pages.dev`), built from clean `main` commit
-  `f41376b` through the guarded static-only workflow on December 11, 2026. It
-  includes the reviewed group/game mobile refinements and the previously
-  released green Approved/red Cancelled notification badges in light/dark
-  themes. Its JavaScript asset is `index-1rWcmXUE.js` (SHA-256
-  `1554ac80e0a4c6bea9a8c06edd984f1f8123698060705815bb366162626a3916`); CSS is
-  `index-D9iIDnnR.css` (SHA-256
-  `a749491ea477cc6db337cce354fe09c54eebe70a2970bf708b6b40cf5979722a`). The
+- Static Pages deployment: `39627ead-8a6c-4a6c-9c91-46d33b22649e`
+  (`https://39627ead.opencourts.pages.dev`), built from clean `main` commit
+  `454d4d1` through the guarded static-only workflow on December 11, 2026. It
+  adds compact desktop group/feed/player/game layouts, consistent right-aligned
+  game links, ended/pending status labels, the condensed expandable Play score
+  explanation, and the new-account-today analytics indicator. The JavaScript
+  asset is `index-DjgtqZYy.js` (SHA-256
+  `d3665433042e3be21b3c41bb634cc9812422eb1479642d65f52a586dcf03f517`); CSS is
+  `index-CGrxcOgY.css` (SHA-256
+  `d49ffaf85f626364bc9d5e9cb74251c1e1c3888c76eb0179af951619e9b18db1`). The
   immediate Pages rollback target is
-  `7955f7a5-ecd5-4e09-8f07-c3cb4838513d` (source `760858b`).
+  `6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3` (source `f41376b`).
 - API Worker active version: `02527dd8-1ae3-40fe-af44-094bb4ce8da2`, deployed
   from API-only commit `6423590` on
   `release/api-groups-all-production-aligned-20261209`, based on the previously
