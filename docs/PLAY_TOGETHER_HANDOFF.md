@@ -12,11 +12,14 @@ behavior, and retain meaningful location capitalization rather than blindly
 title-casing user-entered place names. No group data or backend behavior was
 changed.
 
-`npm run build:frontend:preview` and `git diff --check` passed. The focused
-Playwright check `tests/groups.spec.ts --grep 'My Groups and theme switching'`
-could not launch Chromium because the environment denied its Mach port
-bootstrap; rendered screenshot review remains unavailable here. This update is
-local and unpublished; no Preview deployment has been made.
+`npm run build:frontend:preview` and `git diff --check` passed. Preview
+deployment `a24d2489-733b-4b9d-9d8f-b33cd8be9f7c` is Active for source commit
+`e8a9f1e`; the stable Preview HTML and stylesheet serve both 27px mobile title
+rules, and read-only `GET /api/auth/me` returns HTTP 200. The focused Playwright
+check `tests/groups.spec.ts --grep 'My Groups and theme switching'` could not
+launch Chromium because the environment denied its Mach port bootstrap;
+rendered screenshot review remains unavailable here. No Production change was
+made.
 
 ## Group detail mobile refinements — December 11, 2026
 
