@@ -972,6 +972,8 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
   .pt-page .pt-feed-event-footer{margin-top:12px}
   .pt-page .pt-player-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:12px;border-top:0}
   .pt-page .pt-player-list>.pt-player-card{align-content:start;min-width:0;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  .pt-page .pt-player-card .pt-player-invite-toggle{min-height:36px;padding:5px 10px;font-size:13px;gap:6px}
+  .pt-page .pt-player-card .pt-player-invite-toggle svg{width:15px;height:15px}
 }
 
 /* Reuse the same semantic accents on discovery cards and the feed. */

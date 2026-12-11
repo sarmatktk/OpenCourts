@@ -3623,3 +3623,10 @@ two-column `.pt-page .pt-player-list` grid rule; `/` and
 `/play-together/players` return HTTP 200 with `noindex, nofollow`; signed-out
 `/api/auth/me` returns HTTP 200. Browser screenshot review was not run. No
 Production deployment or API/database change.
+
+### December 11, 2026 — Desktop player invite button sizing
+
+Reduced the Invite to game button's desktop height, horizontal padding, label
+size, and icon size so it is more balanced inside the two-column player cards.
+The compact styling applies at desktop widths; smaller-screen button sizing is
+unchanged. Build and Preview publication results follow.
