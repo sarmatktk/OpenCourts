@@ -1,3 +1,23 @@
+## Shared mobile heading scale and group card review — December 11, 2026
+
+Reduced the shared Play Together page-level serif heading from 30px to 27px
+under the existing phone breakpoint and the homepage serif heading from 35px
+to 27px. Thus primary mobile titles using the OpenCourts Georgia face share a
+consistent size; desktop sizing and font family are unchanged. Group card names
+remain Georgia at their smaller secondary-heading size to preserve hierarchy.
+Their current compact name styling is appropriate. Recommendations from the
+mobile group-list review: keep role/visibility labels concise, let them wrap
+below long group names, preserve the existing expandable long-description
+behavior, and retain meaningful location capitalization rather than blindly
+title-casing user-entered place names. No group data or backend behavior was
+changed.
+
+`npm run build:frontend:preview` and `git diff --check` passed. The focused
+Playwright check `tests/groups.spec.ts --grep 'My Groups and theme switching'`
+could not launch Chromium because the environment denied its Mach port
+bootstrap; rendered screenshot review remains unavailable here. This update is
+local and unpublished; no Preview deployment has been made.
+
 ## Group detail mobile refinements — December 11, 2026
 
 On the current Play Together Preview branch, shortened the membership-approval
