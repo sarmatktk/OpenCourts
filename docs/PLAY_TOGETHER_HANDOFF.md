@@ -3474,3 +3474,16 @@ authorized push published Preview deployment `f1fd2532-ccf8-4a45-8e49-13e9fd3b30
 from `88e9751`, listed Active by Wrangler. Requests to both its deployment URL
 and the stable Preview alias returned HTTP 403 from this environment, so hosted
 asset and screenshot review remain unverified.
+
+### December 11, 2026 — Group cover pencil toggle
+
+Made the group cover pencil the single open/close control for the cover actions
+panel and removed the separate “Hide photo controls” button. The panel remains
+open when a replacement photo is selected, preserving its unsaved state. Updated
+the existing owner interaction check to cover closing and reopening with the
+pencil. Player photo behavior is unchanged.
+
+`npm run build:frontend:preview` passed (1,676 modules; existing large MapLibre
+chunk advisory). The focused Playwright owner check was attempted but Chromium
+could not launch because macOS denied Mach port bootstrap (1100); visual review
+could not run. Preview publication is pending.

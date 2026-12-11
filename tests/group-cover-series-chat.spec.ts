@@ -38,7 +38,12 @@ for(const role of ['owner','member','visitor'])for(const theme of ['light','dark
   await expect(page.getByRole('button',{name:'Manage cover photo',exact:true})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Change cover photo',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Remove photo',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Hide photo controls',exact:true}).click();
+  await expect(pencil).toHaveAttribute('aria-expanded','true');
+  await pencil.click();
+  await expect(page.getByRole('button',{name:'Change cover photo',exact:true})).toBeHidden();
+  await expect(pencil).toHaveAttribute('aria-expanded','false');
+  await pencil.click();
+  await expect(page.getByRole('button',{name:'Change cover photo',exact:true})).toBeVisible();
  }else await expect(page.getByRole('button',{name:'Manage group cover',exact:true})).toHaveCount(0);
  const chats=page.getByRole('region',{name:'Group series chats'});
  if(active){
