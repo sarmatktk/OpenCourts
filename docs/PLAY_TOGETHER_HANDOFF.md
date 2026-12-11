@@ -20,9 +20,27 @@ immediately below the kicker, with a matching high-contrast dark-mode style.
 The existing cancelled-game message remains. The cancellation flow test now
 checks that the status badge appears after cancellation.
 
+Follow-up screenshot feedback requested the badge at the far right of the
+header row instead of inline beside the format. The kicker and badge now share
+a wrapping flex row; the badge stays right-aligned and wraps cleanly at narrow
+widths.
+
 The latest menu refinement places “I'm not playing” first and keeps its red
 styling while matching the Manage and Report rows' left alignment, 44px minimum
 height, and typography. A focused organizer test now checks the menu item order.
+
+`npm run build:frontend:preview` and `git diff --check` passed for source
+`9ecd295`. The focused browser suite remains unverified because Chromium is
+blocked by the macOS Mach port permission error described above. Automatic
+Preview URL returned 404; manual Pages deployment
+`e9cfd077-febc-47d9-9253-3741e5191725` is Active. Stable Preview
+https://feature-play-together.opencourts.pages.dev serves HTML with
+`noindex, nofollow`, JS `index-BKzDFcVI.js` (SHA-256
+`ebfab901ad923f567ab45d6c9366aab9903abd1ae6f4ecc062b9a914f38f2aa2`), and CSS
+`index-BGph9dOW.css` (SHA-256
+`bd3b580ff412bec284ab99d9e5bbb1960fb35d902c01cb5706a38e8f67a1873d`). The
+hosted bundle contains the updated menu action and layout rule; `/api/auth/me`
+returns HTTP 200 with `private, no-store`. Production was not changed.
 
 `npm run build:frontend:preview` and `git diff --check` passed. Four focused
 Playwright cases (public/group, light/dark) were attempted but Chromium could
