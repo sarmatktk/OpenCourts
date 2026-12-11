@@ -977,7 +977,8 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 }
 
 /* Reuse the same semantic accents on discovery cards and the feed. */
-.pt-game-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0 12px;min-width:0;max-width:100%}
+.pt-game-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px;width:100%;margin:8px 0 12px;min-width:0;max-width:100%}
+.pt-page .pt-view-game-action{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;width:auto;min-height:44px;margin-left:auto;padding:0;border:0;background:transparent;box-shadow:none;color:var(--text);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
 .app .pt-page :is(.pt-count-chip,.pt-host-chip,.pt-format-chip){display:inline-flex;align-items:center;gap:6px;width:fit-content;max-width:100%;padding:4px 9px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:600;line-height:18px;overflow-wrap:anywhere}
 .pt-game-card-meta svg{flex-shrink:0}
 .app .pt-page .pt-count-chip{color:#176461;background:#e7f5f3;border-color:#b8dfdc}
@@ -1184,6 +1185,7 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
     outline-offset:3px;
   }
   .pt-page .pt-game-results .pt-game-card-meta{
+    width:100%;
     margin-bottom:0;
   }
 }
