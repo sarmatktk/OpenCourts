@@ -3629,4 +3629,15 @@ Production deployment or API/database change.
 Reduced the Invite to game button's desktop height, horizontal padding, label
 size, and icon size so it is more balanced inside the two-column player cards.
 The compact styling applies at desktop widths; smaller-screen button sizing is
-unchanged. Build and Preview publication results follow.
+unchanged. `CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed
+(1,676 modules; existing MapLibre chunk-size advisory). Pushed code commit
+`d1ae4c5` to `feature/play-together`; automatic deployment
+`80529f5a-8925-4a30-9c52-9d2e327ddc6f` reported Active while the stable alias
+still served the prior stylesheet. Following the documented Preview fallback,
+published the built static artifact from `dist-preview/` (not the repository
+root). Manual Preview deployment `9a50de72-a4ad-4f00-8903-f45ee0b23ed8`, source
+`d1ae4c5`, is active at https://feature-play-together.opencourts.pages.dev.
+Verified the stable alias serves CSS `index-zOXjPwSD.css` with the compact
+desktop invite button rules. `/` and `/play-together/players` return HTTP 200
+with `noindex, nofollow`; signed-out `/api/auth/me` returns HTTP 200. Browser
+screenshot review was not run. No Production deployment or API/database change.
