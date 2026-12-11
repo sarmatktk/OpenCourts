@@ -7,6 +7,13 @@ style to “Leave group.” The branch already uses `ExpandableGroupDescription`
 long group descriptions; that behavior is retained. Website UI only; no API,
 database, or native changes.
 
+`npm run build:frontend:preview` passed. Preview Pages deployment
+`f76895dd-c9c0-4ddf-8b7b-7eee8b63ff39` was Active for UI source `8d2f3cb`; the stable
+Preview bundle contained the updated membership and role copy, “Upcoming games,”
+and the danger button style. Read-only Preview `GET /api/auth/me` returned HTTP
+200. Browser screenshot review could not run because Chromium launch was denied
+by the environment.
+
 ## Current release status — December 8, 2026
 
 The reviewed dual-sport site, pickleball homepage SEO/social image, perforated
