@@ -3557,3 +3557,16 @@ interaction and visual review remain unverified. Push published Preview
 deployment `804aad95-7149-4854-bce0-31b5171f61fa` from `f6ed88c`, listed Active
 by Wrangler. The stable Preview alias returned HTTP 200; the deployment-specific
 URL returned 404.
+
+### December 11, 2026 — Desktop feed and player result cards
+
+On wide screens, upcoming games are arranged in compact two-column cards within
+each date section, matching the My Games grid. Player discovery results use the
+same two-column card layout, retaining each player's invite, location, skill,
+activity, bio, and safety controls. Both layouts remain single-column at
+tablet and phone widths. No API, data, auth, permission, or native changes.
+
+`CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed (1,676
+modules; existing MapLibre chunk-size advisory). Browser screenshot review was
+not run. The Preview branch publication is recorded in the Git commit and
+Cloudflare deployment status after push.
