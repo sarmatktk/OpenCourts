@@ -3491,3 +3491,19 @@ could not run. Push published Preview deployment
 Wrangler. The stable Preview alias returned HTTP 200; the deployment-specific
 URL returned 404. Browser screenshot review remains unavailable because of the
 Chromium launch restriction.
+
+### December 11, 2026 — Group admin actions and request visibility
+
+Moved pending membership approvals into the collapsed “View members” area.
+Approver roles see a pending request count on the closed disclosure; the request
+list and approve/decline actions appear after opening it. Added Edit group,
+Manage invitations, and Archive group to the group overflow menu in that order,
+with Report group last. Edit and invitation management open focused dialogs;
+Archive retains its confirmation. Existing role checks, APIs, and request
+decisions are unchanged.
+
+Updated the group, owner-request, and compact-layout browser checks for the new
+locations and menu order. `npm run build:frontend:preview` passed (1,676 modules;
+existing large MapLibre chunk advisory). The 29 focused Playwright checks could
+not launch Chromium: macOS denied its Mach port bootstrap (1100), so browser
+interaction and visual review remain unverified. Preview publication pending.
