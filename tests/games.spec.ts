@@ -109,8 +109,9 @@ test('requests a place and can withdraw without claiming a confirmed spot',async
  await page.getByRole('button',{name:'Withdraw request'}).click();await expect(page.getByRole('button',{name:'Request to join',exact:true})).toBeVisible();
 });
 test('My Games distinguishes pending requests and organizer games',async({page})=>{
+ await page.setViewportSize({width:393,height:844});
  await page.route('**/api/games/mine*',r=>r.fulfill({json:{games:[{id,title:sample.title,starts_at:Date.parse(sample.startsAt),time_zone:sample.timeZone,court_name:sample.court.name,status:'scheduled',joined:0,request_status:'pending',isOrganizer:false}]}}));
- await page.goto('/play-together/my-games');await expect(page.getByRole('heading',{name:'My Games',exact:true})).toBeVisible();await page.getByRole('group',{name:'Schedule views'}).getByRole('button',{name:'Requests',exact:true}).click();await expect(page.getByText('Awaiting approval',{exact:true})).toBeVisible();
+ await page.goto('/play-together/my-games');const title=page.getByRole('heading',{name:'My Games',exact:true}),browse=page.getByRole('link',{name:'Browse public games',exact:true});await expect(title).toBeVisible();const titleBox=await title.boundingBox(),browseBox=await browse.boundingBox();expect(Math.abs((titleBox!.y+titleBox!.height/2)-(browseBox!.y+browseBox!.height/2))).toBeLessThanOrEqual(3);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);await page.setViewportSize({width:320,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);await page.getByRole('group',{name:'Schedule views'}).getByRole('button',{name:'Requests',exact:true}).click();await expect(page.getByText('Awaiting approval',{exact:true})).toBeVisible();
 });
 
 test('organizer approves a request and confirms cancellation',async({page})=>{

@@ -5,13 +5,17 @@ now use two compact columns from 360px through 480px, while retaining one
 column on narrower 320–359px screens. Reduced the cover thumbnails to 48×44px
 and trimmed the “Start a group” tile to 64px minimum height with tighter
 padding. Link targets remain at least 44px high through their content/padding.
-The feed events and backend/API behavior are unchanged.
+Moved “Browse public games” onto the My Games title row on phones to save a
+separate button row. Removed the repeated approved-members access sentence
+under Share game; the game/group context and existing join controls remain.
+Sharing and API behavior are unchanged.
 
-Build passed. The focused `tests/feed-compact-layout.spec.ts` run could not
-launch Chromium because macOS denied its Mach-port bootstrap (permission 1100),
-so layout assertions and screenshot comparison could not execute. The existing
-feed screenshots need a browser-enabled visual re-review after this layout
-change. No Production change.
+`npm run build:frontend:preview` and `git diff --check` passed. The combined
+focused feed/My Games Playwright run could not launch Chromium because macOS
+denied its Mach-port bootstrap (permission 1100), so layout assertions and
+screenshot comparison could not execute. The existing feed screenshots need a
+browser-enabled visual re-review after this layout change. No Production
+change.
 
 ## Organizer actions in game details — December 11, 2026
 
