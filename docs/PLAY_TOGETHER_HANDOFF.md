@@ -3627,8 +3627,20 @@ Production deployment or API/database change.
 ### December 11, 2026 — Past game status label
 
 Past games now use the status label “Game ended” instead of “Organized” or
-“Attended.” Cancelled games continue to show “Game cancelled.” Build and Preview
-publication results follow.
+“Attended.” Cancelled games continue to show “Game cancelled.”
+`CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed (1,676
+modules; existing MapLibre chunk-size advisory). Pushed commit `82ccb19` to
+`feature/play-together`; automatic deployment
+`65973fa5-bb53-4bd7-b3bf-41a4154515a9` reported Active while the stable alias
+still served the previous JavaScript asset. Following the documented Preview
+fallback, published the built static artifact from `dist-preview/` (not the
+repository root). Manual Preview deployment
+`f976ae67-0676-4fe6-a5e9-ffabaad891fa`, source `82ccb19`, is active at
+https://feature-play-together.opencourts.pages.dev. Verified the alias serves
+`index-OusXZnv-.js`, containing both “Game ended” and “Game cancelled.”
+`/play-together/my-games` returns HTTP 200 with `noindex, nofollow`; signed-out
+`/api/auth/me` returns HTTP 200. Browser screenshot review was not run. No
+Production deployment or API/database change.
 
 ### December 11, 2026 — Desktop player invite button sizing
 
