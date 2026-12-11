@@ -24,7 +24,7 @@ test('membership requests remain pending and can be withdrawn',async({page})=>{
 test('member-only content disappears when membership is revoked',async({page})=>{
  let active=true;
  await page.route('**/api/groups/'+id,r=>r.fulfill({json:{group,membership:{status:active?'active':'removed',role:active?'member':null},archived:false,...(active?{content}:{})}}));
- await page.goto('/play-together/group?id='+id);await expect(page.getByText(content.description)).toBeVisible();await expect(page.locator('.pt-member-identity').filter({hasText:'Tennis Friend'})).toBeVisible();active=false;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.getByText(content.description)).toHaveCount(0);await expect(page.locator('.pt-member-identity').filter({hasText:'Tennis Friend'})).toHaveCount(0);
+ await page.goto('/play-together/group?id='+id);await expect(page.getByText(content.description)).toBeVisible();await expect(page.locator('.pt-member-identity').filter({hasText:'Tennis Friend'})).toBeVisible();const groupMenu=page.getByRole('button',{name:'More options for group'});await expect(groupMenu).toHaveCSS('border-radius','50%');const metaBox=await page.locator('.pt-group-meta').boundingBox(),menuBox=await groupMenu.boundingBox();expect(metaBox&&menuBox).toBeTruthy();expect(Math.abs((metaBox!.x+metaBox!.width)-(menuBox!.x+menuBox!.width))).toBeLessThanOrEqual(2);active=false;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.getByText(content.description)).toHaveCount(0);await expect(page.locator('.pt-member-identity').filter({hasText:'Tennis Friend'})).toHaveCount(0);
 });
 test('owner can approve requests and only sends editable fields',async({page})=>{
  let approved=false;

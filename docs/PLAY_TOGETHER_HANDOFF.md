@@ -29,6 +29,13 @@ The latest menu refinement places “I'm not playing” first and keeps its red
 styling while matching the Manage and Report rows' left alignment, 44px minimum
 height, and typography. A focused organizer test now checks the menu item order.
 
+Follow-up screenshot feedback: align the group detail Report/options control at
+the far right of its location row and give it the same 44px circular outline as
+the Game details menu. Also apply the existing cancellation red to the
+cancelled-game heading in the sidebar (with the corresponding pale red in dark
+mode). These are presentational changes; reporting behavior and game status
+logic are unchanged.
+
 `npm run build:frontend:preview` and `git diff --check` passed for source
 `9ecd295`. The focused browser suite remains unverified because Chromium is
 blocked by the macOS Mach port permission error described above. Automatic

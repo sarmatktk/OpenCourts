@@ -336,6 +336,8 @@ dialog.pt-confirmation p{margin:0 0 18px;line-height:1.6;overflow-wrap:anywhere}
 .pt-game-action-row .pt-text-button{padding:8px 4px;margin:0;min-height:44px}
 .pt-game-links{margin-top:10px}
 .pt-game-aside>h2{font-size:22px;line-height:1.25;margin:0 0 8px}
+.pt-game-aside>h2.pt-game-cancelled-heading{color:#a3211b}
+.app.dark .pt-game-aside>h2.pt-game-cancelled-heading{color:#ffd4cf}
 .pt-game-aside .pt-guests{margin-top:16px}
 .pt-game-details-panel .pt-game-facts{gap:14px}
 .pt-game-details-panel .pt-game-facts>div{grid-template-columns:90px minmax(0,1fr);gap:10px}
@@ -363,7 +365,9 @@ dialog.pt-confirmation p{margin:0 0 18px;line-height:1.6;overflow-wrap:anywhere}
 .pt-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:16px}
 .pt-schedule-filters{margin:0 0 12px}
 .pt-message.pt-success{border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface));color:var(--text);font-weight:600}
+.pt-group-meta{width:100%;justify-content:space-between}
 .pt-group-meta>p,.pt-group-meta>.pt-report{margin:0}
+.pt-group-meta .pt-report-icon-button{width:44px;height:44px;flex:0 0 44px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--text)}
 .pt-page .pt-inline-form{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px}
 .pt-inline-form>label{flex:1 1 160px;min-width:0}
 .pt-inline-form>button{flex:0 1 auto;padding:10px}
