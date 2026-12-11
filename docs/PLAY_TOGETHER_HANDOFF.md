@@ -17,6 +17,18 @@ screenshot comparison could not execute. The existing feed screenshots need a
 browser-enabled visual re-review after this layout change. No Production
 change.
 
+Preview source `a628786` was manually published from `dist-preview/` as Pages
+deployment `d08bfe26-d8e4-4513-abd0-677d26dcc714` after the automatic Preview
+build left the stable alias serving an older bundle. The stable Preview
+https://feature-play-together.opencourts.pages.dev now serves HTML HTTP 200 with
+`noindex, nofollow`, JS `index-D-ARZgkO.js` (SHA-256
+`46ef0268814834233b8786726df1fa09f78abd9f30270434e669ea140cae3988`), and CSS
+`index-9feXb6dC.css` (SHA-256
+`83b4aa15f04faa0f14c101c7301ff0358524d6645fd8e5105d8df67183e02176`). The JS
+no longer contains the repeated group-access sentence and includes the My
+Games header link; the CSS includes the compact two-column phone shortcuts and
+reduced start-group tile. Read-only `/api/auth/me` returned HTTP 200.
+
 ## Organizer actions in game details — December 11, 2026
 
 Moved the organizer's “I'm not playing” action into the Game details overflow
