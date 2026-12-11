@@ -226,7 +226,7 @@ for(const visibility of ['public','group'])for(const theme of ['light','dark'] a
  await expect(page.getByRole('button',{name:'Cancel game',exact:true})).toBeVisible();await expect(page.getByText('Other Player',{exact:true})).toBeVisible();expect(cancelled).toBe(false);
  await page.screenshot({path:'.wrangler/qa-audit/organizer-attendance-'+visibility+'-'+theme+'.png',fullPage:true});
  await page.getByRole('button',{name:'Join as a player',exact:true}).click();await expect(page.locator('.pt-game-organizer')).toContainText("You're organizing");await expect(page.getByRole('button',{name:"I'm not playing",exact:true})).toHaveCount(0);await page.getByRole('button',{name:'More game actions'}).click();await expect(page.getByRole('button',{name:"I'm not playing",exact:true})).toBeVisible();await expect(page.getByText('Not playing',{exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'Cancel game',exact:true}).click();await page.getByRole('button',{name:'Confirm cancellation',exact:true}).click();expect(cancelled).toBe(true);
+ await page.getByRole('button',{name:'Cancel game',exact:true}).click();await page.getByRole('button',{name:'Confirm cancellation',exact:true}).click();expect(cancelled).toBe(true);await expect(page.locator('.pt-game-status--cancelled')).toHaveText('Cancelled');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 test('notifications do not push the schedule down and inbox shows a bounded page',async({page})=>{

@@ -10,11 +10,24 @@ when exactly one participant matches the organizer name, falling back to
 initials when the existing data cannot safely identify the person. No API,
 database, authentication, or native app changes.
 
+After the owner's follow-up screenshot, reduced confirmed-player avatars from
+40px to 32px and tightened the roster grid columns to match. This affects the
+shared confirmed-player row across organizer and member views.
+
+A further screenshot review showed that cancelled status was too subdued in
+the heading kicker. It now appears as a separate red-tinted “Cancelled” badge
+immediately below the kicker, with a matching high-contrast dark-mode style.
+The existing cancelled-game message remains. The cancellation flow test now
+checks that the status badge appears after cancellation.
+
 `npm run build:frontend:preview` and `git diff --check` passed. Four focused
 Playwright cases (public/group, light/dark) were attempted but Chromium could
 not launch because macOS denied its Mach port bootstrap; visual browser review
-is unavailable in this environment. Preview publication and hosted asset checks
-are recorded below once complete. Production was not changed.
+is unavailable in this environment. The automatic Pages deployment URLs for
+`aa567e5` and `ea6e883` returned 404, so the isolated `dist-preview/` artifact
+was published manually under the existing Preview authorization. The currently
+verified stable Preview revision and deployment details follow after publishing
+the cancellation badge update. Production was not changed.
 
 ## Game details and confirmed player list — December 11, 2026
 
