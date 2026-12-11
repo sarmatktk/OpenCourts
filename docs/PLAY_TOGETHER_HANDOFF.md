@@ -3603,3 +3603,11 @@ new assets, including CSS `index-CFWBF2Py.css` (SHA-256
 `ffa3d8bcec79753bf767e997e214f63f20c5f34fef13ce63fc3eda831be613ca`). The root,
 Feed and Find Players routes returned HTTP 200 with `noindex, nofollow`; signed-out
 `/api/auth/me` returned HTTP 200. No Production deployment or API/database change.
+
+### December 11, 2026 — Player grid display override correction
+
+The owner reported that Preview player results still rendered as full-width rows.
+The desktop rule set two grid columns but did not override the more specific
+`.pt-page .pt-member-list { display: block }` rule. Set the desktop player list to
+`display: grid` explicitly and remove its inherited roster top border; individual
+player cards retain their borders. Rebuild and Preview publication results follow.
