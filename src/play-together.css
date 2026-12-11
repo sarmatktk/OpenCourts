@@ -1140,7 +1140,9 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 .pt-game-kicker-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .pt-game-kicker-row>.pt-game-status{margin:0 0 0 auto}
 .pt-game-status{display:inline-flex;align-items:center;min-height:30px;padding:5px 11px;border:1px solid #d7a09b;border-radius:999px;background:#fff0ef;color:#a3211b;font:700 12px/1.2 'DM Sans',sans-serif;letter-spacing:.02em}
+.pt-game-status--ended{border-color:#b8dfc7;background:#e7f4ec;color:#22613c}
 .app.dark .pt-game-status--cancelled{border-color:#a74740;background:color-mix(in srgb,#8f1d18 30%,var(--surface));color:#ffd4cf}
+.app.dark .pt-game-status--ended{border-color:#355943;background:#1d3528;color:#afe5bf}
 .pt-game-attendance-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .pt-game-attendance-row>.pt-group-role{min-height:30px;padding:5px 10px}
 .pt-game-attendance-row>.pt-danger-button{min-height:44px;padding:10px 14px;font-size:13px}
