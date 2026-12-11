@@ -36,6 +36,21 @@ cancelled-game heading in the sidebar (with the corresponding pale red in dark
 mode). These are presentational changes; reporting behavior and game status
 logic are unchanged.
 
+`npm run build:frontend:preview` passed and `git diff --check` passed. The
+focused `tests/groups.spec.ts --grep 'member-only content disappears'` case
+could not run because Chromium exited during startup with macOS
+`MachPortRendezvousServer` bootstrap permission denied (1100). Preview source
+`f68dd5d` is deployed as Pages Preview `b85bfa7f-60d4-41fb-9335-da0b84457e3a`
+on `feature/play-together`; the stable URL is
+https://feature-play-together.opencourts.pages.dev. Its HTML returns HTTP 200
+with `noindex, nofollow`; JS `index-CnbmcMyB.js` SHA-256 is
+`cae3104b07a395cf2d8b66716abb3333356af3fb8808de232df501dd340b8522`, and CSS
+`index-BwTC7nSc.css` SHA-256 is
+`9016b39ca325ba91a44fab679a0acad6e26cc10fc3830a725f10f79ce25e8619`. The
+served bundles include the circular group options control and canceled-heading
+style. Read-only `/api/auth/me` returns HTTP 200. Screenshot review remains
+unavailable in this environment; Production was not changed.
+
 `npm run build:frontend:preview` and `git diff --check` passed for source
 `9ecd295`. The focused browser suite remains unverified because Chromium is
 blocked by the macOS Mach port permission error described above. Automatic
