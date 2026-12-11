@@ -3592,5 +3592,14 @@ tablet and phone widths. No API, data, auth, permission, or native changes.
 
 `CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed (1,676
 modules; existing MapLibre chunk-size advisory). Browser screenshot review was
-not run. The Preview branch publication is recorded in the Git commit and
-Cloudflare deployment status after push.
+not run. Push commit `1877432` triggered automatic deployment
+`5fe32c7e-db07-451e-91b5-72dee79fa89e`, listed Active, but its deployment URL
+returned 404 and the stable alias still served the prior CSS. Following the
+documented Preview fallback, published the prepared static artifact from
+`dist/` (not the repository root). Manual Preview deployment
+`06a30f70-4dd7-45dd-8480-45e2f963e4b0`, source `1877432`, is active at
+https://feature-play-together.opencourts.pages.dev. The stable alias serves the
+new assets, including CSS `index-CFWBF2Py.css` (SHA-256
+`ffa3d8bcec79753bf767e997e214f63f20c5f34fef13ce63fc3eda831be613ca`). The root,
+Feed and Find Players routes returned HTTP 200 with `noindex, nofollow`; signed-out
+`/api/auth/me` returned HTTP 200. No Production deployment or API/database change.
