@@ -177,6 +177,13 @@
 .pt-role-choice{justify-content:flex-start;text-align:left;white-space:normal;width:100%}
 .pt-role-choice span{display:grid;gap:.25rem;min-width:0}
 .pt-role-choice small{font-weight:400;line-height:1.4}
+.app .pt-page .pt-role-choice--member{color:#176461;background:#e4f4f2;border-color:#b8dfdc}
+.app .pt-page .pt-role-choice--organizer{color:#76500a;background:#fff3d7;border-color:#f0dfa9}
+.app .pt-page .pt-role-choice--coowner{color:#57409a;background:#eee9fa;border-color:#d8cdf3}
+.app .pt-page .pt-role-choice:disabled{opacity:.72;cursor:default}
+.app.dark .pt-page .pt-role-choice--member{color:#a0e6df;background:#193a39;border-color:#35615e}
+.app.dark .pt-page .pt-role-choice--organizer{color:#f1d184;background:#3d321b;border-color:#67552a}
+.app.dark .pt-page .pt-role-choice--coowner{color:#d1c1ff;background:#302541;border-color:#514065}
 @media(max-width:600px){.pt-role-choices{max-width:100%}.pt-member-controls:has(.pt-role-choices){width:100%;display:grid;grid-template-columns:minmax(0,1fr)}}
 
 /* Native top layer prevents the fixed dock/header from covering confirmation actions. */

@@ -1,3 +1,13 @@
+## Group role picker colors — December 11, 2026
+
+The member role choices in the roster manager now use the site's existing
+role-chip palette: teal for Member, amber for Organizer, and violet for
+Co-owner. Light and dark theme values match the existing group role badges.
+The current role remains visibly disabled, now labeled “Current role.” No role
+permissions or assignment behavior changed. `npm run build:frontend:preview`
+and `git diff --check` passed; the existing MapLibre chunk-size advisory
+remains. Browser visual review was not run for this styling-only update.
+
 ## Personal feed groups on mobile — December 11, 2026
 
 The “Your groups” shortcuts occupied a full-width row per group on phones. They
