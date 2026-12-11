@@ -3610,4 +3610,16 @@ The owner reported that Preview player results still rendered as full-width rows
 The desktop rule set two grid columns but did not override the more specific
 `.pt-page .pt-member-list { display: block }` rule. Set the desktop player list to
 `display: grid` explicitly and remove its inherited roster top border; individual
-player cards retain their borders. Rebuild and Preview publication results follow.
+player cards retain their borders. `CF_PAGES_BRANCH=feature/play-together npm run
+build:pages` passed (1,676 modules; existing MapLibre chunk-size advisory).
+Pushed code commit `1e3f1b1` to `feature/play-together`; automatic deployment
+`d941c576-5547-4074-9a01-c6ea9c825644` reported Active, but the stable alias
+still served the prior asset. Following the documented Preview fallback,
+published the built static artifact from `dist/` (not the repository root).
+Manual Preview deployment `ba39e418-c601-490c-ade9-59904804efab`, source
+`1e3f1b1`, is active at https://feature-play-together.opencourts.pages.dev.
+Verified that the stable alias serves CSS `index-6Sbow64o.css` with the explicit
+two-column `.pt-page .pt-player-list` grid rule; `/` and
+`/play-together/players` return HTTP 200 with `noindex, nofollow`; signed-out
+`/api/auth/me` returns HTTP 200. Browser screenshot review was not run. No
+Production deployment or API/database change.
