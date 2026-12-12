@@ -3774,5 +3774,10 @@ subtle role-tinted surfaces.
 Changed `src/GroupDetails.tsx` and `src/play-together.css`. The isolated Preview
 build `CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed (1,676
 modules; existing MapLibre chunk-size advisory; Preview API bridge compiled).
-Preview publication and hosted asset verification are pending. No API,
-database, Production, native app, or permission change.
+The code and handoff were pushed as `98c858e` to `feature/play-together`.
+The stable Preview alias updated by 23:30 UTC. Served JS
+`index-gMCnhJFI.js` and CSS `index-sjBPq4Mc.css` SHA-256 hashes match the
+isolated `dist-preview/` build; both assets contain the three role styles and
+Owner crown selector. `/play-together/groups` returns HTTP 200 with
+`noindex, nofollow`. No API, database, Production, native app, or permission
+change.
