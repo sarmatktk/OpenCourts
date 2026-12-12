@@ -4,22 +4,23 @@ import {groupInvites} from './group-invitations';
 import {AuthError,assertEnvironment,checkOrigin,checkCsrf,requireSession,session,json,readJson,type AuthEnv,type AuthDatabase,type Session} from './auth';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail=(status:number,message:string):never=>{throw new AuthError(status,message);};
-type Group={id:string;owner_id:string;visibility:string;name:string;public_description:string;description:string;general_location:string;skill_preference:string;status:string;version:number};
+type Group={member_count:number;id:string;owner_id:string;visibility:string;name:string;public_description:string;description:string;general_location:string;skill_preference:string;status:string;version:number};
 type Membership={status:string;role:string};
 function field(body:Record<string,unknown>,key:string,max:number,required=false){const v=body[key];if(typeof v!=='string'||v.length>max||/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v)||required&&!v.trim())return fail(400,'Invalid '+key+'.');return v.trim();}
 function metadata(body:Record<string,unknown>){if(Object.keys(body).some(k=>!['name','publicDescription','description','generalLocation','skillPreference','visibility','requestId','version'].includes(k)))return fail(400,'Unexpected group field.');const name=field(body,'name',80,true),publicDescription=field(body,'publicDescription',500),description=field(body,'description',2000),generalLocation=field(body,'generalLocation',120,true);if(!['public','private'].includes(String(body.visibility))||!['any','beginner','intermediate','advanced'].includes(String(body.skillPreference)))return fail(400,'Invalid group preferences.');return {name,publicDescription,description,generalLocation,visibility:body.visibility,skillPreference:body.skillPreference};}
-function preview(g:Group){return {id:g.id,name:g.name,publicDescription:g.public_description,generalLocation:g.general_location,visibility:g.visibility};}
-async function getGroup(db:AuthDatabase,id:string){return db.prepare('SELECT * FROM tennis_groups WHERE id=?').bind(id).first<Group>();}
+const groupColumns=`g.*,(SELECT COUNT(*) FROM group_memberships count_members JOIN players count_players ON count_players.id=count_members.player_id WHERE count_members.group_id=g.id AND count_members.status='active' AND count_players.status='active') AS member_count`;
+function preview(g:Group){return {memberCount:g.member_count,id:g.id,name:g.name,publicDescription:g.public_description,generalLocation:g.general_location,visibility:g.visibility};}
+async function getGroup(db:AuthDatabase,id:string){return db.prepare(`SELECT ${groupColumns} FROM tennis_groups g WHERE g.id=?`).bind(id).first<Group>();}
 export async function handleGroups(request:Request,env:AuthEnv):Promise<Response>{try{
  const {db,origin}=assertEnvironment(request,env);const url=new URL(request.url);const path=url.pathname.replace(/^\/api\/groups\/?/,'').replace(/\/$/,'');const actor=await session(request,db,origin,env);
  const invited=await groupInvites(request,env,db,origin,path);if(invited)return invited;
  if(request.method!=='GET'){checkOrigin(request,origin);checkCsrf(request,requireSession(actor));}
  if(!path&&request.method==='GET'){
  const q=url.searchParams.get('q')?.trim()??'';if(q.length>120)return fail(400,'Search is too long.');const before=url.searchParams.get('before')??'';if(before&&!uuid.test(before))return fail(400,'Invalid pagination cursor.');
- const rows=(await db.prepare(`SELECT * FROM tennis_groups WHERE status='active' AND (instr(lower(name),lower(?))>0 OR instr(lower(general_location),lower(?))>0) AND (?='' OR id<?) ORDER BY id DESC LIMIT 26`).bind(q,q,before,before).all<Group>()).results;
+ const rows=(await db.prepare(`SELECT ${groupColumns} FROM tennis_groups g WHERE status='active' AND (instr(lower(name),lower(?))>0 OR instr(lower(general_location),lower(?))>0) AND (?='' OR id<?) ORDER BY id DESC LIMIT 26`).bind(q,q,before,before).all<Group>()).results;
  return json({groups:rows.slice(0,25).map(preview),next:rows.length>25?rows[24].id:null});}
  if(path==='mine'&&request.method==='GET'){
- const me=requireSession(actor);const rows=(await db.prepare(`SELECT g.*,m.status AS membership_status,COALESCE(m.assigned_role,m.role) AS membership_role FROM tennis_groups g JOIN group_memberships m ON m.group_id=g.id WHERE m.player_id=? AND m.status IN ('active','pending') ORDER BY g.updated_at DESC,g.id LIMIT 100`).bind(me.id).all<Group&{membership_status:string;membership_role:string}>()).results;
+ const me=requireSession(actor);const rows=(await db.prepare(`SELECT ${groupColumns},m.status AS membership_status,COALESCE(m.assigned_role,m.role) AS membership_role FROM tennis_groups g JOIN group_memberships m ON m.group_id=g.id WHERE m.player_id=? AND m.status IN ('active','pending') ORDER BY g.updated_at DESC,g.id LIMIT 100`).bind(me.id).all<Group&{membership_status:string;membership_role:string}>()).results;
  return json({groups:rows.map(g=>({...preview(g),status:g.status,membershipStatus:g.membership_status,role:g.owner_id===me.id?'owner':g.membership_role}))});}
  if(!path&&request.method==='POST'){
  const me=requireSession(actor);if(!me.display_name.trim())return fail(403,'Complete your display name first.');const body=await readJson(request,12000),p=metadata(body);if(typeof body.requestId!=='string'||!uuid.test(body.requestId))return fail(400,'Invalid submission ID.');
