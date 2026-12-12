@@ -3761,3 +3761,18 @@ the isolated `dist-preview/` artifact. The served JS/CSS contain
 fallback was not needed; Wrangler's deployment-list command could not run here
 because `CLOUDFLARE_API_TOKEN` is unavailable. No tests or browser screenshot
 were run. No Production, API Worker, database, or permission change.
+
+### December 12, 2026 — Distinct colors for group management roles
+
+Updated the member roster role treatments to align with the existing role
+assignment cards: Owner uses OpenCourts green with a gold crown medallion,
+Co-owner uses violet, and Organizer uses amber. The crown appears only beside
+Owner. These are visual labels only; role names, permissions, accessible text,
+and management actions are unchanged. Dark mode uses brighter text colors over
+subtle role-tinted surfaces.
+
+Changed `src/GroupDetails.tsx` and `src/play-together.css`. The isolated Preview
+build `CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed (1,676
+modules; existing MapLibre chunk-size advisory; Preview API bridge compiled).
+Preview publication and hosted asset verification are pending. No API,
+database, Production, native app, or permission change.
