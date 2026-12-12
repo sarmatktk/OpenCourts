@@ -3735,3 +3735,21 @@ https://feature-play-together.opencourts.pages.dev. The stable alias serves JS
 `index-CB0VA-6d.js` and CSS `index-CGrxcOgY.css`; `/`, `/play-together`, and
 signed-out `/api/auth/me` return HTTP 200. Browser screenshot review was not
 run. No Production deployment or API/database change.
+
+
+### December 12, 2026 — Small primary Owner mark in group roster
+
+Added a small circular crown mark beside the existing Owner role label on the
+approved group Members list. The existing text remains the accessible role name;
+the decorative icon is hidden from assistive technology. The mark uses the
+current theme text/line/surface tokens with a soft lime tint and does not change
+Co-owner/Organizer labels, row actions, group permissions, API data, or native
+apps. This is a role indicator, not identity verification.
+
+Changed `src/GroupDetails.tsx` and `src/play-together.css`. This is a local
+website-only candidate on branch `fix/web-group-owner-mark-20261212`, based on
+`origin/feature/play-together` at `d48fe7f180aaf4a7af4ff22bd1271badf7740020`.
+Local `npm run build:frontend:preview` passed (1,676 modules; Vite emitted
+the existing large MapLibre chunk advisory). No tests or browser screenshot were
+run. The candidate remains local and has not been pushed or deployed to Preview
+or Production. No API, database, or permission change.
