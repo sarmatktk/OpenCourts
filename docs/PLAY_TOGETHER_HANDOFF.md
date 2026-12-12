@@ -3749,18 +3749,15 @@ apps. This is a role indicator, not identity verification.
 Changed `src/GroupDetails.tsx` and `src/play-together.css`. This website-only
 change was prepared on branch `fix/web-group-owner-mark-20261212`, based on
 `origin/feature/play-together` at `d48fe7f180aaf4a7af4ff22bd1271badf7740020`.
-Local `npm run build:frontend:preview` passed (1,676 modules; Vite emitted
-the existing large MapLibre chunk advisory). No tests or browser screenshot were
-run. The code was pushed to `feature/play-together` as commit `a7df959` for the
-authorized Preview review. The automatic Pages event did not update the stable
-alias when checked: it still served the prior JS `index-CB0VA-6d.js` and CSS
-`index-CGrxcOgY.css` (HTTP 200, noindex retained). The documented Preview
-artifact rebuild `CF_PAGES_BRANCH=feature/play-together npm run build:pages`
-passed (1,676 modules; existing MapLibre advisory; Preview API bridge compiled).
-The manual Preview fallback could not be completed because Wrangler has no
-`CLOUDFLARE_API_TOKEN` in this environment; its deployment-list command
-explicitly returned that credential requirement. The isolated candidate is
-therefore pushed but not yet visible at the stable Preview URL. No Production,
-API Worker, database, or permission change. Resume by supplying the approved
-Cloudflare Preview deployment credential, publishing only `dist-preview/` as
-documented, and verifying the stable alias and asset hashes.
+The code was pushed to `feature/play-together` as commit `a7df959` for the
+authorized Preview review. `CF_PAGES_BRANCH=feature/play-together npm run
+build:pages` passed (1,676 modules; existing MapLibre advisory; Preview API
+bridge compiled). The stable alias was initially stale at 23:19 UTC, then the
+automatic Pages deployment completed by 23:21 UTC. Its JS
+`index-CVkpxq74.js` and CSS `index-C0_oFT_Z.css` SHA-256 hashes exactly match
+the isolated `dist-preview/` artifact. The served JS/CSS contain
+`pt-member-owner-mark`; `/play-together/groups` and `/api/auth/me` return HTTP
+200, with `X-Robots-Tag: noindex, nofollow` on the community route. The manual
+fallback was not needed; Wrangler's deployment-list command could not run here
+because `CLOUDFLARE_API_TOKEN` is unavailable. No tests or browser screenshot
+were run. No Production, API Worker, database, or permission change.
