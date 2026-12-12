@@ -202,6 +202,11 @@ dialog.pt-confirmation{position:fixed;inset:0;margin:auto;width:min(440px,calc(1
 dialog.pt-confirmation::backdrop{background:rgb(0 0 0 / .45)}
 dialog.pt-confirmation p{margin:0 0 18px;line-height:1.6;overflow-wrap:anywhere}
 @media(max-width:600px){.pt-page dialog.pt-confirmation button{display:flex;width:100%;margin:8px 0 0;min-height:46px}}
+.pt-page .pt-role-confirmation h2{margin:0 0 10px;font:600 20px/1.3 'DM Sans',sans-serif;letter-spacing:-.02em}
+.pt-page .pt-role-confirmation h2[data-dialog-initial-focus]:focus{outline:none}
+.pt-page .pt-role-confirmation p{margin:0;color:var(--muted);line-height:1.55}
+.pt-page .pt-role-confirmation-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.pt-page .pt-role-confirmation-actions button{min-width:124px;min-height:44px;margin:0;padding:10px 16px}
 
 .pt-page .pt-invitation-list{gap:0;margin-top:16px;padding:0;list-style:none}
 .pt-page .pt-invitation-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);min-width:0}
