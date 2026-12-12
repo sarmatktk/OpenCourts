@@ -6,10 +6,12 @@
   **2.0.9 (16)**, on pushed branch `feature/ios-contextual-badges-20261212`
   (source commit `25e7ddc1aca0086831a54109848aab86ae68c7bc`), bundle ID
   `us.opencourts.ios`. Build 15 (2.0.8) was previously
-  submitted to Apple; build 16 (2.0.9) remains local. The owner plans to submit
-  build 2.0.9 (16) from the named branch. This agent has not archived, uploaded, submitted, or released it.
-- Xcode BuildProject passed for 2.0.9 (16) on December 12 (log: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/BuildProject/BuildProject-Log-20261212-161248.txt`). Simulator visual verification
-  of the candidate remains unconfirmed. The owner’s Reston Tennis screenshot
+  submitted to Apple; build 16 is the current source candidate. The owner plans
+  to submit build 2.0.9 (16) from the named branch. No archive has been created
+  from the pushed branch and no upload, submission, or release was performed.
+- Xcode BuildProject passed for 2.0.9 (16) on December 12 (log: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/BuildProject/BuildProject-Log-20261212-161248.txt`). The build was run in Xcode from the canonical checkout with the same changed
+  Swift files and 2.0.9 (16) project settings as the pushed candidate branch.
+  Simulator visual verification of the candidate remains unconfirmed. The owner’s Reston Tennis screenshot
   confirms the pending-request badge in dark mode but is not a screenshot of
   build 16.
 - Member totals were missing from Debug because the Preview API group response

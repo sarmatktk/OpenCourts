@@ -91,8 +91,9 @@ would expand this targeted change.
 
 Swift files changed: `AppDesign.swift`, `CommunityAPI.swift`,
 `NativeCommunityLists.swift`, `NativeGroupDiscussions.swift`,
-`NativeGroupRequests.swift`, and `PlayTogetherView.swift`. Xcode BuildProject for the canonical candidate passed on December 12, 2026
-(build log: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/BuildProject/BuildProject-Log-20261212-161248.txt`). Simulator installation/rendering for this candidate has not been
+`NativeGroupRequests.swift`, and `PlayTogetherView.swift`. Xcode BuildProject passed on December 12, 2026 from the canonical checkout
+after it matched the candidate branch’s Swift changes and 2.0.9 (16) project
+settings (build log: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/BuildProject/BuildProject-Log-20261212-161248.txt`). Simulator installation/rendering for this candidate has not been
 verified: CoreSimulatorService failed during the previous install attempt. The
 owner-provided Reston Tennis request-screen screenshot shows one pending request,
 so that group should display `1` for an authorized owner; it is not a screenshot
