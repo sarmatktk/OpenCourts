@@ -3746,10 +3746,21 @@ current theme text/line/surface tokens with a soft lime tint and does not change
 Co-owner/Organizer labels, row actions, group permissions, API data, or native
 apps. This is a role indicator, not identity verification.
 
-Changed `src/GroupDetails.tsx` and `src/play-together.css`. This is a local
-website-only candidate on branch `fix/web-group-owner-mark-20261212`, based on
+Changed `src/GroupDetails.tsx` and `src/play-together.css`. This website-only
+change was prepared on branch `fix/web-group-owner-mark-20261212`, based on
 `origin/feature/play-together` at `d48fe7f180aaf4a7af4ff22bd1271badf7740020`.
 Local `npm run build:frontend:preview` passed (1,676 modules; Vite emitted
 the existing large MapLibre chunk advisory). No tests or browser screenshot were
-run. The candidate remains local and has not been pushed or deployed to Preview
-or Production. No API, database, or permission change.
+run. The code was pushed to `feature/play-together` as commit `a7df959` for the
+authorized Preview review. The automatic Pages event did not update the stable
+alias when checked: it still served the prior JS `index-CB0VA-6d.js` and CSS
+`index-CGrxcOgY.css` (HTTP 200, noindex retained). The documented Preview
+artifact rebuild `CF_PAGES_BRANCH=feature/play-together npm run build:pages`
+passed (1,676 modules; existing MapLibre advisory; Preview API bridge compiled).
+The manual Preview fallback could not be completed because Wrangler has no
+`CLOUDFLARE_API_TOKEN` in this environment; its deployment-list command
+explicitly returned that credential requirement. The isolated candidate is
+therefore pushed but not yet visible at the stable Preview URL. No Production,
+API Worker, database, or permission change. Resume by supplying the approved
+Cloudflare Preview deployment credential, publishing only `dist-preview/` as
+documented, and verifying the stable alias and asset hashes.
