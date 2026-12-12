@@ -7,6 +7,7 @@ export default function FocusedConfirmation({children,label="Confirm action"}:{c
   const trigger=document.activeElement instanceof HTMLElement?document.activeElement:null;
   const node=panel.current;
   node?.showModal();
+  node?.querySelector<HTMLElement>('[data-dialog-initial-focus]')?.focus({preventScroll:true});
   const oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
   return()=>{node?.close();document.body.style.overflow=oldOverflow;if(trigger?.isConnected)trigger.focus({preventScroll:true});};
  },[]);

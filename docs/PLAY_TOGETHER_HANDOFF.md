@@ -45,6 +45,20 @@ localized request count, and CSS `index-WDg_H74Z.css` includes the role colors
 and responsive count badge. No Production, Worker/API, database or native app
 change.
 
+### December 12, 2026 — Group role assignment confirmation dialog
+
+Improved the role-change confirmation shown after selecting Owner, Co-owner,
+or Organizer assignment. It now uses a clear heading, a short permissions
+context line, and a separated action row consistent with the other site
+confirmations. The dialog moves initial keyboard focus to its heading instead
+of highlighting the primary action immediately; keyboard focus indication
+remains available when tabbing to the buttons. The role update behavior and
+server authorization are unchanged.
+
+Changed `src/GroupDetails.tsx`, `src/FocusedConfirmation.tsx`, and
+`src/play-together.css`. Preview build and hosted verification are pending.
+No API, database, Production, native app, or permission change.
+
 ## Personal feed groups on mobile — December 11, 2026
 
 The “Your groups” shortcuts occupied a full-width row per group on phones. They
