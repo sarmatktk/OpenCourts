@@ -407,9 +407,15 @@ private struct CommunityExploreView: View {
                                                     .frame(width: 76, height: 66)
                                                     .accessibilityHidden(true)
                                                 VStack(alignment: .leading, spacing: 4) {
-                                                    HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }
-                                                        .font(.subheadline.weight(.semibold))
-                                                        .lineLimit(2)
+                                                    HStack(spacing: 6) {
+                                                        HStack(spacing: 6) { Text(group.name); NativeSportIcon(sport: group.actualSport) }
+                                                            .font(.subheadline.weight(.semibold))
+                                                            .lineLimit(2)
+                                                        Spacer(minLength: 0)
+                                                        if group.canReviewMembershipRequests {
+                                                            NativeGroupRequestCountBadge(groupID: group.id, authorized: true)
+                                                        }
+                                                    }
                                                     if let status = group.membershipStatus, status.lowercased() == "pending" {
                                                         Text("Request pending").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                                     } else if !group.generalLocation.isEmpty {
@@ -1017,6 +1023,9 @@ private struct CommunityGroupRow: View {
                     if let count = group.memberCount {
                         NativeMemberCountBadge(count: count)
                     }
+                    if membership?.canReviewMembershipRequests == true {
+                        NativeGroupRequestCountBadge(groupID: group.id, authorized: true)
+                    }
                 }
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -1036,6 +1045,9 @@ private struct CommunityGroupRow: View {
                         }
                         if let count = group.memberCount {
                             NativeMemberCountBadge(count: count)
+                        }
+                        if membership?.canReviewMembershipRequests == true {
+                            NativeGroupRequestCountBadge(groupID: group.id, authorized: true)
                         }
                     }
                 }

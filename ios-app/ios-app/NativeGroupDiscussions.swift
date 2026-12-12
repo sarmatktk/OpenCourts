@@ -585,9 +585,7 @@ struct NativeGroupSectionPicker: View {
                             .accessibilityLabel("New discussion posts")
                     }
                     if let count {
-                        Text(count, format: .number).font(.caption.weight(.semibold))
-                            .padding(.horizontal, 8).padding(.vertical, 4)
-                            .background(Brand.accent.opacity(0.1), in: Capsule())
+                        NativeNumericBadge(count: count, accessibilityDescription: "discussions")
                     }
                 }.frame(maxWidth: .infinity, minHeight: 44)
             }

@@ -109,6 +109,11 @@ nonisolated struct CommunityGroup: Decodable, Identifiable, Sendable {
         status == "active" && membershipStatus == "active" &&
             ["owner", "coowner", "organizer"].contains(role ?? "")
     }
+
+    var canReviewMembershipRequests: Bool {
+        status == "active" && membershipStatus == "active" &&
+            ["owner", "coowner", "organizer", "admin"].contains(role ?? "")
+    }
 }
 
 nonisolated struct CommunityGamePage: Decodable, Sendable {

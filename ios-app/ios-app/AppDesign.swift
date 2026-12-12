@@ -169,6 +169,27 @@ struct NativeDecisionRow<Detail: View>: View {
     }
 }
 
+struct NativeNumericBadge: View {
+    let count: Int
+    let accessibilityDescription: String
+
+    private var displayedCount: String {
+        count > 99 ? "99+" : count.formatted()
+    }
+
+    var body: some View {
+        Text(displayedCount)
+            .font(.caption.weight(.semibold).monospacedDigit())
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Brand.accent.opacity(0.1), in: Capsule())
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityLabel(count > 99
+                ? "More than 99 \(accessibilityDescription)"
+                : "\(count.formatted()) \(accessibilityDescription)")
+    }
+}
+
 struct NativeMemberCountBadge: View {
     let count: Int
     @Environment(\.colorScheme) private var colorScheme

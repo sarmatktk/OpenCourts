@@ -65,6 +65,7 @@ struct NativeMyGroupsView: View {
     @Environment(\.scenePhase) private var phase
     @State private var store = NativePagedStore<CommunityGroup>()
     @State private var reload = UUID()
+    @State private var didAppear = false
     var body: some View {
         List {
             ForEach(store.items) { group in
@@ -74,6 +75,9 @@ struct NativeMyGroupsView: View {
                         if let count = group.memberCount { NativeMemberCountBadge(count: count) }
                         AppLocationLabel(title: group.generalLocation)
                         HStack(spacing: 6) {
+                            if group.canReviewMembershipRequests {
+                                NativeGroupRequestCountBadge(groupID: group.id, authorized: group.canReviewMembershipRequests)
+                            }
                             ForEach(Array([group.membershipStatus, group.role,
                                            group.status == group.membershipStatus ? nil : group.status]
                                 .compactMap { $0 }.enumerated()), id: \.offset) { item in
@@ -87,6 +91,10 @@ struct NativeMyGroupsView: View {
         }
         .contentMargins(.bottom, communityDockHeight, for: .scrollContent)
         .navigationTitle("My Groups")
+        .onAppear {
+            if didAppear { reload = UUID() }
+            else { didAppear = true }
+        }
         .task(id: "\(reload)-\(account.player?.id ?? "signed-out")") { await load() }
         .onChange(of: account.player?.id) { _, _ in store.clear() }
         .refreshable { await load() }
@@ -207,6 +215,7 @@ struct NativeGroupMembershipView: View {
     @State private var showingGroupInvitations = false
     @State private var groupSection: NativeGroupSection = .details
     @State private var discussionCount: Int?
+    @State private var membershipRequestCount: Int?
     @State private var unreadDiscussionNotificationIDs: [String] = []
     @State private var hasDiscussionAccess = false
     @State private var discussionSubmissions = NativeDiscussionSubmissionStore()
@@ -232,7 +241,7 @@ struct NativeGroupMembershipView: View {
             }
             if groupSection == .discussions && showsMemberSections {
                 NativeGroupDiscussionsView(groupID: groupID, submissions: discussionSubmissions, groupName: detail?.group.name, countChanged: { discussionCount = $0 }, accessRevoked: {
-                    generation = UUID(); detail = nil; discussionCount = nil; unreadDiscussionNotificationIDs = []; hasDiscussionAccess = false
+                    generation = UUID(); detail = nil; discussionCount = nil; membershipRequestCount = nil; unreadDiscussionNotificationIDs = []; hasDiscussionAccess = false
                     groupSection = .details; reload = UUID()
                 })
             } else {
@@ -327,9 +336,22 @@ struct NativeGroupMembershipView: View {
                                 .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                                 if detail.canReviewMembershipRequests {
                                     NavigationLink {
-                                        NativeGroupRequestsView(groupID: groupID)
+                                        NativeGroupRequestsView(groupID: groupID) {
+                                            membershipRequestCount = $0
+                                        }
                                     } label: {
-                                        Label("Membership requests", systemImage: "person.badge.clock")
+                                        Label {
+                                            HStack(spacing: 8) {
+                                                Text("Membership requests")
+                                                Spacer(minLength: 4)
+                                                if let membershipRequestCount, membershipRequestCount > 0 {
+                                                    NativeNumericBadge(count: membershipRequestCount,
+                                                        accessibilityDescription: "pending membership requests")
+                                                }
+                                            }
+                                        } icon: {
+                                            Image(systemName: "person.badge.clock")
+                                        }
                                     }
                                     .frame(minHeight: 44)
                                     .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
@@ -434,14 +456,15 @@ struct NativeGroupMembershipView: View {
         }
         .task(id: "\(reload)-\(account.player?.id ?? "signed-out")-\(phase)") { await load() }
         .refreshable { await load() }
+        .onAppear { if detail != nil { reload = UUID() } }
         .onDisappear { generation = UUID() }
         .onChange(of: phase) { _, value in
-            generation = UUID(); detail = nil; discussionCount = nil; unreadDiscussionNotificationIDs = []; hasDiscussionAccess = false; pendingGroupAction = nil; editingGroup = false
+            generation = UUID(); detail = nil; discussionCount = nil; membershipRequestCount = nil; unreadDiscussionNotificationIDs = []; hasDiscussionAccess = false; pendingGroupAction = nil; editingGroup = false
             if value == .active { reload = UUID() }
         }
         .onChange(of: account.player?.id) { _, _ in
             discussionSubmissions.pending = nil
-            generation = UUID(); detail = nil; discussionCount = nil; unreadDiscussionNotificationIDs = []; hasDiscussionAccess = false; pendingGroupAction = nil; editingGroup = false
+            generation = UUID(); detail = nil; discussionCount = nil; membershipRequestCount = nil; unreadDiscussionNotificationIDs = []; hasDiscussionAccess = false; pendingGroupAction = nil; editingGroup = false
         }
         .alert(detail?.membership?.status == "pending" ? "Withdraw membership request?" : "Leave this group?",
             isPresented: Binding(get: { pendingGroupAction != nil }, set: { if !$0 { pendingGroupAction = nil } })) {
@@ -462,13 +485,19 @@ struct NativeGroupMembershipView: View {
         }
     }
     @MainActor private func load() async {
-        let token = UUID(); generation = token; detail = nil; discussionCount = nil; unreadDiscussionNotificationIDs = []; error = nil; pendingGroupAction = nil
+        let token = UUID(); generation = token; detail = nil; discussionCount = nil; membershipRequestCount = nil; unreadDiscussionNotificationIDs = []; error = nil; pendingGroupAction = nil
         guard let actor = account.player?.id, phase == .active else { return }
         do {
             let session = try await NativeCommunityAPI.shared.authenticatedReadSession()
             let response: NativeGroupDetail = try await NativeCommunityAPI.shared.request("groups/\(groupID)",
                 expectedSessionFingerprint: session.fingerprint, expectedAccountReadEpoch: session.epoch)
             guard generation == token, account.player?.id == actor, phase == .active, !Task.isCancelled else { return }; detail = response; discussionCount = response.discussionCount
+            if response.canReviewMembershipRequests {
+                let count = await NativeGroupRequestCountLoader.load(groupID: groupID, session: session)
+                guard generation == token, account.player?.id == actor, phase == .active,
+                      !account.isSessionLocked, !Task.isCancelled else { return }
+                membershipRequestCount = count
+            }
             hasDiscussionAccess = !response.archived && response.content != nil && response.membership?.status == "active"
             if hasDiscussionAccess { await loadUnreadDiscussionAnnouncements(actor: actor, generation: token, session: session) }
         } catch { if generation == token && account.player?.id == actor && phase == .active && !Task.isCancelled { hasDiscussionAccess = false; self.error = error.localizedDescription } }

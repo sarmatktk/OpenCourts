@@ -27,8 +27,14 @@ nonisolated private struct NativeGroupRequestAcknowledgement: Decodable, Sendabl
     let ok: Bool
 }
 
+nonisolated private struct NativeGroupRequestCountPage: Decodable, Sendable {
+    struct Player: Decodable, Sendable { let id: String }
+    let players: [Player]
+}
+
 struct NativeGroupRequestsView: View {
     let groupID: String
+    var countChanged: (Int?) -> Void = { _ in }
     @Environment(NativeAccountStore.self) private var account
     @Environment(\.scenePhase) private var phase
     @State private var groupName = ""
@@ -144,10 +150,12 @@ struct NativeGroupRequestsView: View {
             guard current.canReviewMembershipRequests else { throw CommunityError.accessChanged }
             guard isCurrent(token, actor: actor) else { return }
             groupName = current.group.name; requests = page.players
+            countChanged(page.players.count)
             limit = max(1, page.limitedTo ?? 200); authorized = true
         } catch {
             guard isCurrent(token, actor: actor) else { return }
             requests = []; authorized = false
+            countChanged(nil)
             self.error = error.localizedDescription
         }
     }
@@ -191,6 +199,66 @@ struct NativeGroupRequestsView: View {
             guard pending?.id == operation.id, account.player?.id == actor,
                   phase == .active, !account.isSessionLocked, !Task.isCancelled, authorized else { return }
             self.error = "\(error.localizedDescription) The request list was refreshed. Check its current state before deciding again."
+        }
+    }
+}
+
+nonisolated enum NativeGroupRequestCountLoader {
+    static func load(groupID: String, session: NativeSessionReadKey) async -> Int? {
+        do {
+            let page: NativeGroupRequestCountPage = try await NativeCommunityAPI.shared.request(
+                "groups/\(groupID)/requests", expectedSessionFingerprint: session.fingerprint,
+                expectedAccountReadEpoch: session.epoch)
+            return page.players.count
+        } catch {
+            return nil
+        }
+    }
+}
+
+struct NativeGroupRequestCountBadge: View {
+    let groupID: String
+    let authorized: Bool
+    @Environment(NativeAccountStore.self) private var account
+    @Environment(\.scenePhase) private var phase
+    @State private var count: Int?
+    @State private var generation = UUID()
+    @State private var refreshID = UUID()
+    @State private var didAppear = false
+
+    var body: some View {
+        Group {
+            if let count, count > 0 {
+                NativeNumericBadge(count: count, accessibilityDescription: "pending membership requests")
+            }
+        }
+        .task(id: "\(groupID)-\(account.player?.id ?? "signed-out")-\(phase)-\(refreshID)") {
+            await load()
+        }
+        .onAppear {
+            if didAppear { refreshID = UUID() }
+            else { didAppear = true }
+        }
+    }
+
+    @MainActor private func load() async {
+        let token = UUID()
+        generation = token
+        count = nil
+        guard authorized, phase == .active, let actor = account.player?.id else { return }
+        do {
+            let session = try await NativeCommunityAPI.shared.authenticatedReadSession()
+            guard generation == token, account.player?.id == actor, phase == .active,
+                  !account.isSessionLocked, !Task.isCancelled else { return }
+            let page: NativeGroupRequestCountPage = try await NativeCommunityAPI.shared.request(
+                "groups/\(groupID)/requests", expectedSessionFingerprint: session.fingerprint,
+                expectedAccountReadEpoch: session.epoch)
+            guard generation == token, account.player?.id == actor, phase == .active,
+                  !account.isSessionLocked, !Task.isCancelled else { return }
+            count = page.players.count
+        } catch {
+            guard generation == token else { return }
+            count = nil
         }
     }
 }

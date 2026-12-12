@@ -1,8 +1,47 @@
 # Current iOS performance handoff
 
-Updated December 9, 2026. Read this first to resume without rereading the long logs.
+Updated December 12, 2026. Read this first to resume without rereading the long logs.
+For active branch, file, API-origin and cross-branch source locations, see the [current source map](IOS_APP_HANDOVER.md#current-ios-source-map--december-12-2026). It distinguishes the existing compact Play Together toolbar in `ContentView.swift` from the still fixed-width Groups toolbar in `PlayTogetherView.swift`.
 The [implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md) remains the checklist;
 the [analysis log](IOS_PERFORMANCE_ANALYSIS_HANDOFF.md) contains historical evidence.
+
+## Membership request badge candidate — December 12, 2026
+
+The canonical iOS checkout includes the focused pending membership-request
+count change on `feature/ios-performance-reconciled-20261201` at base
+`a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`. Xcode target `ios-app` is set to
+version 2.0.9 (16); 2.0.8 (15) was previously submitted, while build 16 remains
+local and has not been uploaded or submitted. Existing request API responses
+provide per-group counts to already-authorized owners/co-owners/organizers/admins.
+The badge appears on group details and compact group cards, hides zero/failure/
+unauthorized states, and does not clear on viewing. Existing detail foreground/
+return refresh and request-screen updates synchronize counts. The original iOS badge change reused its existing API contract; a separately
+authorized Preview-only projection restoration is recorded below. No permission
+change was made. See [release handover](IOS_APP_HANDOVER.md) for the six-file
+scope, existing attention indicators reviewed, and exact validation limitations.
+Xcode BuildProject passed on December 12, 2026 (log: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/BuildProject/BuildProject-Log-20261212-161248.txt`). Simulator visual verification for this agent’s run remained outstanding due to CoreSimulatorService failure. The owner’s Reston Tennis screenshot showed the pending-request badge but no
+member total. Debug targets the Pages Preview origin; the Preview API was
+missing `memberCount`, while Production returned it. On Dec 12 the existing
+aggregate projection was restored to Preview in isolated API worktree branch
+`api/preview-member-count-20261212`; Worker version
+`4fe79533-2534-4dd3-9656-570b377d3436` now returns `memberCount: 4` for the public
+tennis search check. The iOS model and cards already support this value; reload
+the Debug app to refresh. API typecheck and the focused count tests passed; the
+full group suite had 194 passes and 8 unrelated failures. No schema, role,
+permission, iOS source, or Production change was made. Full evidence and exact
+commands are in the [separation log](../docs/FRONTEND_BACKEND_SEPARATION_LOG.md#2026-12-12--ios-debug-group-member-count-regression-investigation).
+
+## Production compatibility for build 2.0.9 (16) — December 12, 2026
+
+After the Preview fix, the live Production `GET /api/groups?q=tennis` was
+rechecked read-only and returned two groups with `memberCount` values 7 and 3.
+The Release app uses `https://opencourts.us`; the existing iOS model/cards already
+consume that field. No Production API or database change is needed for the member
+count display. The owner will submit build 2.0.9 (16) from
+`feature/ios-contextual-badges-20261212`; this task did not archive, upload,
+or submit it. This endpoint check is not a new UI run of build 16. See the
+[release handover](IOS_APP_HANDOVER.md#209-16-member-count-release-compatibility--december-12-2026)
+and [separation log](../docs/FRONTEND_BACKEND_SEPARATION_LOG.md#2026-12-12--production-member-count-compatibility-recheck-for-ios-release).
 
 ## Native release status — December 9, 2026
 
@@ -17,15 +56,14 @@ checklist](../docs/PLAY_TOGETHER_RELEASE_CHECKLIST.md).
 
 The website compatibility checkpoint below is historical as of December 1; see
 [the website/API compatibility report](../docs/WEB_BACKEND_PERFORMANCE_COMPATIBILITY.md).
-Website Preview is deployed at
+Website Preview remains deployed at
 `https://feature-play-together.opencourts.pages.dev` (Pages deployment
-`45f04849-3925-46e0-9af2-9df5168fb369`, asset `index-Cg1CaqRI.js`). The separate
-Preview API Worker is deployed as version `c7e76fd8-af63-4f8e-82d3-46bfff80193e`
-(rollback `561597dc-5d1b-424b-96ad-b9ee02f1c7c0`). API typecheck passes and the
-focused seven-file backend suite now passes 282/282; see the backend implementation
-handoff for exact evidence. Authenticated Preview waitlist, Inbox, map, chat,
-provider and old-client acceptance remains open. No Production website, API or
-database release is authorized by this Preview checkpoint.
+`45f04849-3925-46e0-9af2-9df5168fb369`, asset `index-Cg1CaqRI.js`). The Dec 1
+Preview API checkpoint below is historical and superseded for the member-count
+field by Worker version `4fe79533-2534-4dd3-9656-570b377d3436` (details above).
+Authenticated Preview waitlist, Inbox, map, chat, provider and old-client
+acceptance remains open. No Production website, API or database release is
+authorized by this Preview checkpoint.
 
 ## Release boundary
 
