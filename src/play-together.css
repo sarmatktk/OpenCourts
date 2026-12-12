@@ -138,7 +138,15 @@
 .pt-page .pt-member-identity{flex:1;gap:10px;min-width:0;justify-content:space-between}
 .pt-page .pt-member-identity strong{font-size:13px;line-height:1.4;font-weight:600}
 .pt-page .pt-member-identity .pt-coming{border:0;background:transparent;min-height:24px;padding:2px 0;font-size:11px;flex-shrink:0}
-.pt-page .pt-member-owner-mark{display:inline-grid;place-items:center;width:18px;height:18px;flex:0 0 18px;margin-left:5px;border:1px solid color-mix(in srgb,var(--green) 28%,var(--line));border-radius:50%;background:color-mix(in srgb,var(--lime) 18%,var(--surface));color:var(--text);vertical-align:middle}
+.pt-page .pt-member-identity .pt-member-role-label{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:2px 8px;border:1px solid transparent;border-radius:999px;font-size:11px;font-weight:650;letter-spacing:.01em;flex-shrink:0}
+.pt-page .pt-member-identity .pt-member-role-label--owner{color:#176144;border-color:color-mix(in srgb,#3b8c62 38%,var(--line));background:color-mix(in srgb,#75be91 17%,var(--surface))}
+.pt-page .pt-member-identity .pt-member-role-label--coowner{color:#6550a4;border-color:color-mix(in srgb,#8872d0 32%,var(--line));background:color-mix(in srgb,#8872d0 12%,var(--surface))}
+.pt-page .pt-member-identity .pt-member-role-label--organizer{color:#8c5b10;border-color:color-mix(in srgb,#d7a139 40%,var(--line));background:color-mix(in srgb,#efc761 22%,var(--surface))}
+.app.dark .pt-page .pt-member-identity .pt-member-role-label--owner{color:#a6d8ad}
+.app.dark .pt-page .pt-member-identity .pt-member-role-label--coowner{color:#c2b5ff}
+.app.dark .pt-page .pt-member-identity .pt-member-role-label--organizer{color:#f2ca72}
+.pt-page .pt-member-owner-mark{display:inline-grid;place-items:center;width:19px;height:19px;flex:0 0 19px;margin-left:2px;border:1px solid #d4a239;border-radius:50%;background:linear-gradient(145deg,#fff6d2 0%,#e4bd59 48%,#bd8628 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 3px rgba(116,78,14,.25);color:#60430e;vertical-align:middle}
+.pt-page .pt-member-owner-mark svg{fill:rgba(255,255,255,.45);stroke:currentColor}
 .pt-page .pt-member-controls{gap:8px}
 @media(max-width:700px){.pt-page .pt-member-row{align-items:center}.pt-page .pt-member-controls{padding:4px 0 8px}.pt-page .pt-members-heading{margin-top:16px;gap:8px}}
 .pt-report{margin-top:12px}.pt-report>.pt-text-button{display:inline-flex;align-items:center;gap:6px}.pt-share{border-top:1px solid var(--line);margin-top:20px;padding-top:4px}.pt-share .pt-invite-url{font-size:13px}.pt-share .pt-message{margin-top:12px}.pt-page details>summary{min-height:44px;cursor:pointer}.pt-page .pt-member-row p.pt-help{margin:4px 0}.pt-page .pt-member-row strong>svg{vertical-align:middle}
