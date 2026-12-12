@@ -209,6 +209,37 @@ struct NativeGroupMembersView: View {
     }
 }
 
+private struct NativeOwnerCrownMark: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    private let gold = Color(red: 0.78, green: 0.55, blue: 0.16)
+    private var crownGradient: LinearGradient {
+        LinearGradient(
+            colors: [Color(red: 0.98, green: 0.84, blue: 0.48), Color(red: 0.65, green: 0.40, blue: 0.08)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    var body: some View {
+        Image(systemName: "crown.fill")
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(crownGradient)
+            .frame(width: 22, height: 22)
+            .background {
+                Circle()
+                    .fill(colorScheme == .dark
+                        ? Color(red: 0.38, green: 0.29, blue: 0.12).opacity(0.55)
+                        : Color(red: 1.0, green: 0.96, blue: 0.83))
+            }
+            .overlay {
+                Circle().strokeBorder(crownGradient, lineWidth: 1)
+            }
+            .shadow(color: gold.opacity(colorScheme == .dark ? 0.28 : 0.18), radius: 2, y: 1)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct NativeGroupMemberRow: View {
     let player: NativeGroupMemberPage.Player
     @Environment(\.colorScheme) private var colorScheme
@@ -226,8 +257,13 @@ private struct NativeGroupMemberRow: View {
             NativePlayerAvatar(playerID: player.id, displayName: player.displayName, refreshID: refreshID)
             VStack(alignment: .leading, spacing: 4) {
                 Text(player.displayName).font(.headline)
-                Text(player.roleLabel).font(.caption)
-                    .foregroundStyle(NativeGroupCategoryPalette.color(for: player.role, colorScheme: colorScheme))
+                HStack(spacing: 6) {
+                    Text(player.roleLabel).font(.caption)
+                        .foregroundStyle(NativeGroupCategoryPalette.color(for: player.role, colorScheme: colorScheme))
+                    if player.role == "owner" {
+                        NativeOwnerCrownMark()
+                    }
+                }
             }
             Spacer(minLength: 0)
             if canReport || canRemove || canAssign {

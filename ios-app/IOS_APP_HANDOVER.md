@@ -15,6 +15,7 @@ release checkout.
 | Functionality | iOS source in the active checkout | Existing API/source location |
 | --- | --- | --- |
 | Pending membership-request counts | `AppDesign.swift` (`NativeNumericBadge`); `NativeGroupRequests.swift` (loader/badge); `NativeCommunityLists.swift` (details row); `PlayTogetherView.swift` and `NativeCommunityLists.swift` (group cards) | Existing authenticated `GET /api/groups/:id/requests` |
+| Owner marker in the group roster | `NativeGroupMembers.swift` (`NativeGroupMemberRow`, `NativeOwnerCrownMark`) | Existing `GET /api/groups/:id/members` role field |
 | Group member totals | `CommunityAPI.swift` (`CommunityGroup.memberCount`); `AppDesign.swift` (`NativeMemberCountBadge`); `NativeCommunityLists.swift` and `PlayTogetherView.swift` (cards/details) | Aggregate query/projection in `functions/lib/groups.ts` on `feature/dual-sport-api-20261206`, carried into `release/api-groups-all-production-aligned-20261209`, restored to Preview on `api/preview-member-count-20261212` commit `8c29b7388c7171e98ddb15938eb118bf815cb120` |
 | API origin selection | `NativeAccount.swift` (`NativeCommunityAPI.origin`) | Debug defaults to `feature-play-together.opencourts.pages.dev`; Release uses `opencourts.us` |
 | Compact main-map toolbar item | `ContentView.swift` (`ViewThatFits` around the Play Together button) | Added in `b8a1b2d`; already present in the active checkout |
@@ -56,6 +57,26 @@ and release boundaries, see the repository
 [deployment architecture](../docs/DEPLOYMENT_ARCHITECTURE.md),
 [deployment workflow](../docs/DEPLOYMENT_WORKFLOW.md), and
 [frontend/backend separation log](../docs/FRONTEND_BACKEND_SEPARATION_LOG.md).
+
+## Owner crown in native group members — December 12, 2026
+
+The dedicated Group members roster now places a compact, gold-gradient crown
+medallion beside the Owner role. The crown is decorative and hidden from
+VoiceOver; the localized Owner text remains the role announcement. It appears
+only when the existing server-provided role is `owner`. Co-owner, Organizer,
+Member, and Legacy Admin have no crown and retain their existing role colors.
+The existing member-list endpoint and authorization checks are unchanged.
+
+Changed Swift file: `ios-app/NativeGroupMembers.swift`. This is an iOS-only UI
+change on `feature/ios-contextual-badges-20261212`, the version 2.0.9 (build 16)
+candidate. An unsigned Debug iOS Simulator build using Xcode 27.2 completed
+successfully with `xcodebuild -project ios-app/ios-app.xcodeproj -scheme ios-app
+-destination 'generic/platform=iOS Simulator' -derivedDataPath
+/private/tmp/opencourts-ios-crown-derived CODE_SIGNING_ALLOWED=NO build`.
+CoreSimulatorService is currently unavailable (`simctl list devices available`
+returned connection refused), so the app could not be installed or visually
+inspected in the simulator. No archive, TestFlight upload, App Store submission,
+API, backend, website, Android, database, or permission change was made.
 
 ## Membership request count candidate — December 12, 2026
 
