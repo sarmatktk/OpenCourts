@@ -10,8 +10,10 @@ the [analysis log](IOS_PERFORMANCE_ANALYSIS_HANDOFF.md) contains historical evid
 The canonical iOS checkout includes the focused pending membership-request
 count change on `feature/ios-performance-reconciled-20261201` at base
 `a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`. Xcode target `ios-app` is set to
-version 2.0.9 (16); 2.0.8 (15) was previously submitted, while build 16 remains
-local and has not been uploaded or submitted. Existing request API responses
+version 2.0.9 (16) on pushed branch
+`feature/ios-contextual-badges-20261212` (source commit
+`25e7ddc1aca0086831a54109848aab86ae68c7bc`); 2.0.8 (15) was previously
+submitted. Build 16 has not been uploaded or submitted. Existing request API responses
 provide per-group counts to already-authorized owners/co-owners/organizers/admins.
 The badge appears on group details and compact group cards, hides zero/failure/
 unauthorized states, and does not clear on viewing. Existing detail foreground/
@@ -38,7 +40,8 @@ rechecked read-only and returned two groups with `memberCount` values 7 and 3.
 The Release app uses `https://opencourts.us`; the existing iOS model/cards already
 consume that field. No Production API or database change is needed for the member
 count display. The owner will submit build 2.0.9 (16) from
-`feature/ios-contextual-badges-20261212`; this task did not archive, upload,
+`feature/ios-contextual-badges-20261212` (source commit
+`25e7ddc1aca0086831a54109848aab86ae68c7bc`); this task did not archive, upload,
 or submit it. This endpoint check is not a new UI run of build 16. See the
 [release handover](IOS_APP_HANDOVER.md#209-16-member-count-release-compatibility--december-12-2026)
 and [separation log](../docs/FRONTEND_BACKEND_SEPARATION_LOG.md#2026-12-12--production-member-count-compatibility-recheck-for-ios-release).

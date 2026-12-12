@@ -4,42 +4,46 @@ Current native release status: see the December 12 build 2.0.9 (16) compatibilit
 
 ## Current iOS source map — December 12, 2026
 
-Use this map before searching other branches. The active Xcode checkout is
+Use this map before searching other branches. The canonical Xcode checkout remains
 `feature/ios-performance-reconciled-20261201` at
-`a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`. The App Store candidate changes
-are being prepared on `feature/ios-contextual-badges-20261212`; that is the
-branch for version 2.0.9 (build 16). The canonical checkout also has the
-working changes locally. The separate recovery/dual-sport tree is not the
+`a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`. The App Store candidate is now
+published on `feature/ios-contextual-badges-20261212`, source commit
+`25e7ddc1aca0086831a54109848aab86ae68c7bc`; this is the branch for version
+2.0.9 (build 16). The separate recovery/dual-sport tree is not the
 release checkout.
 
 | Functionality | iOS source in the active checkout | Existing API/source location |
 | --- | --- | --- |
 | Pending membership-request counts | `AppDesign.swift` (`NativeNumericBadge`); `NativeGroupRequests.swift` (loader/badge); `NativeCommunityLists.swift` (details row); `PlayTogetherView.swift` and `NativeCommunityLists.swift` (group cards) | Existing authenticated `GET /api/groups/:id/requests` |
-| Group member totals | `CommunityAPI.swift` (`CommunityGroup.memberCount`); `AppDesign.swift` (`NativeMemberCountBadge`); `NativeCommunityLists.swift` and `PlayTogetherView.swift` (cards/details) | Aggregate query/projection in `functions/lib/groups.ts` on `feature/dual-sport-api-20261206`, carried into `release/api-groups-all-production-aligned-20261209` |
+| Group member totals | `CommunityAPI.swift` (`CommunityGroup.memberCount`); `AppDesign.swift` (`NativeMemberCountBadge`); `NativeCommunityLists.swift` and `PlayTogetherView.swift` (cards/details) | Aggregate query/projection in `functions/lib/groups.ts` on `feature/dual-sport-api-20261206`, carried into `release/api-groups-all-production-aligned-20261209`, restored to Preview on `api/preview-member-count-20261212` commit `8c29b7388c7171e98ddb15938eb118bf815cb120` |
 | API origin selection | `NativeAccount.swift` (`NativeCommunityAPI.origin`) | Debug defaults to `feature-play-together.opencourts.pages.dev`; Release uses `opencourts.us` |
 | Compact main-map toolbar item | `ContentView.swift` (`ViewThatFits` around the Play Together button) | Added in `b8a1b2d`; already present in the active checkout |
 | Groups-page toolbar | `PlayTogetherView.swift` (`CommunityToolbar`) | The Groups screenshot’s Courts/sport/inbox/account toolbar is separate; its leading/trailing items still use fixed widths. No separate compact Groups-toolbar patch was found in the branch named `fix/ios-compact-court-toolbar-20261209` (that ref points to `147dbc9`). |
 
 The member-total display was already in the native code. At investigation time,
 Debug/Preview omitted the field; the existing aggregate was present on the
-later release-aligned API source branch and was restored to Preview on Dec 12 (see below). Production Worker version
+later release-aligned API source branch and was restored to Preview on Dec 12
+(see below). Production Worker version
 `02527dd8-1ae3-40fe-af44-094bb4ce8da2` was recorded December 9, but its exact
-source revision was not correlated. The live-app screenshots show member totals;
-verify them in the Release archive before marking that path accepted. Do not
+source revision was not correlated. A fresh read-only Production query on
+December 12 returned `memberCount` values 7 and 3, confirming API compatibility
+for the Release app. Simulator/physical visual acceptance of build 2.0.9 (16)
+remains separate from this API payload check. Do not
 port API/schema or dual-sport changes into this iOS release branch as part of the
 badge task.
 
 ### iOS branch and version map — December 12, 2026
 
-- `feature/ios-contextual-badges-20261212` is the release branch for the new
-  native membership-request badge. Its App Store version is **2.0.9 (16)**.
+- `feature/ios-contextual-badges-20261212` is the pushed release branch for the
+  new native membership-request badge (source commit `25e7ddc1`). Its App Store
+  version is **2.0.9 (16)**.
   This is the branch to build for the owner’s planned App Store submission.
 - `feature/ios-performance-reconciled-20261201` at `a0e8e95` is the reconciled
   base branch, not the 2.0.9 release branch.
 - `feature/ios-contextual-badges-current-20261212` at `147dbc9` is an older
   candidate/base and does not contain the current 2.0.9 (16) version change.
-- `api/preview-member-count-20261212` carries the separate Preview Worker
-  projection fix. It is not the App Store app branch; Production already returns
+- `api/preview-member-count-20261212` is the separately pushed API branch
+  (source commit `8c29b7388c7171e98ddb15938eb118bf815cb120`) carrying the Preview Worker projection fix. It is not the App Store app branch; Production already returns
   the field, so that Preview change is not required for the Release app.
 
 The compact toolbar change at `ContentView.swift` does not apply to the Groups-page
@@ -56,10 +60,12 @@ and release boundaries, see the repository
 ## Membership request count candidate — December 12, 2026
 
 The canonical iOS checkout now contains the targeted membership-request count
-change on `feature/ios-performance-reconciled-20261201`, based at
+change on `feature/ios-contextual-badges-20261212`, committed as
+`25e7ddc1aca0086831a54109848aab86ae68c7bc` and pushed to `origin`. The source
+was based on `feature/ios-performance-reconciled-20261201` at
 `a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`. Xcode target `ios-app` remains
 marketing version 2.0.9 and is set to build 16; build 15 (2.0.8) was previously
-submitted for review. Version 2.0.9 (16) is the App Store candidate on
+submitted for review. Version 2.0.9 (16) is the App Store candidate on the pushed branch
 `feature/ios-contextual-badges-20261212`; it has not been uploaded or submitted.
 
 The shared `NativeNumericBadge` reuses the Discussions count appearance. Pending
@@ -72,8 +78,9 @@ the indicator on request failure/loading or when the existing owner/co-owner/
 organizer/admin permission check does not allow request management. Opening the
 requests screen does not clear the count. Detail refresh on return/foreground and
 request-screen load/approve/decline updates keep visible surfaces in sync; card
-counts load with the existing card lifecycle. No endpoint, API handler, backend,
-database, website, Android, or authorization rule changed.
+counts load with the existing card lifecycle. The iOS work did not change an endpoint, database, website, Android app, or
+authorization rule. The separate Preview API field restoration is recorded
+below; Production already returned the field.
 
 Related existing attention indicators were reviewed: game detail already shows
 organizer join-request counts and pending guest-request status; Inbox already has
@@ -132,8 +139,9 @@ API supplies the field used by the candidate. No Production backend, database,
 permission, or iOS source change is required for member totals in this app build.
 The Preview Worker correction is Debug-environment-only.
 
-The owner intends to submit build 2.0.9 (16). This task did not create an
-archive, upload to App Store Connect, submit the build, or release it. The API
+The owner intends to submit build 2.0.9 (16) from the pushed branch above. This
+task did not create an archive, upload to App Store Connect, submit the build,
+or release it. The API
 check is response-compatibility evidence; a new TestFlight or simulator visual
 run of build 16 was not performed here. Current Preview deployment, exact test
 results, and source worktree are recorded in the

@@ -3,7 +3,9 @@
 ## Current release status — December 12, 2026
 
 - Live App Store version remains **2.0.7**. The active native candidate is
-  **2.0.9 (16)**, on branch `feature/ios-contextual-badges-20261212`, bundle ID `us.opencourts.ios`. Build 15 (2.0.8) was previously
+  **2.0.9 (16)**, on pushed branch `feature/ios-contextual-badges-20261212`
+  (source commit `25e7ddc1aca0086831a54109848aab86ae68c7bc`), bundle ID
+  `us.opencourts.ios`. Build 15 (2.0.8) was previously
   submitted to Apple; build 16 (2.0.9) remains local. The owner plans to submit
   build 2.0.9 (16) from the named branch. This agent has not archived, uploaded, submitted, or released it.
 - Xcode BuildProject passed for 2.0.9 (16) on December 12 (log: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/BuildProject/BuildProject-Log-20261212-161248.txt`). Simulator visual verification
@@ -20,8 +22,8 @@
   build 2.0.9 (16)’s member-count contract. No Production API/database change is needed.
   Detailed evidence: [deployment architecture](DEPLOYMENT_ARCHITECTURE.md),
   [separation log](FRONTEND_BACKEND_SEPARATION_LOG.md), and the
-  [iOS release handover](../ios-app/IOS_APP_HANDOVER.md#208-16-member-count-release-compatibility--december-12-2026).
-- This is a native release handoff, not an API release. Do not mark 2.0.8 live
+  [iOS release handover](../ios-app/IOS_APP_HANDOVER.md#209-16-member-count-release-compatibility--december-12-2026).
+- This is a native release handoff, not an API release. Do not mark 2.0.9 live
   until Apple approves and releases it. The owner handles App Store submission.
 - Older entries below remain dated evidence; use this current status block and
   the linked [Production issue handover](PRODUCTION_ISSUE_HANDOVER.md) for the
