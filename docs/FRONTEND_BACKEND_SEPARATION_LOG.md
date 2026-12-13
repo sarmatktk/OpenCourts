@@ -558,3 +558,12 @@ A submodule separates source history, but Cloudflare Pages would still package t
   deployment `ce04c2af.opencourts.pages.dev` remains the website rollback point.
 - Native source/docs separately pushed as `475763b` on `feature/play-together`,
   version 2.0.4/build 11; Xcode build passed. No App Store upload was performed.
+
+
+### 2026-12-12 — Group role UI Production candidate; Pages publish not completed
+
+- Isolated only the website Owner crown/role colors/confirmation-dialog changes from the broader `feature/play-together` branch. The focused source commits are `b9dbe64`, `17b9a30`, and `b0275c2`; current candidate main commit before this handoff update was `da126f3`. Source scope is `src/GroupDetails.tsx`, `src/play-together.css`, and `src/FocusedConfirmation.tsx`; no Worker, API handler, migration, or authorization change.
+- Preview served `feature/play-together` commit `81598182fa12d7b1a4dda506eb2cd95f4f4678cb`, assets `index-CWQsAloa.js` and `index-C5wzIDvb.css`; the group route and unauthenticated API health returned HTTP 200.
+- `npm ci` and `npm run build:frontend:release` passed; the static-only candidate was `index-BvNmhULq.js` and `index-C5wzIDvb.css`, with no Functions/Worker entry point.
+- The guarded Production deploy was attempted from a clean main checkout after explicit owner authorization. It stopped at the read-only Wrangler deployment-status check because no `CLOUDFLARE_API_TOKEN` was present. Pages upload was never reached, and no Production deployment ID exists for this candidate. The Production site continues serving deployment `39627ead-53e2-4223-a707-a4f698524f01`; Production `GET /api/auth/me` returned HTTP 200.
+- To resume, configure the Cloudflare token through the approved secure local environment, rebuild `dist-frontend` from the then-current clean `main`, and run the guarded command in `DEPLOYMENT_WORKFLOW.md`. Do not use the Sites plugin or alter the API Worker for this static-only release.

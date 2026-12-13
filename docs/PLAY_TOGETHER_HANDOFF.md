@@ -3222,3 +3222,10 @@ The Production release candidate contains only the reviewed group-management UI 
 Source files: `src/GroupDetails.tsx`, `src/play-together.css`, and `src/FocusedConfirmation.tsx`. The changes were isolated from the broader `feature/play-together` history and brought to current `main` as source commits `b9dbe64`, `17b9a30`, and `b0275c2`; unrelated feature-branch commits were excluded.
 
 Preview review: `https://feature-play-together.opencourts.pages.dev` served JavaScript `index-CWQsAloa.js` and CSS `index-C5wzIDvb.css`; `/play-together/groups` returned HTTP 200 and the unauthenticated Preview API health request `/api/auth/me` returned HTTP 200. Production publication and its deployment ID are recorded in the deployment architecture after release.
+
+
+### December 12, 2026 — Production publication status
+
+The three scoped source commits (`b9dbe64`, `17b9a30`, `b0275c2`) and candidate handoff were pushed to `main` as `da126f3`. `npm ci` reported zero vulnerabilities; `npm run build:frontend:release` passed TypeScript and Vite and prepared the static-only artifact. Candidate assets: `index-BvNmhULq.js` (SHA-256 `58056753df2f6d39b721975018fdd6ca74341fa3cbeb48e620f3e28a97aca05c`) and `index-C5wzIDvb.css` (SHA-256 `8eb81530138de1a9066fa1dce3ea6f001683da3dd5dafad128bc5e6067908d73`). The generated artifact contains no `functions/` or `_worker.js`.
+
+Production publication is **pending**. The guarded command was invoked on clean `main` with the required authorization value, but Wrangler stopped before upload because `CLOUDFLARE_API_TOKEN` is not configured in the execution environment. No Production Pages deployment was made. The live site still serves the December 11 deployment `39627ead-53e2-4223-a707-a4f698524f01` and assets `index-DjgtqZYy.js` / `index-CGrxcOgY.css`; Production `GET /api/auth/me` returned HTTP 200. Resume from clean `main` using the documented guarded command after providing the token through the secure local environment.

@@ -1,6 +1,6 @@
 # OpenCourts deployment architecture
 
-**Current as of December 11, 2026.** This is the short operational handoff for
+**Current as of December 12, 2026.** This is the short operational handoff for
 agents and maintainers. For the full migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
@@ -24,6 +24,16 @@ Cloudflare deploys the website and API as separate products:
   `dist-preview/` artifact. Its one Pages middleware file forwards `/api/*` to
   `opencourts-api-preview`, which uses the isolated `opencourts-dev` D1 database
   and development media resources. Do not point Preview at Production data.
+  On December 12, the alias served Preview source branch `feature/play-together`
+  commit `81598182fa12d7b1a4dda506eb2cd95f4f4678cb`, including the group role
+  roster and confirmation-dialog changes. The served assets were
+  `index-CWQsAloa.js` (SHA-256
+  `ac93252059e553b03590de3a4d8c00f23c517c68c574512fab41d00ed090a26b`) and
+  `index-C5wzIDvb.css` (SHA-256
+  `8eb81530138de1a9066fa1dce3ea6f001683da3dd5dafad128bc5e6067908d73`). The
+  group route and unauthenticated Preview API health route returned HTTP 200.
+  Preview contains a broader feature-branch history; only the three reviewed
+  group-role UI commits were selected for Production.
 - **Android:** the TWA displays the website, so website asset changes appear
   after refresh/reopen. Native wrapper changes still need their own signed
   Android release.
@@ -52,6 +62,17 @@ shared handler code.
   `d49ffaf85f626364bc9d5e9cb74251c1e1c3888c76eb0179af951619e9b18db1`). The
   immediate Pages rollback target is
   `6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3` (source `f41376b`).
+
+  The December 12 group-role UI candidate is pushed to `main`; its focused
+  source commits are `b9dbe64`, `17b9a30`, and `b0275c2` (documentation
+  candidate commit `da126f3`). This is not a Pages deployment: the guarded
+  release attempt stopped at Wrangler authentication because
+  `CLOUDFLARE_API_TOKEN` is unavailable in the execution environment. No new
+  Pages deployment was created. `opencourts.us` continued serving the above
+  Production assets and `GET /api/auth/me` returned HTTP 200. No Worker,
+  database, secret, or authorization changes were made. Resume only from a
+  clean `main` checkout after the token is supplied through the approved secure
+  environment, using the documented `deploy:pages:assets` command.
 - API Worker active version: `02527dd8-1ae3-40fe-af44-094bb4ce8da2`, deployed
   from API-only commit `6423590` on
   `release/api-groups-all-production-aligned-20261209`, based on the previously
