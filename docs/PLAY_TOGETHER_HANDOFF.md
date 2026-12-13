@@ -1,3 +1,14 @@
+## Group role visuals and dialog — Production release December 12, 2026
+
+The latest website release is live from `main` source commit `22bfb25` in
+Pages deployment `d176989a-5a56-493c-8f7b-5731ba071f53`. It adds the group Owner
+crown, distinct Owner/Co-owner/Organizer role colors, and the refined role
+confirmation dialog. Wrangler OAuth authentication was renewed before the
+guarded static-only deploy. Production `/`, `/play-together/groups`, and
+`/api/auth/me` returned HTTP 200. No Worker, database, or authorization changes
+were made. Asset hashes, rollback target, and authentication recovery steps
+are in `DEPLOYMENT_ARCHITECTURE.md` and `DEPLOYMENT_WORKFLOW.md`.
+
 ## Desktop layout and game status — Production release December 11, 2026
 
 The latest reviewed website UI is live on Production from `main` commit
