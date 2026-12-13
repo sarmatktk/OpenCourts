@@ -7,9 +7,10 @@ Current native release status: see the December 12 build 2.0.9 (16) compatibilit
 Use this map before searching other branches. The canonical Xcode checkout remains
 `feature/ios-performance-reconciled-20261201` at
 `a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`. The App Store candidate is now
-published on `feature/ios-contextual-badges-20261212`, source commit
-`25e7ddc1aca0086831a54109848aab86ae68c7bc`; this is the branch for version
-2.0.9 (build 16). The separate recovery/dual-sport tree is not the
+published on `feature/ios-contextual-badges-20261212`, current source commit
+`f81b30704549d84b242b6ac9d6b0ce840024e4d1`; this is the branch for version
+2.0.9 (build 16). The membership request badge originated at `25e7ddc1` and
+the Owner crown at `76ad3f5`. The separate recovery/dual-sport tree is not the
 release checkout.
 
 | Functionality | iOS source in the active checkout | Existing API/source location |
@@ -19,7 +20,7 @@ release checkout.
 | Group member totals | `CommunityAPI.swift` (`CommunityGroup.memberCount`); `AppDesign.swift` (`NativeMemberCountBadge`); `NativeCommunityLists.swift` and `PlayTogetherView.swift` (cards/details) | Aggregate query/projection in `functions/lib/groups.ts` on `feature/dual-sport-api-20261206`, carried into `release/api-groups-all-production-aligned-20261209`, restored to Preview on `api/preview-member-count-20261212` commit `8c29b7388c7171e98ddb15938eb118bf815cb120` |
 | API origin selection | `NativeAccount.swift` (`NativeCommunityAPI.origin`) | Debug defaults to `feature-play-together.opencourts.pages.dev`; Release uses `opencourts.us` |
 | Compact main-map toolbar item | `ContentView.swift` (`ViewThatFits` around the Play Together button) | Added in `b8a1b2d`; already present in the active checkout |
-| Groups-page toolbar | `PlayTogetherView.swift` (`CommunityToolbar`) | The Groups screenshot’s Courts/sport/inbox/account toolbar is separate; its leading/trailing items still use fixed widths. No separate compact Groups-toolbar patch was found in the branch named `fix/ios-compact-court-toolbar-20261209` (that ref points to `147dbc9`). |
+| Compact Play Together toolbar | `PlayTogetherView.swift` (`CommunityToolbar`) | On compact horizontal size classes, the shared toolbar tightens the plus-to-Courts gap and Courts-label padding; the map icon and “Courts” text remain. Implemented in `f81b307` on the 2.0.9 release branch. |
 
 The member-total display was already in the native code. At investigation time,
 Debug/Preview omitted the field; the existing aggregate was present on the
@@ -35,9 +36,10 @@ badge task.
 
 ### iOS branch and version map — December 12, 2026
 
-- `feature/ios-contextual-badges-20261212` is the pushed release branch for the
-  new native membership-request badge (source commit `25e7ddc1`). Its App Store
-  version is **2.0.9 (16)**.
+- `feature/ios-contextual-badges-20261212` is the pushed 2.0.9 release branch.
+  It includes the native membership-request badge (`25e7ddc1`), Owner crown
+  (`76ad3f5`), and compact shared toolbar spacing (`f81b307`). Its App Store
+  version remains **2.0.9 (16)**.
   This is the branch to build for the owner’s planned App Store submission.
 - `feature/ios-performance-reconciled-20261201` at `a0e8e95` is the reconciled
   base branch, not the 2.0.9 release branch.
@@ -2815,4 +2817,4 @@ backend rules. Group role/member-management screens were not changed.
 
 On compact horizontal size classes, `CommunityToolbar` reduces the gap between the create (`+`) and Courts actions and the horizontal padding around the Courts label. The map icon and visible “Courts” text remain present, with the same navigation action. Regular-width layouts keep their prior spacing. This toolbar is shared across the Play Together community screens, including Feed, Find Games, Groups, My Games, and Players.
 
-The change is included on release branch `feature/ios-contextual-badges-20261212` for version 2.0.9 (build 16); it changes no API, authorization, or version/build setting. The updated source was built and visually checked on the iPhone simulator from the canonical checkout; the screenshot showed “Courts” and the pickleball paddle fully visible without overlap: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/DeviceInteractionSynthesize/Verify Compact Play Together Toolbar-18_52_30_505-screenshot.png`.
+The change is included in code commit `f81b30704549d84b242b6ac9d6b0ce840024e4d1` on release branch `feature/ios-contextual-badges-20261212` for version 2.0.9 (build 16); it changes no API, authorization, or version/build setting. The updated source was built and visually checked on the iPhone simulator from the canonical checkout; the screenshot showed “Courts” and the pickleball paddle fully visible without overlap: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/DeviceInteractionSynthesize/Verify Compact Play Together Toolbar-18_52_30_505-screenshot.png`.
