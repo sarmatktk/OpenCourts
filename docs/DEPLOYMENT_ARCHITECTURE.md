@@ -66,13 +66,17 @@ shared handler code.
   The December 12 group-role UI candidate is pushed to `main`; its focused
   source commits are `b9dbe64`, `17b9a30`, and `b0275c2` (documentation
   candidate commit `da126f3`). This is not a Pages deployment: the guarded
-  release attempt stopped at Wrangler authentication because
-  `CLOUDFLARE_API_TOKEN` is unavailable in the execution environment. No new
-  Pages deployment was created. `opencourts.us` continued serving the above
-  Production assets and `GET /api/auth/me` returned HTTP 200. No Worker,
-  database, secret, or authorization changes were made. Resume only from a
-  clean `main` checkout after the token is supplied through the approved secure
-  environment, using the documented `deploy:pages:assets` command.
+  release attempt stopped at Wrangler authentication. The local Wrangler OAuth
+  session had expired; the interactive browser login was launched, but this
+  execution could not complete its browser callback. No new Pages deployment
+  was created. `opencourts.us` continued serving the above Production assets
+  and `GET /api/auth/me` returned HTTP 200. No Worker, database, secret, or
+  authorization changes were made. Resume by completing `npx wrangler login`
+  in the release environment, verifying `npx wrangler whoami`, then rebuilding
+  from the current clean `main` and running the documented
+  `deploy:pages:assets` command. A Cloudflare token is only needed for a
+  non-interactive/automated environment and must be supplied through approved
+  secret handling; it must never be copied into chat or documentation.
 - API Worker active version: `02527dd8-1ae3-40fe-af44-094bb4ce8da2`, deployed
   from API-only commit `6423590` on
   `release/api-groups-all-production-aligned-20261209`, based on the previously

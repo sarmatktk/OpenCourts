@@ -33,11 +33,26 @@ checked during the separate Worker release from its Wrangler config.
    `wrangler pages deploy` from the repository root.
 4. Only after Preview review and explicit Production authorization, merge the
    reviewed frontend-only commit to `main`.
-5. In the clean `main` checkout, run `npm run build:frontend:release` and
+5. Before building, verify Wrangler authentication with `npx wrangler whoami`.
+   For a local release, authenticate with `npx wrangler login` and complete the
+   Cloudflare browser authorization. `whoami` must succeed in the same local
+   environment that will run the deploy command. Wrangler's saved OAuth session
+   can expire; pushing code or deploying the API does not refresh that local
+   session. Do not paste tokens into chat or commit them. For automation, use a
+   narrowly scoped Cloudflare API token provided through the approved secret
+   manager/environment.
+6. In the clean `main` checkout, run `npm run build:frontend:release` and
    review the candidate under `dist-frontend/`.
-6. Run `ALLOW_PRODUCTION_PAGES_ASSET_DEPLOY=opencourts.us npm run deploy:pages:assets`.
-7. Confirm the new Pages deployment serves the changed pages and that
+7. Run `ALLOW_PRODUCTION_PAGES_ASSET_DEPLOY=opencourts.us npm run deploy:pages:assets`.
+8. Confirm the new Pages deployment serves the changed pages and that
    `https://opencourts.us/api/auth/me` remains healthy.
+
+If the guarded command fails at Wrangler authentication, no Pages upload has
+started. Do not change the Worker, database, or Production configuration to
+work around an expired local login. Complete `npx wrangler login`, verify with
+`npx wrangler whoami`, then rebuild from the current clean `main` and rerun the
+guarded command. The login is local developer tooling state and is not part of
+the deployed application.
 
 The deploy command refuses feature branches, dirty checkouts, missing API
 health, and a missing active Worker. It does not run automatically on push.
