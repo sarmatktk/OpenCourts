@@ -59,7 +59,7 @@ checklist](../docs/PLAY_TOGETHER_RELEASE_CHECKLIST.md).
 
 The website compatibility checkpoint below is historical as of December 1; see
 [the website/API compatibility report](../docs/WEB_BACKEND_PERFORMANCE_COMPATIBILITY.md).
-Website Preview remains deployed at
+At that December 1 checkpoint, website Preview was deployed at
 `https://feature-play-together.opencourts.pages.dev` (Pages deployment
 `45f04849-3925-46e0-9af2-9df5168fb369`, asset `index-Cg1CaqRI.js`). The Dec 1
 Preview API checkpoint below is historical and superseded for the member-count

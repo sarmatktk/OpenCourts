@@ -7,6 +7,11 @@
 For the concise current architecture, safe future release steps and rollback
 procedure, read [DEPLOYMENT_ARCHITECTURE.md](DEPLOYMENT_ARCHITECTURE.md).
 This file retains the full dated investigation and migration activity log.
+The dated native boundary check, migration sequence and activity entries below
+are historical evidence, including their “current,” “pending” and “not deployed”
+claims. For current deployment identities use the architecture snapshot; for
+current native branch/build/submission status use the [iOS handover](../ios-app/IOS_APP_HANDOVER.md).
+The workflow, not historical commands in this log, governs new releases.
 
 ## Native iOS release boundary check — December 9, 2026
 
@@ -83,7 +88,7 @@ A submodule separates source history, but Cloudflare Pages would still package t
 ## Planned migration sequence
 
 1. **Record current state and design** — this document and the Production issue handover. Read-only inspection only.
-2. **Build and deploy an API Worker adapter** — **done:** `backend/api-worker.ts` dispatches all existing API handler paths while preserving request URL, cookies, headers, body, `waitUntil` behavior, environment gates, and error handling. `backend/wrangler.jsonc` declares separate Preview/Production environments; the latest Production Worker version is `bf43e899-04ff-4ac0-b9ff-836003957db4`. No credentials or secret values are in Git.
+2. **Build and deploy an API Worker adapter** — **done:** `backend/api-worker.ts` dispatches all existing API handler paths while preserving request URL, cookies, headers, body, `waitUntil` behavior, environment gates, and error handling. `backend/wrangler.jsonc` declares separate Preview/Production environments; the Production Worker version at that migration checkpoint was `bf43e899-04ff-4ac0-b9ff-836003957db4`. No credentials or secret values are in Git.
 3. **Prepare isolated Preview** — bind only Preview resources and Preview secrets, deploy under a Worker Preview hostname, and verify representative public endpoints and signed-out auth behavior. Do not use Production accounts or mutate real user data. **Done for initial Preview:** Worker deployed with `workers_dev:false`; the Pages Preview bridge points to it; read-only `/api/auth/me` and `/api/courts` both returned 200 through the stable Preview alias. Broader auth and feature validation remains open.
 4. **Prepare Production Worker without routing traffic** — **completed as a historical pre-cutover stage:** Production D1/R2/service/AI bindings, runtime variables and seven API secrets were provisioned. `APNS_PRIVATE_KEY` was excluded because it belongs to the independent APNs sender. Wrangler dry-run resolved the Production bindings. The Worker was initially deployed with no public target before the route cutover.
 5. **Record the cutover baseline** — **completed:** the prior Pages deployment and signed-out API health were recorded, then the API route and rollback dependencies were reviewed before cutover. No API data writes or schema changes were part of this step.
@@ -791,3 +796,112 @@ A submodule separates source history, but Cloudflare Pages would still package t
   drop or apply them wholesale. The API compatibility branch
   `test/web-api-compatibility-20261201` is local-only at
   `9bb1e199f3722c39ef6b5cbeb586bc55e3ef595f`; it was not pushed or deployed.
+
+### 2026-12-12 — iOS Debug group-member-count regression investigation
+
+- Owner reports that an earlier iOS Debug run showed group member totals, while
+  the current Debug build does not. The shared Xcode scheme selects Debug for
+  Run and has no `OPENCOURTS_NATIVE_API_ORIGIN` override. `NativeCommunityAPI.origin`
+  has defaulted Debug to `https://feature-play-together.opencourts.pages.dev`
+  since November 21; Release uses `https://opencourts.us`.
+- Read-only `npx wrangler deployments status --env preview` found active Preview
+  Worker `1ed65ff3-084d-4e05-ac33-fe41369b3077`, created 2026-12-09 23:28 UTC.
+  `npx wrangler versions list --env preview` lists uploads from Dec 5–9; version
+  metadata reports `Source: Unknown`. The prior documented Preview Worker
+  `c7e76fd8-af63-4f8e-82d3-46bfff80193e` was from Dec 1. The current Production
+  Worker is `02527dd8-1ae3-40fe-af44-094bb4ce8da2`, created Dec 9 15:37 UTC; its
+  metadata also reports unknown source.
+- Read-only public `GET /api/groups?q=tennis` on Dec 12 returned one Preview group
+  without `memberCount`; Production returned two groups with `memberCount` values
+  7 and 3. The existing aggregate implementation is in API commit `4dd16bb`
+  (`feature/dual-sport-api-20261206`) and later release-aligned source commit
+  `6423590` (`release/api-groups-all-production-aligned-20261209`). The current
+  Preview response does not match that implementation's contract.
+- This confirms the current Debug Preview response is missing the field and
+  Production returns it. A Preview/API regression is the leading explanation
+  for the difference from the owner's earlier Debug run, but the specific
+  deployment that changed behavior cannot be established: the earlier working
+  Debug origin/version was not recorded, and Wrangler cannot correlate the
+  currently deployed Preview Worker to a source commit. The API origin source
+  has not changed in the current iOS history since Nov 21.
+- On Dec 12 the owner authorized a Preview API fix. A separate clean worktree
+  at `/private/tmp/opencourts-api-preview-member-count-20261212` was created on
+  local branch `api/preview-member-count-20261212`, based on
+  `a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`. Only the existing scalar count
+  projection was restored in `functions/lib/groups.ts`; tests cover public and
+  private previews, `/mine`, detail, approved/active player filtering, absence
+  of member identities, and count reduction after leaving. Test setup was
+  aligned with existing code by including migration `0043_player_last_active.sql`
+  and marking the test environment as Preview. No production source, migration,
+  authorization rule, request handler, or iOS file was changed.
+- Verification: `npm run typecheck:api` passed; `git diff --check` passed; focused
+  count tests passed 2/2. The full `tests/groups.test.ts` run had 194 passing and
+  8 unrelated existing failures (notification cleanup, ZIP/city search,
+  waitlist, series management and standalone participation notification).
+- Preview deployment command `npx wrangler deploy --env preview --config
+  backend/wrangler.jsonc` succeeded. New Worker version is
+  `4fe79533-2534-4dd3-9656-570b377d3436`. Read-only public verification of
+  `GET /api/groups?q=tennis` returned one group, one `memberCount` field, and
+  value `4`. No D1 migration was pending or applied. Production was not changed.
+- Debug continues to call the same Preview origin. The owner should reload the
+  Debug app to fetch the new payload; member totals should now appear where the
+  existing iOS cards display non-nil `memberCount`. The earlier working Worker
+  version is still unknown. API source is committed as
+  `8c29b7388c7171e98ddb15938eb118bf815cb120` and pushed to
+  `origin/api/preview-member-count-20261212`. It has not been merged into a
+  deployment/release branch.
+
+
+### 2026-12-12 — Production member-count compatibility recheck for iOS release
+
+- After the Preview Worker fix, a fresh read-only Production request to
+  `https://opencourts.us/api/groups?q=tennis` returned two groups; both include
+  `memberCount`, with observed values 7 and 3. The earlier live iOS screenshot
+  also showed these totals. No Production request was mutated and no Production
+  Worker, Pages deployment, database, or configuration was changed.
+- Current iOS Release source points at `https://opencourts.us` and its group
+  model/cards already decode and render `memberCount`. The 2.0.9 (16) candidate on
+  `feature/ios-contextual-badges-20261212` (source commit
+  `25e7ddc1aca0086831a54109848aab86ae68c7bc`) therefore uses a field already
+  returned by the live Production API; a Production backend change is not
+  required for this client-side release.
+- The iOS branch was pushed to `origin/feature/ios-contextual-badges-20261212`.
+  The owner will handle App Store submission. No archive, upload, submission,
+  or release was performed by this task. This compatibility check is limited to
+  the public group-list response and does not claim a new TestFlight or device
+  run of build 16.
+
+### 2026-12-12 — Agent instructions and documentation maintenance
+
+- Documentation-only candidate: `docs/agent-handoff-rules-20261212`, based on
+  `a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`. Adds the task checklist,
+  authority map, mandatory feature/push handoff updates and history labels.
+  Preserves all existing release and authorization safeguards.
+- Isolated task edits from pre-existing canonical changes; no native/API/web
+  source, database, secrets or deployment configuration entered this change.
+  Canonical checkout/index and existing worktrees remain in place.
+- Verification: task-scoped diff reviewed, added link targets checked and
+  `git diff --check` passed. No application build required for documentation.
+- Owner-authorized push succeeded; remote branch tip verified as
+  `8b775e5f1d0df115c4a6d4455c9cde727ce68e1c`. This follow-up records that confirmed push.
+  This branch is documentation for review, not a deployable release or a fresh
+  live status audit. Other product branches have not received these instructions.
+  Automatic branch Preview publishing may run; its result is not yet verified.
+
+### 2026-12-12 — Organized preservation and single native release branch
+
+- Owner authorized preserving remaining work and requested one iOS build branch.
+  `feature/ios-contextual-badges-20261212` is the sole 2.0.9 (16) build/archive
+  entry point. Native source was already published at `9f005763105a8dbe8a38e1334b25ee9ef1e74eec`;
+  remaining Courts accessibility label preserved at `903eb9e` and consolidated
+  with the current documentation here. No cross-branch patch is needed to build.
+- Archive branch `archive/ios-assets-recovery-20261212` preserves 114 assets,
+  renderers, historical notes and Swift validation fixture; excludes generated
+  `.build` and raw diagnostic text. Final PNG validator passed; text credential
+  pattern scan passed. Recovery notes are historical, not release instructions.
+- Xcode BuildProject passed in 17.804 seconds with no errors on matching native
+  source. Diff whitespace checks passed after removing one fixture EOF blank.
+  Canonical checkout, index, stashes and pre-existing worktrees preserved.
+- No Production deployment, migration, native archive or store upload. Automatic
+  branch Preview outcomes are unverified and do not establish release acceptance.
+  Push outcome and exact commit will be recorded after remote confirmation.

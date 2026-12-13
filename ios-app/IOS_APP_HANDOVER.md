@@ -2828,5 +2828,21 @@ Courts button accessibility label. No other native source/version changes are
 needed: those already match the published candidate. Xcode BuildProject passed
 on the canonical source December 12 (17.804 seconds, no errors); all seven
 compared Swift files match this candidate. Spoken VoiceOver and signed archive
-acceptance were not run. Push is authorized; remote confirmation follows.
+acceptance were not run. Initial preservation push confirmed as `903eb9e`; this change is being consolidated into the single release branch.
 No App Store upload, deployment, migration or release is part of this task.
+
+## Single iOS release entry point — December 12, 2026
+
+Build and archive **only `feature/ios-contextual-badges-20261212`** for
+version **2.0.9 (16)**. This release contains the request badge, member totals,
+Owner crown, Courts accessibility label and updated agent/deployment handoffs.
+No patches from documentation, archive or recovery branches are needed to build.
+The canonical Xcode checkout remains on its preserved older branch and must not
+be mistaken for this release candidate. Use a clean checkout of the named release
+branch; do not switch the canonical checkout or apply its mixed changes.
+
+Marketing assets and historical recovery notes are preserved separately on
+`archive/ios-assets-recovery-20261212`; they are not app source dependencies.
+Current app-source comparison and Xcode build passed as recorded above; signing,
+Organizer archive/validation, physical VoiceOver and App Store Connect upload
+remain separate acceptance steps. No upload/submission or live release was made.

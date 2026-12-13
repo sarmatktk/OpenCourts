@@ -1,6 +1,6 @@
 # OpenCourts deployment architecture
 
-**Current as of December 9, 2026.** This is the short operational handoff for
+**Current as of December 12, 2026.** This is the short operational handoff for
 agents and maintainers. For the full migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
@@ -32,12 +32,16 @@ Cloudflare deploys the website and API as separate products:
   `index-D6TlQqcy.css` (SHA-256
   `75a8261bdd371fbb47c8e9ca50b5854a51da8ae163559ecb2e59e571ffa81cfd`). The
   deployment-specific hostname returned 404 during verification while Wrangler
-  marked it active; the stable alias and its assets returned HTTP 200. Current API candidate:
-  Worker version `c7e76fd8-af63-4f8e-82d3-46bfff80193e`, deployed December 1
-  from an isolated temporary worktree based on `50cd802`; Preview rollback
-  target `561597dc-5d1b-424b-96ad-b9ee02f1c7c0`. Preview API uses the isolated
-  `opencourts-dev` database; no migration was pending or applied. The Worker
-  candidate is deployed but authenticated flow acceptance remains open.
+  marked it active; the stable alias and its assets returned HTTP 200. Current
+  Preview API Worker version `4fe79533-2534-4dd3-9656-570b377d3436`, deployed
+  December 12 from isolated source worktree branch
+  `api/preview-member-count-20261212` at source commit
+  `8c29b7388c7171e98ddb15938eb118bf815cb120` (based on
+  `a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`); the branch is pushed to `origin`. It restores the existing approved,
+  active member aggregate in group previews; no schema migration, permission
+  change, or Production deployment was made. Preview `GET /api/groups?q=tennis`
+  returned one group with `memberCount: 4`. Authenticated lifecycle acceptance
+  remains open.
 - **Android:** the TWA displays the website, so website asset changes appear
   after refresh/reopen. Native wrapper changes still need their own signed
   Android release.
@@ -59,10 +63,16 @@ shared handler code.
   `6cb5905` on December 1, 2026 through the guarded static-only workflow. It
   adds compact mobile court search spacing to the reviewed website.
   Immediate Pages rollback target: `03cfb16d-f35c-468d-89bb-676fb62123de`.
-- API Worker active version (read-only Wrangler check, December 9):
-  `02527dd8-1ae3-40fe-af44-094bb4ce8da2`. Wrangler's version listing did not
-  independently identify its source Git revision, so do not attribute it to a
-  source commit without a release record. The Worker route remains
+- API Worker active version (read-only Wrangler check, December 12):
+  `02527dd8-1ae3-40fe-af44-094bb4ce8da2` (created December 9 at 15:37 UTC).
+  Wrangler's version listing did not identify its source Git revision, so do not
+  attribute it to a source commit without a release record. A read-only group
+  listing check on December 12 confirmed Production returns `memberCount`.
+  After the Preview fix, a fresh read-only Production request
+  `GET /api/groups?q=tennis` returned two groups with `memberCount` values 7
+  and 3. The current iOS Release build uses this Production API contract, so
+  this badge fix does not require a Production Worker or database change.
+  The Worker route remains
   `opencourts.us/api/*`. `wrangler d1 migrations list --remote --env production`
   reported no pending migrations for `opencourts-courts`. The iOS group role
   badge, sharing, and reporting UI reviewed December 9 use existing API routes;
