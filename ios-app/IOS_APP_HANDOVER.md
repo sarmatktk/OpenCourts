@@ -2818,3 +2818,15 @@ backend rules. Group role/member-management screens were not changed.
 On compact horizontal size classes, `CommunityToolbar` reduces the gap between the create (`+`) and Courts actions and the horizontal padding around the Courts label. The map icon and visible “Courts” text remain present, with the same navigation action. Regular-width layouts keep their prior spacing. This toolbar is shared across the Play Together community screens, including Feed, Find Games, Groups, My Games, and Players.
 
 The change is included in code commit `f81b30704549d84b242b6ac9d6b0ce840024e4d1` on release branch `feature/ios-contextual-badges-20261212` for version 2.0.9 (build 16); it changes no API, authorization, or version/build setting. The updated source was built and visually checked on the iPhone simulator from the canonical checkout; the screenshot showed “Courts” and the pickleball paddle fully visible without overlap: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/DeviceInteractionSynthesize/Verify Compact Play Together Toolbar-18_52_30_505-screenshot.png`.
+
+## Courts toolbar accessibility preservation — December 12, 2026
+
+Branch `fix/ios-courts-accessibility-20261212`, based on published native branch
+`feature/ios-contextual-badges-20261212` at
+`9f005763105a8dbe8a38e1334b25ee9ef1e74eec`, preserves the remaining local
+Courts button accessibility label. No other native source/version changes are
+needed: those already match the published candidate. Xcode BuildProject passed
+on the canonical source December 12 (17.804 seconds, no errors); all seven
+compared Swift files match this candidate. Spoken VoiceOver and signed archive
+acceptance were not run. Push is authorized; remote confirmation follows.
+No App Store upload, deployment, migration or release is part of this task.

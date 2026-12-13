@@ -255,6 +255,7 @@ private struct CommunityToolbar: ViewModifier {
                         .fixedSize(horizontal: true, vertical: false)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Courts")
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
