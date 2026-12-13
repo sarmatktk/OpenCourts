@@ -905,3 +905,8 @@ A submodule separates source history, but Cloudflare Pages would still package t
 - No Production deployment, migration, native archive or store upload. Automatic
   branch Preview outcomes are unverified and do not establish release acceptance.
   Push outcome and exact commit will be recorded after remote confirmation.
+
+Push verification December 12: remote `feature/ios-contextual-badges-20261212`
+confirmed at `e03f75b0e4328de13998897aaf99d3f9229e1d9f`; archive remote confirmed
+at `bca2dbfb895bf1e680b392224ec3509696aaf2ee`. This follow-up records those
+confirmed pushes; no app upload or live deployment acceptance is claimed.

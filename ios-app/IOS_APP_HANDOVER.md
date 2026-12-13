@@ -2846,3 +2846,8 @@ Marketing assets and historical recovery notes are preserved separately on
 Current app-source comparison and Xcode build passed as recorded above; signing,
 Organizer archive/validation, physical VoiceOver and App Store Connect upload
 remain separate acceptance steps. No upload/submission or live release was made.
+
+Push verification December 12: remote `feature/ios-contextual-badges-20261212`
+confirmed at `e03f75b0e4328de13998897aaf99d3f9229e1d9f`; archive remote confirmed
+at `bca2dbfb895bf1e680b392224ec3509696aaf2ee`. This follow-up records those
+confirmed pushes; no app upload or live deployment acceptance is claimed.
