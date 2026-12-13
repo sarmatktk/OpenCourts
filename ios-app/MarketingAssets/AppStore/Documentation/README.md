@@ -70,3 +70,8 @@ recovered app source tree. The native release source remains on
 `feature/ios-contextual-badges-20261212`; current release details belong in
 `ios-app/IOS_APP_HANDOVER.md`. Push authorized; remote confirmation follows.
 No store upload or deployment was requested.
+
+Push verification December 12: remote `feature/ios-contextual-badges-20261212`
+confirmed at `e03f75b0e4328de13998897aaf99d3f9229e1d9f`; archive remote confirmed
+at `bca2dbfb895bf1e680b392224ec3509696aaf2ee`. This follow-up records those
+confirmed pushes; no app upload or live deployment acceptance is claimed.
