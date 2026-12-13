@@ -3214,3 +3214,11 @@ Changes remain local and uncommitted; no deployment, database change or producti
 
 Latest search-order verification: all 113 browser regression checks passed; approved
 full-page baselines refreshed. Development build passed. No publication this milestone.
+
+### December 12, 2026 — Group role presentation and confirmation dialog
+
+The Production release candidate contains only the reviewed group-management UI changes: a premium crown beside the Owner role in the member roster, distinct role-label colors for Owner, Co-owner, and Organizer, and a more consistent role-assignment confirmation dialog with focus moved to its heading. No roles, API permissions, Worker code, or database behavior changed.
+
+Source files: `src/GroupDetails.tsx`, `src/play-together.css`, and `src/FocusedConfirmation.tsx`. The changes were isolated from the broader `feature/play-together` history and brought to current `main` as source commits `b9dbe64`, `17b9a30`, and `b0275c2`; unrelated feature-branch commits were excluded.
+
+Preview review: `https://feature-play-together.opencourts.pages.dev` served JavaScript `index-CWQsAloa.js` and CSS `index-C5wzIDvb.css`; `/play-together/groups` returned HTTP 200 and the unauthenticated Preview API health request `/api/auth/me` returned HTTP 200. Production publication and its deployment ID are recorded in the deployment architecture after release.
