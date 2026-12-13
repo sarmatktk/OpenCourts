@@ -623,8 +623,8 @@ This supersedes earlier local-only notices. Next: user/physical-device review.
 Local checks: 268 units / 107 browsers / build passed. No hosted migration or deployment yet.
 
 
-## Group role visuals and confirmation dialog — Production pending, December 12, 2026
+## Group role visuals and confirmation dialog — Production published, December 12, 2026
 
 Reviewed Preview scope: premium Owner crown in the group member roster; distinct Owner, Co-owner, and Organizer role-label colors; role-assignment confirmation dialog aligned with the existing popup design. Production source was isolated as `b9dbe64`, `17b9a30`, and `b0275c2`, then pushed to `main` with candidate handoff `da126f3`. Preview route/assets and the static Production candidate build were verified; the build output was static-only.
 
-**Status: not yet live in Production.** The guarded deployment stopped before Pages upload because the execution environment lacks `CLOUDFLARE_API_TOKEN`. Production remains on Pages deployment `39627ead-53e2-4223-a707-a4f698524f01`; API health returned HTTP 200. Resume only from clean `main` using the documented guarded Pages asset workflow once the Cloudflare token is available through the secure environment.
+**Status: live in Production.** Pages deployment `d176989a-5a56-493c-8f7b-5731ba071f53` was published from clean `main` at `22bfb25` through the guarded static-only workflow. The initial attempt was blocked by expired local Wrangler OAuth; `npx wrangler login` restored access, and `npx wrangler whoami` succeeded before deployment. Production `/`, `/play-together/groups`, and `/api/auth/me` all returned HTTP 200. Live assets are `index-BvNmhULq.js` and `index-C5wzIDvb.css`. No Worker, API, database, or authorization changes were made. See `DEPLOYMENT_WORKFLOW.md` for the authentication preflight to prevent this interruption on future releases.

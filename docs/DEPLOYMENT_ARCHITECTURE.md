@@ -50,33 +50,23 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `39627ead-53e2-4223-a707-a4f698524f01`
-  (`https://39627ead.opencourts.pages.dev`), built from clean `main` commit
-  `454d4d1` through the guarded static-only workflow on December 11, 2026. It
-  adds compact desktop group/feed/player/game layouts, consistent right-aligned
-  game links, ended/pending status labels, the condensed expandable Play score
-  explanation, and the new-account-today analytics indicator. The JavaScript
-  asset is `index-DjgtqZYy.js` (SHA-256
-  `d3665433042e3be21b3c41bb634cc9812422eb1479642d65f52a586dcf03f517`); CSS is
-  `index-CGrxcOgY.css` (SHA-256
-  `d49ffaf85f626364bc9d5e9cb74251c1e1c3888c76eb0179af951619e9b18db1`). The
-  immediate Pages rollback target is
-  `6488c4b5-0c07-4f8a-94cf-0c9c54a66fb3` (source `f41376b`).
+- Static Pages deployment: `d176989a-5a56-493c-8f7b-5731ba071f53`
+  (`https://d176989a.opencourts.pages.dev`), published through the guarded
+  static-only workflow from clean `main` at `22bfb25` on December 12, 2026.
+  It adds the group Owner crown, distinct management-role colors, and the
+  polished role-confirmation dialog. JavaScript asset `index-BvNmhULq.js`
+  (SHA-256 `58056753df2f6d39b721975018fdd6ca74341fa3cbeb48e620f3e28a97aca05c`);
+  CSS asset `index-C5wzIDvb.css` (SHA-256
+  `8eb81530138de1a9066fa1dce3ea6f001683da3dd5dafad128bc5e6067908d73`).
+  Post-deploy checks returned HTTP 200 for `/`, `/play-together/groups`, and
+  `/api/auth/me`; Production serves these candidate assets. Immediate Pages
+  rollback target: `39627ead-53e2-4223-a707-a4f698524f01` (source `454d4d1`).
 
-  The December 12 group-role UI candidate is pushed to `main`; its focused
-  source commits are `b9dbe64`, `17b9a30`, and `b0275c2` (documentation
-  candidate commit `da126f3`). This is not a Pages deployment: the guarded
-  release attempt stopped at Wrangler authentication. The local Wrangler OAuth
-  session had expired; the interactive browser login was launched, but this
-  execution could not complete its browser callback. No new Pages deployment
-  was created. `opencourts.us` continued serving the above Production assets
-  and `GET /api/auth/me` returned HTTP 200. No Worker, database, secret, or
-  authorization changes were made. Resume by completing `npx wrangler login`
-  in the release environment, verifying `npx wrangler whoami`, then rebuilding
-  from the current clean `main` and running the documented
-  `deploy:pages:assets` command. A Cloudflare token is only needed for a
-  non-interactive/automated environment and must be supplied through approved
-  secret handling; it must never be copied into chat or documentation.
+  Wrangler's saved local OAuth session initially expired and blocked the
+  preflight without uploading assets. After completing `npx wrangler login`
+  and confirming `npx wrangler whoami`, the same guarded release completed.
+  No Worker, database, secret, or authorization change was made. See the
+  deployment workflow for the durable authentication preflight and recovery.
 - API Worker active version: `02527dd8-1ae3-40fe-af44-094bb4ce8da2`, deployed
   from API-only commit `6423590` on
   `release/api-groups-all-production-aligned-20261209`, based on the previously
