@@ -1,15 +1,193 @@
 # OpenCourts iOS app: working handover
 
-Current native release status: this handover's December 9 section. Current step-by-step plans: [implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md). The website's current production version is live; website release status is maintained separately in the deployment handoff.
+Current native release status: see the December 12 build 2.0.9 (16) compatibility section below. Current step-by-step plans: [implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md). The website's current production version is live; website release status is maintained separately in the deployment handoff.
+
+## Current iOS source map — December 12, 2026
+
+Use this map before searching other branches. The canonical Xcode checkout remains
+`feature/ios-performance-reconciled-20261201` at
+`a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`. The App Store candidate is now
+published on `feature/ios-contextual-badges-20261212`, current source commit
+`f81b30704549d84b242b6ac9d6b0ce840024e4d1`; this is the branch for version
+2.0.9 (build 16). The membership request badge originated at `25e7ddc1` and
+the Owner crown at `76ad3f5`. The separate recovery/dual-sport tree is not the
+release checkout.
+
+| Functionality | iOS source in the active checkout | Existing API/source location |
+| --- | --- | --- |
+| Pending membership-request counts | `AppDesign.swift` (`NativeNumericBadge`); `NativeGroupRequests.swift` (loader/badge); `NativeCommunityLists.swift` (details row); `PlayTogetherView.swift` and `NativeCommunityLists.swift` (group cards) | Existing authenticated `GET /api/groups/:id/requests` |
+| Owner marker in the group roster | `NativeGroupMembers.swift` (`NativeGroupMemberRow`, `NativeOwnerCrownMark`) | Existing `GET /api/groups/:id/members` role field |
+| Group member totals | `CommunityAPI.swift` (`CommunityGroup.memberCount`); `AppDesign.swift` (`NativeMemberCountBadge`); `NativeCommunityLists.swift` and `PlayTogetherView.swift` (cards/details) | Aggregate query/projection in `functions/lib/groups.ts` on `feature/dual-sport-api-20261206`, carried into `release/api-groups-all-production-aligned-20261209`, restored to Preview on `api/preview-member-count-20261212` commit `8c29b7388c7171e98ddb15938eb118bf815cb120` |
+| API origin selection | `NativeAccount.swift` (`NativeCommunityAPI.origin`) | Debug defaults to `feature-play-together.opencourts.pages.dev`; Release uses `opencourts.us` |
+| Compact main-map toolbar item | `ContentView.swift` (`ViewThatFits` around the Play Together button) | Added in `b8a1b2d`; already present in the active checkout |
+| Compact Play Together toolbar | `PlayTogetherView.swift` (`CommunityToolbar`) | On compact horizontal size classes, the shared toolbar tightens the plus-to-Courts gap and Courts-label padding; the map icon and “Courts” text remain. Implemented in `f81b307` on the 2.0.9 release branch. |
+
+The member-total display was already in the native code. At investigation time,
+Debug/Preview omitted the field; the existing aggregate was present on the
+later release-aligned API source branch and was restored to Preview on Dec 12
+(see below). Production Worker version
+`02527dd8-1ae3-40fe-af44-094bb4ce8da2` was recorded December 9, but its exact
+source revision was not correlated. A fresh read-only Production query on
+December 12 returned `memberCount` values 7 and 3, confirming API compatibility
+for the Release app. Simulator/physical visual acceptance of build 2.0.9 (16)
+remains separate from this API payload check. Do not
+port API/schema or dual-sport changes into this iOS release branch as part of the
+badge task.
+
+### iOS branch and version map — December 12, 2026
+
+- `feature/ios-contextual-badges-20261212` is the pushed 2.0.9 release branch.
+  It includes the native membership-request badge (`25e7ddc1`), Owner crown
+  (`76ad3f5`), and compact shared toolbar spacing (`f81b307`). Its App Store
+  version remains **2.0.9 (16)**.
+  This is the branch to build for the owner’s planned App Store submission.
+- `feature/ios-performance-reconciled-20261201` at `a0e8e95` is the reconciled
+  base branch, not the 2.0.9 release branch.
+- `feature/ios-contextual-badges-current-20261212` at `147dbc9` is an older
+  candidate/base and does not contain the current 2.0.9 (16) version change.
+- `api/preview-member-count-20261212` is the separately pushed API branch
+  (source commit `8c29b7388c7171e98ddb15938eb118bf815cb120`) carrying the Preview Worker projection fix. It is not the App Store app branch; Production already returns
+  the field, so that Preview change is not required for the Release app.
+
+The compact toolbar change at `ContentView.swift` does not apply to the Groups-page
+`CommunityToolbar`; keep those two locations distinct when testing small screens.
+For the separate December 8 iOS recovery/dual-sport source, see
+[`ios-recovery-20261208/CURRENT_HANDOFF.md`](docs/ios-recovery-20261208/CURRENT_HANDOFF.md).
+For the ongoing native checklist, see the
+[implementation tracker](IOS_PERFORMANCE_IMPLEMENTATION_TRACKER.md); for API
+and release boundaries, see the repository
+[deployment architecture](../docs/DEPLOYMENT_ARCHITECTURE.md),
+[deployment workflow](../docs/DEPLOYMENT_WORKFLOW.md), and
+[frontend/backend separation log](../docs/FRONTEND_BACKEND_SEPARATION_LOG.md).
+
+## Owner crown in native group members — December 12, 2026
+
+The dedicated Group members roster now places a compact, gold-gradient crown
+medallion beside the Owner role. The crown is decorative and hidden from
+VoiceOver; the localized Owner text remains the role announcement. It appears
+only when the existing server-provided role is `owner`. Co-owner, Organizer,
+Member, and Legacy Admin have no crown and retain their existing role colors.
+The existing member-list endpoint and authorization checks are unchanged.
+
+Changed Swift file: `ios-app/NativeGroupMembers.swift`. This is an iOS-only UI
+change on `feature/ios-contextual-badges-20261212`, the version 2.0.9 (build 16)
+candidate. An unsigned Debug iOS Simulator build using Xcode 27.2 completed
+successfully with `xcodebuild -project ios-app/ios-app.xcodeproj -scheme ios-app
+-destination 'generic/platform=iOS Simulator' -derivedDataPath
+/private/tmp/opencourts-ios-crown-derived CODE_SIGNING_ALLOWED=NO build`.
+CoreSimulatorService is currently unavailable (`simctl list devices available`
+returned connection refused), so the app could not be installed or visually
+inspected in the simulator. No archive, TestFlight upload, App Store submission,
+API, backend, website, Android, database, or permission change was made.
+
+## Membership request count candidate — December 12, 2026
+
+The canonical iOS checkout now contains the targeted membership-request count
+change on `feature/ios-contextual-badges-20261212`, committed as
+`25e7ddc1aca0086831a54109848aab86ae68c7bc` and pushed to `origin`. The source
+was based on `feature/ios-performance-reconciled-20261201` at
+`a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`. Xcode target `ios-app` remains
+marketing version 2.0.9 and is set to build 16; build 15 (2.0.8) was previously
+submitted for review. Version 2.0.9 (16) is the App Store candidate on the pushed branch
+`feature/ios-contextual-badges-20261212`; it has not been uploaded or submitted.
+
+The shared `NativeNumericBadge` reuses the Discussions count appearance. Pending
+membership requests are shown on the group details row and compactly on the My
+Groups, Feed, and Groups result cards for users already allowed to manage those
+requests. Counts come from the existing authenticated
+`GET /api/groups/:id/requests` response and are scoped per group. The client
+counts unresolved returned requests, caps display at `99+`, hides zero, and hides
+the indicator on request failure/loading or when the existing owner/co-owner/
+organizer/admin permission check does not allow request management. Opening the
+requests screen does not clear the count. Detail refresh on return/foreground and
+request-screen load/approve/decline updates keep visible surfaces in sync; card
+counts load with the existing card lifecycle. The iOS work did not change an endpoint, database, website, Android app, or
+authorization rule. The separate Preview API field restoration is recorded
+below; Production already returned the field.
+
+Related existing attention indicators were reviewed: game detail already shows
+organizer join-request counts and pending guest-request status; Inbox already has
+unread counts, group Discussions has its existing total and unread marker, and
+game invitation rows already distinguish unread invitations. No cross-game
+aggregate was added because it would need a separate per-game/aggregate read and
+would expand this targeted change.
+
+Swift files changed: `AppDesign.swift`, `CommunityAPI.swift`,
+`NativeCommunityLists.swift`, `NativeGroupDiscussions.swift`,
+`NativeGroupRequests.swift`, and `PlayTogetherView.swift`. Xcode BuildProject passed on December 12, 2026 from the canonical checkout
+after it matched the candidate branch’s Swift changes and 2.0.9 (16) project
+settings (build log: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/BuildProject/BuildProject-Log-20261212-161248.txt`). Simulator installation/rendering for this candidate has not been
+verified: CoreSimulatorService failed during the previous install attempt. The
+owner-provided Reston Tennis request-screen screenshot shows one pending request,
+so that group should display `1` for an authorized owner; it is not a screenshot
+of this updated candidate. The owner’s December 12, 3:27:55 PM screenshot later
+visually confirms the `1` badge on Reston Tennis in dark mode. The earlier
+December 12 screenshots show member totals on the live-version cards (7 and 3),
+while the Debug candidate cards show no totals. The iOS model and cards already
+support `memberCount`. The aggregate response implementation is present in
+`feature/dual-sport-api-20261206` and the later
+`release/api-groups-all-production-aligned-20261209` branch: it counts active
+members whose player accounts are active and includes `memberCount` in group
+previews. Xcode Debug defaults to the Pages Preview origin, while Release uses
+`https://opencourts.us`; the latest documented Preview deployment predates the
+member-count implementation. Read-only public `GET /api/groups?q=tennis` checks
+on December 12 confirmed the mismatch: Preview returned 1 group without a
+`memberCount` field, while Production returned 2 groups and both included the
+field (counts 7 and 3, matching the live-version screenshot). Thus the missing
+numbers are not missing iOS code. The owner reports an earlier Debug test did
+show them. Git history shows the Debug origin has defaulted to the same Preview
+host since November 21, and the shared `ios-app` scheme has no explicit
+`OPENCOURTS_NATIVE_API_ORIGIN` override. The pre-fix Preview response lacked the field, so this was a Preview/API-state
+regression or an earlier run using a separate local origin; the exact historical
+difference has not been identified.
+Do not describe member totals as inherently unavailable in Debug. On Dec 12,
+the existing count projection was restored to the Preview Worker using isolated
+branch `api/preview-member-count-20261212` (base `a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`),
+Worker version `4fe79533-2534-4dd3-9656-570b377d3436`. Public Preview verification
+returned `memberCount: 4` for the tennis search result. The iOS app already reads
+this field; reload the Debug app to refresh its existing group list. No iOS
+source change, database migration, permission change, or Production deploy was
+made. The exact scope and test results are in the [separation log](../docs/FRONTEND_BACKEND_SEPARATION_LOG.md#2026-12-12--ios-debug-group-member-count-regression-investigation).
+The Preview Worker source is now correlated to this task’s isolated local
+worktree; Production Worker source remains uncorrelated, though its live response
+contains the counts. No Xcode test target is configured for this app scheme.
+
+## 2.0.9 (16) member-count release compatibility — December 12, 2026
+
+The 2.0.9 (16) candidate on `feature/ios-contextual-badges-20261212` already
+contains the `CommunityGroup.memberCount` decoding and
+existing card presentation. Release selects `https://opencourts.us`; after the
+Preview fix, a fresh read-only Production `GET /api/groups?q=tennis` returned
+two results with `memberCount` values 7 and 3. This confirms the live Production
+API supplies the field used by the candidate. No Production backend, database,
+permission, or iOS source change is required for member totals in this app build.
+The Preview Worker correction is Debug-environment-only.
+
+The owner intends to submit build 2.0.9 (16) from the pushed branch above. This
+task did not create an archive, upload to App Store Connect, submit the build,
+or release it. The API
+check is response-compatibility evidence; a new TestFlight or simulator visual
+run of build 16 was not performed here. Current Preview deployment, exact test
+results, and source worktree are recorded in the
+[separation log](../docs/FRONTEND_BACKEND_SEPARATION_LOG.md#2026-12-12--production-member-count-compatibility-recheck-for-ios-release).
 
 ## App Store candidate review — December 9, 2026
 
-The current Xcode project settings are version 2.0.8, build 15, bundle ID
+At the December 9 checkpoint, Xcode project settings were version 2.0.8, build 15, bundle ID
 `us.opencourts.ios`. Version 2.0.7 remains live; 2.0.8 (15) has been submitted
 to Apple for review. Xcode BuildProject passed after the
 latest group role badge change, and the app was installed/launched in the
 selected iPhone 17 simulator. Visual acceptance of role labels and updated
 menus, TestFlight, and physical-device acceptance remain open.
+
+**Source-control traceability:** the current iOS source checkout is branch
+`feature/ios-performance-reconciled-20261201` at commit
+`a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`, pushed to the matching GitHub
+branch. This records the current Git revision, not a verified archive mapping:
+the exact Git commit used to create the uploaded 2.0.8 (15) archive was not
+recorded at archive time. Do not claim that the submitted binary was built from
+this commit without checking the archive/build provenance. A Git push updates
+the source branch only; it does not upload or submit an App Store build.
 
 **Review status:** Organizer initially reported “Unable to authenticate with
 App Store Connect” and “No App Store Connect access for the team.” The owner
@@ -2634,3 +2812,42 @@ restore the same source again. Final matched summary:
 Broader real-account role/join/leave/waitlist/capacity races and physical-device
 CPU/frame/memory acceptance remain open; synthetic responses do not prove those
 backend rules. Group role/member-management screens were not changed.
+
+## Compact shared toolbar spacing — December 12, 2026
+
+On compact horizontal size classes, `CommunityToolbar` reduces the gap between the create (`+`) and Courts actions and the horizontal padding around the Courts label. The map icon and visible “Courts” text remain present, with the same navigation action. Regular-width layouts keep their prior spacing. This toolbar is shared across the Play Together community screens, including Feed, Find Games, Groups, My Games, and Players.
+
+The change is included in code commit `f81b30704549d84b242b6ac9d6b0ce840024e4d1` on release branch `feature/ios-contextual-badges-20261212` for version 2.0.9 (build 16); it changes no API, authorization, or version/build setting. The updated source was built and visually checked on the iPhone simulator from the canonical checkout; the screenshot showed “Courts” and the pickleball paddle fully visible without overlap: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/DeviceInteractionSynthesize/Verify Compact Play Together Toolbar-18_52_30_505-screenshot.png`.
+
+## Courts toolbar accessibility preservation — December 12, 2026
+
+Branch `fix/ios-courts-accessibility-20261212`, based on published native branch
+`feature/ios-contextual-badges-20261212` at
+`9f005763105a8dbe8a38e1334b25ee9ef1e74eec`, preserves the remaining local
+Courts button accessibility label. No other native source/version changes are
+needed: those already match the published candidate. Xcode BuildProject passed
+on the canonical source December 12 (17.804 seconds, no errors); all seven
+compared Swift files match this candidate. Spoken VoiceOver and signed archive
+acceptance were not run. Initial preservation push confirmed as `903eb9e`; this change is being consolidated into the single release branch.
+No App Store upload, deployment, migration or release is part of this task.
+
+## Single iOS release entry point — December 12, 2026
+
+Build and archive **only `feature/ios-contextual-badges-20261212`** for
+version **2.0.9 (16)**. This release contains the request badge, member totals,
+Owner crown, Courts accessibility label and updated agent/deployment handoffs.
+No patches from documentation, archive or recovery branches are needed to build.
+The canonical Xcode checkout remains on its preserved older branch and must not
+be mistaken for this release candidate. Use a clean checkout of the named release
+branch; do not switch the canonical checkout or apply its mixed changes.
+
+Marketing assets and historical recovery notes are preserved separately on
+`archive/ios-assets-recovery-20261212`; they are not app source dependencies.
+Current app-source comparison and Xcode build passed as recorded above; signing,
+Organizer archive/validation, physical VoiceOver and App Store Connect upload
+remain separate acceptance steps. No upload/submission or live release was made.
+
+Push verification December 12: remote `feature/ios-contextual-badges-20261212`
+confirmed at `e03f75b0e4328de13998897aaf99d3f9229e1d9f`; archive remote confirmed
+at `bca2dbfb895bf1e680b392224ec3509696aaf2ee`. This follow-up records those
+confirmed pushes; no app upload or live deployment acceptance is claimed.

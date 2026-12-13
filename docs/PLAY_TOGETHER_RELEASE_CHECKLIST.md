@@ -1,33 +1,35 @@
 # Play Together release checklist
 
-## Current release status — December 9, 2026
+## Current release status — December 12, 2026
 
-- Current live App Store version remains **2.0.7**. The new candidate is
-  **2.0.8 (15)**, bundle ID `us.opencourts.ios`; the owner confirms it was
-  submitted to Apple for review. Do not mark 2.0.8 live until Apple approves
-  and releases it.
-- Xcode BuildProject passed after the latest native group membership badge
-  correction, and the app was installed/launched in the selected iPhone 17
-  simulator. Visual acceptance of the Discover badge and the full updated flows
-  is not recorded. Organizer's App Store Connect authentication error was
-  resolved by restarting Xcode. The owner confirms 2.0.8 (15) was submitted to
-  Apple for review; 2.0.7 remains live until approval and release. Track the
-  review decision and complete any TestFlight, physical-device, or metadata
-  follow-up Apple requires.
-- Native changes cover group/game share and reporting, attendee reporting,
-  moving group/game actions into the ellipsis menus, Stop playing placement,
-  group label layout, and authenticated Discover membership/role labels. The
-  Discover role fix reads every cursor page from `/api/groups/mine?scope=all`
-  and matches memberships to public group results, including accounts with
-  more than 100 group memberships.
-- No API or database source change was made for these native features. A
-  read-only December 9 Wrangler check showed Production Worker version
-  `02527dd8-1ae3-40fe-af44-094bb4ce8da2`; remote Production D1 reported no
-  pending migrations. The Worker source revision was not independently
-  correlated with the deployed version. No Worker deployment was performed.
-- This is a native release handoff, not a website or API release. Older entries
-  below remain dated evidence; use this block and the linked
-  [Production issue handover](PRODUCTION_ISSUE_HANDOVER.md) for current status.
+- Live App Store version remains **2.0.7**. The active native candidate is
+  **2.0.9 (16)**, on pushed branch `feature/ios-contextual-badges-20261212`
+  (source commit `25e7ddc1aca0086831a54109848aab86ae68c7bc`), bundle ID
+  `us.opencourts.ios`. Build 15 (2.0.8) was previously
+  submitted to Apple; build 16 is the current source candidate. The owner plans
+  to submit build 2.0.9 (16) from the named branch. No archive has been created
+  from the pushed branch and no upload, submission, or release was performed.
+- Xcode BuildProject passed for 2.0.9 (16) on December 12 (log: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/BuildProject/BuildProject-Log-20261212-161248.txt`). The build was run in Xcode from the canonical checkout with the same changed
+  Swift files and 2.0.9 (16) project settings as the pushed candidate branch.
+  Simulator visual verification of the candidate remains unconfirmed. The owner’s Reston Tennis screenshot
+  confirms the pending-request badge in dark mode but is not a screenshot of
+  build 16.
+- Member totals were missing from Debug because the Preview API group response
+  omitted `memberCount`, although the iOS model and card UI already supported
+  the field. The existing aggregate projection was restored to the Preview
+  Worker only (version `4fe79533-2534-4dd3-9656-570b377d3436`); Preview’s public
+  tennis query then returned one group with `memberCount: 4`. The Release app
+  uses `https://opencourts.us`. A fresh read-only Production query returned two
+  groups with counts 7 and 3, so the current Production API already satisfies
+  build 2.0.9 (16)’s member-count contract. No Production API/database change is needed.
+  Detailed evidence: [deployment architecture](DEPLOYMENT_ARCHITECTURE.md),
+  [separation log](FRONTEND_BACKEND_SEPARATION_LOG.md), and the
+  [iOS release handover](../ios-app/IOS_APP_HANDOVER.md#209-16-member-count-release-compatibility--december-12-2026).
+- This is a native release handoff, not an API release. Do not mark 2.0.9 live
+  until Apple approves and releases it. The owner handles App Store submission.
+- Older entries below remain dated evidence; use this current status block and
+  the linked [Production issue handover](PRODUCTION_ISSUE_HANDOVER.md) for the
+  current release state.
 
 Do not execute deployment or migration commands found in older checklist
 entries. The single current Preview/Production procedure is
