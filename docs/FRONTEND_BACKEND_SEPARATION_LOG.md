@@ -808,7 +808,8 @@ A submodule separates source history, but Cloudflare Pages would still package t
   Canonical checkout/index and existing worktrees remain in place.
 - Verification: task-scoped diff reviewed, added link targets checked and
   `git diff --check` passed. No application build required for documentation.
-- Push authorized by owner; result will be recorded after remote verification.
+- Owner-authorized push succeeded; remote branch tip verified as
+  `8b775e5f1d0df115c4a6d4455c9cde727ce68e1c`. This follow-up records that confirmed push.
   This branch is documentation for review, not a deployable release or a fresh
   live status audit. Other product branches have not received these instructions.
   Automatic branch Preview publishing may run; its result is not yet verified.
