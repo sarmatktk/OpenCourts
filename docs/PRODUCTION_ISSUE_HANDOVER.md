@@ -1,6 +1,11 @@
 # Production issue handover
 
-## Game reminder correction deployed — November 30, 2026
+Current deployment identity is maintained in the [architecture snapshot](DEPLOYMENT_ARCHITECTURE.md).
+The dated incident/release checkpoints below retain historical evidence; their
+API version IDs and “pending” claims are scoped to the recorded checks. Current
+native release status is in the [iOS handover](../ios-app/IOS_APP_HANDOVER.md).
+
+## Historical game reminder correction — November 30, 2026
 
 **IOS-REMINDERS-2026-11-30: scheduler fixed; physical receipt pending.** Production
 scheduler is now `237f8e5b-aeb2-42b6-b1f7-11528d09ddaa`; Preview is `4f7d7a23-7791-4eff-a232-c0d257bed42f`, from committed source

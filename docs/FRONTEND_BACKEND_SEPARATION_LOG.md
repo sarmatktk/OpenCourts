@@ -7,6 +7,11 @@
 For the concise current architecture, safe future release steps and rollback
 procedure, read [DEPLOYMENT_ARCHITECTURE.md](DEPLOYMENT_ARCHITECTURE.md).
 This file retains the full dated investigation and migration activity log.
+The dated native boundary check, migration sequence and activity entries below
+are historical evidence, including their “current,” “pending” and “not deployed”
+claims. For current deployment identities use the architecture snapshot; for
+current native branch/build/submission status use the [iOS handover](../ios-app/IOS_APP_HANDOVER.md).
+The workflow, not historical commands in this log, governs new releases.
 
 ## Native iOS release boundary check — December 9, 2026
 
@@ -83,7 +88,7 @@ A submodule separates source history, but Cloudflare Pages would still package t
 ## Planned migration sequence
 
 1. **Record current state and design** — this document and the Production issue handover. Read-only inspection only.
-2. **Build and deploy an API Worker adapter** — **done:** `backend/api-worker.ts` dispatches all existing API handler paths while preserving request URL, cookies, headers, body, `waitUntil` behavior, environment gates, and error handling. `backend/wrangler.jsonc` declares separate Preview/Production environments; the latest Production Worker version is `bf43e899-04ff-4ac0-b9ff-836003957db4`. No credentials or secret values are in Git.
+2. **Build and deploy an API Worker adapter** — **done:** `backend/api-worker.ts` dispatches all existing API handler paths while preserving request URL, cookies, headers, body, `waitUntil` behavior, environment gates, and error handling. `backend/wrangler.jsonc` declares separate Preview/Production environments; the Production Worker version at that migration checkpoint was `bf43e899-04ff-4ac0-b9ff-836003957db4`. No credentials or secret values are in Git.
 3. **Prepare isolated Preview** — bind only Preview resources and Preview secrets, deploy under a Worker Preview hostname, and verify representative public endpoints and signed-out auth behavior. Do not use Production accounts or mutate real user data. **Done for initial Preview:** Worker deployed with `workers_dev:false`; the Pages Preview bridge points to it; read-only `/api/auth/me` and `/api/courts` both returned 200 through the stable Preview alias. Broader auth and feature validation remains open.
 4. **Prepare Production Worker without routing traffic** — **completed as a historical pre-cutover stage:** Production D1/R2/service/AI bindings, runtime variables and seven API secrets were provisioned. `APNS_PRIVATE_KEY` was excluded because it belongs to the independent APNs sender. Wrangler dry-run resolved the Production bindings. The Worker was initially deployed with no public target before the route cutover.
 5. **Record the cutover baseline** — **completed:** the prior Pages deployment and signed-out API health were recorded, then the API route and rollback dependencies were reviewed before cutover. No API data writes or schema changes were part of this step.
@@ -791,3 +796,19 @@ A submodule separates source history, but Cloudflare Pages would still package t
   drop or apply them wholesale. The API compatibility branch
   `test/web-api-compatibility-20261201` is local-only at
   `9bb1e199f3722c39ef6b5cbeb586bc55e3ef595f`; it was not pushed or deployed.
+
+### 2026-12-12 — Agent instructions and documentation maintenance
+
+- Documentation-only candidate: `docs/agent-handoff-rules-20261212`, based on
+  `a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`. Adds the task checklist,
+  authority map, mandatory feature/push handoff updates and history labels.
+  Preserves all existing release and authorization safeguards.
+- Isolated task edits from pre-existing canonical changes; no native/API/web
+  source, database, secrets or deployment configuration entered this change.
+  Canonical checkout/index and existing worktrees remain in place.
+- Verification: task-scoped diff reviewed, added link targets checked and
+  `git diff --check` passed. No application build required for documentation.
+- Push authorized by owner; result will be recorded after remote verification.
+  This branch is documentation for review, not a deployable release or a fresh
+  live status audit. Other product branches have not received these instructions.
+  Automatic branch Preview publishing may run; its result is not yet verified.

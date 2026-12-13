@@ -17,9 +17,11 @@ checklist](../docs/PLAY_TOGETHER_RELEASE_CHECKLIST.md).
 
 The website compatibility checkpoint below is historical as of December 1; see
 [the website/API compatibility report](../docs/WEB_BACKEND_PERFORMANCE_COMPATIBILITY.md).
-Website Preview is deployed at
+At that December 1 checkpoint, website Preview was deployed at
 `https://feature-play-together.opencourts.pages.dev` (Pages deployment
-`45f04849-3925-46e0-9af2-9df5168fb369`, asset `index-Cg1CaqRI.js`). The separate
+`45f04849-3925-46e0-9af2-9df5168fb369`, asset `index-Cg1CaqRI.js`). Consult the
+[current architecture snapshot](../docs/DEPLOYMENT_ARCHITECTURE.md) for deployment
+identity; the Pages and API versions here are historical. The separate
 Preview API Worker is deployed as version `c7e76fd8-af63-4f8e-82d3-46bfff80193e`
 (rollback `561597dc-5d1b-424b-96ad-b9ee02f1c7c0`). API typecheck passes and the
 focused seven-file backend suite now passes 282/282; see the backend implementation

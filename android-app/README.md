@@ -65,4 +65,5 @@ tester gates, iOS/email extension points and the remote activation approval chec
 
 The user confirmed the latest published version is code 2 / 1.0.1. A new upload must use code 3 or higher after confirming no intervening upload. Do not change package identity, replace the signing key or attach the development database to production. The release build currently opens production; the .dev debug build opens Preview. Use the existing app and its internal testing track; do not choose a new package or store destination. Explicit approval is required before uploading.
 
-Use [the current checklist](../docs/APP_TESTING_CHECKLIST.md) and [physical Android acceptance](../docs/ANDROID_DEVICE_ACCEPTANCE.md). There is no native iOS app in this release.
+Use [the current checklist](../docs/APP_TESTING_CHECKLIST.md) and [physical Android acceptance](../docs/ANDROID_DEVICE_ACCEPTANCE.md). This Android wrapper release does not release the separate native iOS app; see
+[the iOS handover](../ios-app/IOS_APP_HANDOVER.md) for its status.

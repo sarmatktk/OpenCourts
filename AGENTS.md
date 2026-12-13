@@ -8,6 +8,66 @@ Use [`docs/FRONTEND_BACKEND_SEPARATION_LOG.md`](docs/FRONTEND_BACKEND_SEPARATION
 for migration decisions, resource boundaries, and rollback history. Dated QA,
 rollout, and feature logs are evidence, not current deployment instructions.
 
+## Start-of-task checklist
+
+1. Record the checkout path, exact branch and `HEAD`. Report staged, unstaged,
+   and untracked paths separately; preserve the owner's checkout and index.
+2. Read the architecture and workflow linked above, then the separation log
+   and relevant product handoff below before changing, building, or deploying.
+3. Identify the owner: website, API/Worker, database, iOS, or Android. Keep each
+   product's source and release separate, using the worktree rules below.
+
+## Documentation map
+
+| Area | Existing authority and handoff |
+| --- | --- |
+| Current deployment status | [Deployment architecture](docs/DEPLOYMENT_ARCHITECTURE.md): authoritative current Preview/Production snapshot, deployment IDs and environment boundaries. |
+| Website | [Deployment workflow](docs/DEPLOYMENT_WORKFLOW.md): release/rollback procedures; [Play Together handoff](docs/PLAY_TOGETHER_HANDOFF.md): feature scope and acceptance, with dated snapshots retained as history. |
+| API/Worker | [Deployment architecture](docs/DEPLOYMENT_ARCHITECTURE.md) and [deployment workflow](docs/DEPLOYMENT_WORKFLOW.md); [separation log](docs/FRONTEND_BACKEND_SEPARATION_LOG.md): source correlation, migration decisions and dated release evidence. |
+| Database | [Deployment workflow](docs/DEPLOYMENT_WORKFLOW.md#api-migration-and-other-backend-changes): migration authorization, backup and environment checks; architecture records current applied state, separation log retains migration evidence. |
+| iOS | [iOS app handover](ios-app/IOS_APP_HANDOVER.md): current source/branch and native release status; [current performance handoff](ios-app/IOS_PERFORMANCE_CURRENT_HANDOFF.md): verification and remaining acceptance. |
+| Android | [Android build/store handoff](android-app/README.md): wrapper identity, release status and store gates; [device acceptance](docs/ANDROID_DEVICE_ACCEPTANCE.md): acceptance evidence. |
+| Incidents | [Production issue handover](docs/PRODUCTION_ISSUE_HANDOVER.md): incident/recovery state, with deployment identity resolved against the architecture snapshot. |
+
+Keep commands and product-specific procedures in these existing documents;
+link to them rather than adding parallel guides or copying release steps here.
+
+## Current status and historical evidence
+
+- Documentation updates are required for every feature addition, upgrade, UI
+  change, bug fix or behavior change across the website, backend/API, database,
+  iOS app and Android TWA. Update the relevant existing handoff as part of the
+  same task, even when the work is local-only or has not been deployed. Record
+  what changed, its source branch/revision, verification and remaining work.
+- Every authorized Git push must be accompanied by an update to the relevant
+  existing handoff covering the exact branch and pushed commit IDs. Prepare the
+  feature documentation before pushing; after the push, record its confirmed
+  outcome and any resulting Preview deployment/verification status before
+  reporting completion. Record failed or skipped publication truthfully. Do not
+  push additional documentation commits without authorization; if publication
+  is not authorized, leave the update local and report that limitation.
+- After each authorized deployment or native upload/submission/release, update
+  the existing authoritative deployment or platform handoff with the verified
+  identifiers and outcome. Documentation is part of completion, not optional
+  follow-up. These requirements do not authorize a push, deployment, migration,
+  store upload or release, and do not change any product/release boundary.
+- Maintain current branch/source revisions, release and acceptance status in the
+  relevant existing product handoff. Keep current hosted deployment status in
+  the architecture handoff; native submission/store status belongs in the native
+  handoff. A local branch tip or successful build does not prove deployment.
+- Label dated QA, rollout and feature records as historical evidence. Preserve
+  their results and limitations; their “pending,” “not deployed,” or “current”
+  wording describes that checkpoint, not today's status or authorization.
+- Before finishing, search affected handoffs and linked status records for
+  “pending,” “not deployed,” and “current.” Resolve contradictions against
+  verified evidence, add explicit supersession links to stale snapshots, and
+  update any existing handoff made inaccurate by the task. Do not mark open
+  acceptance passed or infer a source revision when correlation is unknown.
+- Record exact branch names, commit IDs, deployment/version IDs, verification
+  results and remaining limitations in the relevant existing handoff. Include
+  environment, verification date and stash/recovery IDs when applicable;
+  distinguish local checks from hosted Preview/Production and device acceptance.
+
 ## Change scope and release boundaries
 
 - **Website-only:** change web source/assets. Do not edit `backend/`, API
