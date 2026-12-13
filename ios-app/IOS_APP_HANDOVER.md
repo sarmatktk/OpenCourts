@@ -2810,3 +2810,9 @@ restore the same source again. Final matched summary:
 Broader real-account role/join/leave/waitlist/capacity races and physical-device
 CPU/frame/memory acceptance remain open; synthetic responses do not prove those
 backend rules. Group role/member-management screens were not changed.
+
+## Compact shared toolbar spacing — December 12, 2026
+
+On compact horizontal size classes, `CommunityToolbar` reduces the gap between the create (`+`) and Courts actions and the horizontal padding around the Courts label. The map icon and visible “Courts” text remain present, with the same navigation action. Regular-width layouts keep their prior spacing. This toolbar is shared across the Play Together community screens, including Feed, Find Games, Groups, My Games, and Players.
+
+The change is included on release branch `feature/ios-contextual-badges-20261212` for version 2.0.9 (build 16); it changes no API, authorization, or version/build setting. The updated source was built and visually checked on the iPhone simulator from the canonical checkout; the screenshot showed “Courts” and the pickleball paddle fully visible without overlap: `/var/folders/f9/zp9bxcn162s728_11yqvm6d00000gn/T/ActionArtifacts/3DF62A48-7058-4154-81C3-A4E24E5C7FF1/DeviceInteractionSynthesize/Verify Compact Play Together Toolbar-18_52_30_505-screenshot.png`.

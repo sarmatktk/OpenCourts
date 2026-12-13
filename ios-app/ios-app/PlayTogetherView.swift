@@ -217,6 +217,7 @@ private struct CommunitySignInCard: View {
 
 private struct CommunityToolbar: ViewModifier {
     @Environment(NativeNotificationSummary.self) private var notificationSummary
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let account: NativeAccountStore
     let close: () -> Void
     let openInbox: () -> Void
@@ -228,7 +229,7 @@ private struct CommunityToolbar: ViewModifier {
         content.toolbar {
             ToolbarItem(placement: .principal) { NativeSportSelector() }
             ToolbarItem(placement: .topBarLeading) {
-                HStack(spacing: 4) {
+                HStack(spacing: horizontalSizeClass == .compact ? 0 : 4) {
                     if account.player != nil, let createAction, let createActionTitle {
                         Button(action: createAction) {
                             Image(systemName: "plus")
@@ -241,7 +242,7 @@ private struct CommunityToolbar: ViewModifier {
                     }
 
                     Button(action: close) {
-                        HStack(spacing: 7) {
+                        HStack(spacing: horizontalSizeClass == .compact ? 4 : 7) {
                             Image(systemName: "map")
                             Text("Courts")
                                 .lineLimit(1)
@@ -249,7 +250,7 @@ private struct CommunityToolbar: ViewModifier {
                         }
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Brand.accent)
-                        .padding(.horizontal, 8)
+                        .padding(.horizontal, horizontalSizeClass == .compact ? 3 : 8)
                         .frame(minHeight: 44)
                         .fixedSize(horizontal: true, vertical: false)
                     }
