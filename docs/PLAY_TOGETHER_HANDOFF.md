@@ -3795,3 +3795,43 @@ isolated `dist-preview/` build; both assets contain the three role styles and
 Owner crown selector. `/play-together/groups` returns HTTP 200 with
 `noindex, nofollow`. No API, database, Production, native app, or permission
 change.
+
+## December 17, 2026 — Shared static-page footer layout
+
+Adjusted `public/pages.css` so the shared static-page footer keeps the brand
+and tagline together, gives navigation a consistent row, and aligns copyright
+as a separate column. At narrower widths, links move to their own full row.
+The 404 page uses a compact footer variant. All 16 static pages using
+`.page-footer` share the corrected layout, including Help, Privacy, Terms,
+About, Support, Contact, and court information pages.
+
+Local-only website source on branch `feature/web-help-footer-layout-20261217`,
+based on `origin/feature/play-together` commit
+`81598182fa12d7b1a4dda506eb2cd95f4f4678cb`. The scoped source diff check passed;
+all shared-footer page templates were reviewed, and local preview requests for
+Help, About, `pages.css`, and 404 returned HTTP 200. No browser rendering/build,
+commit, push, Preview publication, Production release, or hosted verification
+was performed. Visual acceptance remains open.
+
+## December 17, 2026 — Help and safety copy accuracy review
+
+Compared the Play Together help page against the locally available current
+API source and Privacy page. Clarified that players moved from a confirmed
+group-game place by a capacity reduction can retain Series chat access, changed
+member-removal wording to cover members-only content in either public or private
+groups, and included legacy Admins who retain existing discussion-management
+permissions. Confirmed the group search query includes both visibility types
+and returns only the public preview fields described on the page.
+
+This website-source update is prepared on
+`feature/web-help-footer-layout-20261217`, based on
+`origin/feature/play-together` commit
+`81598182fa12d7b1a4dda506eb2cd95f4f4678cb`. The API comparison used the
+canonical checkout's local source at `a0e8e95e911ebbaeaf7ca5acfe4ceab735f895ae`;
+that source comparison does not establish which API revision is deployed in
+Production. `CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed
+(TypeScript, Vite, Preview route preparation and Wrangler bridge compilation);
+Vite emitted its existing large MapLibre chunk advisory. No tests were run.
+The Preview push/publication and hosted verification are not yet complete.
+Production and API deployments are outside this change. Deployed website/API
+parity has not been verified.
