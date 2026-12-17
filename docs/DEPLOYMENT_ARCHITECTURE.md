@@ -1,4 +1,24 @@
-## Verified hosted website Preview — December 4, 2026
+## Verified hosted website Preview — December 17, 2026
+
+Website source commit `b4c48bf30140615c4ec26edbba9bac23e76712aa` was pushed to
+`feature/play-together`. Stable Preview URL:
+https://feature-play-together.opencourts.pages.dev. Read-only hosted checks on
+December 17 returned HTTP 200 for Help, Privacy, About, Support and Contact;
+the expected missing-page route returned 404, `/api/auth/me` returned HTTP 200
+signed out, and Help includes `X-Robots-Tag: noindex, nofollow`. The served
+`pages.css` SHA-256 is
+`c43210489b9500c80abecc44a477d513dbd6e153c9a36ea9aa86f1f1af942e9e`, matching
+the local source. Wrangler's read-only deployment-list request did not return,
+so the Pages deployment ID and Cloudflare build-stage result were unavailable;
+the stable alias content verifies the new page and CSS are serving. Production
+Pages and the API Worker/database were not changed. Local visual browser review
+and deployed website/API source parity remain open.
+
+This December 17 record supersedes the December 4 Preview website record below
+for the active website source. The December 4 record remains historical
+evidence, including its Preview API observations.
+
+## Historical hosted website Preview — December 4, 2026
 
 Published website source `10aae9f8e307fae034cd1d002b4691cb7aefbb24` plus build-format correction `3d7a44c339b9e02955bdccc39c84a549f59f1d5b` to `feature/play-together`. Automatic Pages deployment `fa3d737a-3b9a-42ce-98d6-44609237f9c0` succeeded. Stable review URL: https://feature-play-together.opencourts.pages.dev . Prior working Preview rollback point: `471ebe3d5a7d5c991a2fa1ca6a64b62703b84527`, deployment `dcdc2873-b7d7-48ea-a961-2e65b5905c83`.
 
@@ -8,8 +28,9 @@ The first automatic attempt `202d2c61-10ce-4f3c-b7af-6cc6f82e5557` failed before
 
 # OpenCourts deployment architecture
 
-**Current as of December 1, 2026.** This is the short operational handoff for
-agents and maintainers. For the full migration decisions and dated evidence, see
+**Reviewed December 17, 2026.** The Production snapshot below is dated December
+1; the latest verified Preview website state is recorded above. For the full
+migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
 release steps.
@@ -32,15 +53,11 @@ Cloudflare deploys the website and API as separate products:
   `dist-preview/` artifact. Its one Pages middleware file forwards `/api/*` to
   `opencourts-api-preview`, which uses the isolated `opencourts-dev` D1 database
   and development media resources. Do not point Preview at Production data.
-  Current website asset candidate: compact mobile court search on the Production
-  website baseline. The iOS source integration triggered a Preview branch build:
-  active Pages deployment `63b73ef6-cde9-4611-b625-a1958d4c2daa`, source
-  `fa23a23`, with `index-DfkLQpE1.js` (SHA-256
-  `772e175d162d3056eb3ce2f27d636ee0c7c80c4d033b221ae02aa7b679d848b8`) and
-  `index-D6TlQqcy.css` (SHA-256
-  `75a8261bdd371fbb47c8e9ca50b5854a51da8ae163559ecb2e59e571ffa81cfd`).
-  This branch publication contained iOS source/docs only; no website source
-  changed. Current API candidate:
+  Active website source commit `b4c48bf30140615c4ec26edbba9bac23e76712aa`
+  was pushed to `feature/play-together` and verified at the stable alias on
+  December 17 (see the hosted Preview record above). The Pages deployment ID
+  was unavailable from Wrangler's read-only deployment-list request. The
+  Preview API candidate remains the Worker version:
   Worker version `c7e76fd8-af63-4f8e-82d3-46bfff80193e`, deployed December 1
   from an isolated temporary worktree based on `50cd802`; Preview rollback
   target `561597dc-5d1b-424b-96ad-b9ee02f1c7c0`. Preview API uses the isolated

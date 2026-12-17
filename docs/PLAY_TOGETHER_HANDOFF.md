@@ -3809,9 +3809,8 @@ Local-only website source on branch `feature/web-help-footer-layout-20261217`,
 based on `origin/feature/play-together` commit
 `81598182fa12d7b1a4dda506eb2cd95f4f4678cb`. The scoped source diff check passed;
 all shared-footer page templates were reviewed, and local preview requests for
-Help, About, `pages.css`, and 404 returned HTTP 200. No browser rendering/build,
-commit, push, Preview publication, Production release, or hosted verification
-was performed. Visual acceptance remains open.
+Help, About, `pages.css`, and 404 returned HTTP 200. This local-only checkpoint
+was superseded by the December 17 Preview publication recorded below.
 
 ## December 17, 2026 — Help and safety copy accuracy review
 
@@ -3823,7 +3822,7 @@ groups, and included legacy Admins who retain existing discussion-management
 permissions. Confirmed the group search query includes both visibility types
 and returns only the public preview fields described on the page.
 
-This website-source update is prepared on
+This website-source update was committed on
 `feature/web-help-footer-layout-20261217`, based on
 `origin/feature/play-together` commit
 `81598182fa12d7b1a4dda506eb2cd95f4f4678cb`. The API comparison used the
@@ -3832,6 +3831,17 @@ that source comparison does not establish which API revision is deployed in
 Production. `CF_PAGES_BRANCH=feature/play-together npm run build:pages` passed
 (TypeScript, Vite, Preview route preparation and Wrangler bridge compilation);
 Vite emitted its existing large MapLibre chunk advisory. No tests were run.
-The Preview push/publication and hosted verification are not yet complete.
-Production and API deployments are outside this change. Deployed website/API
-parity has not been verified.
+Commit `b4c48bf30140615c4ec26edbba9bac23e76712aa` was pushed to
+`origin/feature/play-together`; the remote branch now points to that commit.
+Cloudflare's stable Preview alias serves the updated Help page and shared CSS:
+Help, Privacy, About, Support and Contact returned HTTP 200; the 404 route
+returned HTTP 404 as expected; `/api/auth/me` returned HTTP 200 signed out. The
+Help response includes `X-Robots-Tag: noindex, nofollow`. The remotely served
+`pages.css` SHA-256 matches the local file:
+`c43210489b9500c80abecc44a477d513dbd6e153c9a36ea9aa86f1f1af942e9e`.
+Wrangler's deployment-list request did not return a deployment record, so the
+Pages deployment ID and Cloudflare's reported build stage could not be
+confirmed; hosted content verification confirms the new source is serving.
+No Production Pages, API Worker, database, native app, or permission change.
+Visual browser review remains open. Deployed website/API source parity remains
+unverified.
