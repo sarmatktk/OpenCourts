@@ -3240,3 +3240,26 @@ Preview review: `https://feature-play-together.opencourts.pages.dev` served Java
 The three scoped source commits (`b9dbe64`, `17b9a30`, `b0275c2`) and candidate handoff were pushed to `main` as `da126f3`. `npm ci` reported zero vulnerabilities; `npm run build:frontend:release` passed TypeScript and Vite and prepared the static-only artifact. Candidate assets: `index-BvNmhULq.js` (SHA-256 `58056753df2f6d39b721975018fdd6ca74341fa3cbeb48e620f3e28a97aca05c`) and `index-C5wzIDvb.css` (SHA-256 `8eb81530138de1a9066fa1dce3ea6f001683da3dd5dafad128bc5e6067908d73`). The generated artifact contains no `functions/` or `_worker.js`.
 
 Production publication completed as Pages deployment `d176989a-5a56-493c-8f7b-5731ba071f53` (`https://d176989a.opencourts.pages.dev`) from clean `main` at `22bfb25`. Wrangler's saved OAuth session had expired during the first preflight; after `npx wrangler login`, `npx wrangler whoami` succeeded and the guarded static-only deployment completed. Production `/`, `/play-together/groups`, and `/api/auth/me` returned HTTP 200. Live assets: `index-BvNmhULq.js` (SHA-256 `58056753df2f6d39b721975018fdd6ca74341fa3cbeb48e620f3e28a97aca05c`) and `index-C5wzIDvb.css` (SHA-256 `8eb81530138de1a9066fa1dce3ea6f001683da3dd5dafad128bc5e6067908d73`). No Worker, API, database, or authorization changes were made. See `DEPLOYMENT_WORKFLOW.md` for the Wrangler authentication preflight and recovery procedure.
+
+### December 17, 2026 — Help and shared footer Production candidate
+
+Prepared a static-site-only Production candidate from clean `main` based on
+`origin/main` commit `bec9a917159340b2599bc6146bedcbdcd62bb2bb`. Carried over
+only `public/play-together-help.html`, `public/pages.css`, and `public/404.html`
+from Preview-reviewed website source commit
+`b4c48bf30140615c4ec26edbba9bac23e76712aa`; did not merge the broader feature
+branch. Preserved `main`'s newer Pickleball metadata and introductory copy.
+Help formatting and the Series-chat capacity exception, members-only access
+wording, and legacy Admin discussion-management note were reviewed on Preview
+at `https://feature-play-together.opencourts.pages.dev/play-together-help`.
+
+The candidate updates the shared static footer on all `.page-footer` pages,
+keeps 404 links compact, and reformats the Play Together help sections. The
+Preview CSS SHA-256 was
+`c43210489b9500c80abecc44a477d513dbd6e153c9a36ea9aa86f1f1af942e9e`, matching
+the reviewed source. The Preview Pages deployment ID was not available from
+the read-only deployment listing. Production build/deployment and live
+verification are not yet complete. No API Worker, database, secret, binding,
+native app, or permission changes are included. This candidate supersedes
+earlier local-only help/footer checkpoints; see the Production outcome below
+after release.
