@@ -1,6 +1,6 @@
 # OpenCourts deployment architecture
 
-**Current as of December 12, 2026.** This is the short operational handoff for
+**Current as of December 17, 2026.** This is the short operational handoff for
 agents and maintainers. For the full migration decisions and dated evidence, see
 the [frontend/backend separation log](FRONTEND_BACKEND_SEPARATION_LOG.md). The
 [deployment workflow](DEPLOYMENT_WORKFLOW.md) contains the guarded website
@@ -24,16 +24,18 @@ Cloudflare deploys the website and API as separate products:
   `dist-preview/` artifact. Its one Pages middleware file forwards `/api/*` to
   `opencourts-api-preview`, which uses the isolated `opencourts-dev` D1 database
   and development media resources. Do not point Preview at Production data.
-  On December 12, the alias served Preview source branch `feature/play-together`
-  commit `81598182fa12d7b1a4dda506eb2cd95f4f4678cb`, including the group role
-  roster and confirmation-dialog changes. The served assets were
-  `index-CWQsAloa.js` (SHA-256
-  `ac93252059e553b03590de3a4d8c00f23c517c68c574512fab41d00ed090a26b`) and
-  `index-C5wzIDvb.css` (SHA-256
-  `8eb81530138de1a9066fa1dce3ea6f001683da3dd5dafad128bc5e6067908d73`). The
-  group route and unauthenticated Preview API health route returned HTTP 200.
-  Preview contains a broader feature-branch history; only the three reviewed
-  group-role UI commits were selected for Production.
+  On December 17, the alias served Preview branch source
+  `80e88b701f01b97fa9721aea417cafd2fa8aadc0`, including the updated Help copy
+  and shared footer stylesheet from website source commit
+  `b4c48bf30140615c4ec26edbba9bac23e76712aa`. Help, Privacy, About, Support,
+  Contact and `/api/auth/me` returned HTTP 200; the 404 route returned 404 and
+  Help retained `noindex, nofollow`. Served `pages.css` SHA-256
+  `c43210489b9500c80abecc44a477d513dbd6e153c9a36ea9aa86f1f1af942e9e`
+  matched the local source. The Preview deployment ID was unavailable from the
+  read-only Wrangler listing. This supersedes the December 12 Preview website
+  asset snapshot; the API candidate details below remain the last verified API
+  record. Preview still contains broader feature-branch history and is not a
+  Production release source.
 - **Android:** the TWA displays the website, so website asset changes appear
   after refresh/reopen. Native wrapper changes still need their own signed
   Android release.
@@ -50,23 +52,26 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `d176989a-5a56-493c-8f7b-5731ba071f53`
-  (`https://d176989a.opencourts.pages.dev`), published through the guarded
-  static-only workflow from clean `main` at `22bfb25` on December 12, 2026.
-  It adds the group Owner crown, distinct management-role colors, and the
-  polished role-confirmation dialog. JavaScript asset `index-BvNmhULq.js`
-  (SHA-256 `58056753df2f6d39b721975018fdd6ca74341fa3cbeb48e620f3e28a97aca05c`);
-  CSS asset `index-C5wzIDvb.css` (SHA-256
-  `8eb81530138de1a9066fa1dce3ea6f001683da3dd5dafad128bc5e6067908d73`).
-  Post-deploy checks returned HTTP 200 for `/`, `/play-together/groups`, and
-  `/api/auth/me`; Production serves these candidate assets. Immediate Pages
-  rollback target: `39627ead-53e2-4223-a707-a4f698524f01` (source `454d4d1`).
-
-  Wrangler's saved local OAuth session initially expired and blocked the
-  preflight without uploading assets. After completing `npx wrangler login`
-  and confirming `npx wrangler whoami`, the same guarded release completed.
-  No Worker, database, secret, or authorization change was made. See the
-  deployment workflow for the durable authentication preflight and recovery.
+- Static Pages deployment: `f53ed60b-c3b7-450c-a5e3-bb1c7bfa65f9`
+  (`https://f53ed60b.opencourts.pages.dev`), published through the guarded
+  static-only workflow from clean `main` at `89959ad4c77cb7c9f1e13444ab9b81ca04279440`
+  on December 17, 2026. It reformats Play Together Help into shorter sections
+  and lists, updates its safety/access explanations, applies the shared footer
+  layout across static pages, and keeps the 404 footer compact. Served
+  `pages.css` SHA-256
+  `c43210489b9500c80abecc44a477d513dbd6e153c9a36ea9aa86f1f1af942e9e`
+  matches the local release artifact. Help, Privacy, `/api/auth/me` returned
+  HTTP 200; the expected missing-page route returned HTTP 404. Immediate Pages
+  rollback target: `d176989a-5a56-493c-8f7b-5731ba071f53` (source `22bfb25`).
+  An earlier source-`89959ad` Pages row `5ba1cd51-db90-4b19-b44c-10852a2e3464`
+  remained Idle and its deployment URL returned HTTP 404; it did not serve the
+  candidate artifact. The later manual deployment above is the active release.
+  The first guarded invocation stalled during the Wrangler preflight and did not
+  replace Production. Rerunning with `CI=1` let the read-only Worker status
+  check complete and the asset upload succeed. No Worker, API, database,
+  secret, binding, or authorization change was made. The Git push to `main`
+  alone did not publish Production; automatic Production Pages builds remain
+  disabled.
 - API Worker active version: `02527dd8-1ae3-40fe-af44-094bb4ce8da2`, deployed
   from API-only commit `6423590` on
   `release/api-groups-all-production-aligned-20261209`, based on the previously

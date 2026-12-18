@@ -3258,8 +3258,32 @@ keeps 404 links compact, and reformats the Play Together help sections. The
 Preview CSS SHA-256 was
 `c43210489b9500c80abecc44a477d513dbd6e153c9a36ea9aa86f1f1af942e9e`, matching
 the reviewed source. The Preview Pages deployment ID was not available from
-the read-only deployment listing. Production build/deployment and live
-verification are not yet complete. No API Worker, database, secret, binding,
-native app, or permission changes are included. This candidate supersedes
-earlier local-only help/footer checkpoints; see the Production outcome below
-after release.
+the read-only deployment listing. Production outcome is recorded below. No API
+Worker, database, secret, binding, native app, or permission changes are
+included. This candidate supersedes earlier local-only help/footer checkpoints.
+
+### December 17, 2026 — Production publication outcome
+
+The four scoped website/handoff files were committed from clean `main` at
+`89959ad4c77cb7c9f1e13444ab9b81ca04279440` and pushed to `origin/main`. The
+guarded Production build passed TypeScript and Vite, prepared the route/SEO
+pages, and verified the bundled map worker; the existing MapLibre large-chunk
+advisory remains. The generated static-only artifact contains no `functions/`
+directory or `_worker.js`.
+
+Production Pages deployment `f53ed60b-c3b7-450c-a5e3-bb1c7bfa65f9` is live at
+`https://f53ed60b.opencourts.pages.dev`; immediate rollback target is
+`d176989a-5a56-493c-8f7b-5731ba071f53`. The Help page, Privacy page and
+`/api/auth/me` returned HTTP 200; a missing-page route returned HTTP 404. The
+served Help copy includes the December 17 date, readable list formatting,
+capacity-change Series chat access, members-only wording, and preserved
+Pickleball intro. Served `pages.css` SHA-256
+`c43210489b9500c80abecc44a477d513dbd6e153c9a36ea9aa86f1f1af942e9e` matches
+the release artifact. No API Worker, database, secret, binding, native app, or
+permission change. Production browser screenshot review was not run.
+
+The first guarded command hung during a read-only Wrangler status check without
+CI mode and did not replace Production. Rerunning with `CI=1` completed the
+check and deployment. The static-site release used the guarded manual Wrangler
+path; pushing to GitHub `main` alone did not deploy because automatic Production
+Pages builds are disabled.
