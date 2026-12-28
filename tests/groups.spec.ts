@@ -46,9 +46,53 @@ test('primary Owner explicitly assigns a Co-owner with confirmation',async({page
  await page.route('**/api/auth/me',r=>r.fulfill({json:{player:{id:'owner',displayName:'Group Owner'},csrfToken:'csrf'}}));
  await page.route('**/api/groups/'+id,r=>r.fulfill({json:{group,membership:{status:'active',role:'owner'},archived:false,content}}));
  await page.route('**/api/groups/'+id+'/role',r=>{expect(r.request().postDataJSON()).toEqual({playerId:'member',role:'coowner'});return r.fulfill({json:{ok:true}});});
- await page.goto('/play-together/group?id='+id);await page.getByLabel('Manage Tennis Friend',{exact:true}).click();await page.getByRole('button',{name:/^Co-owner/}).click();await expect(page.getByText('Assign Co-owner to Tennis Friend?',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Confirm',exact:true}).click();await expect(page.getByText('Group updated.',{exact:true})).toBeVisible();
+ await page.goto('/play-together/group?id='+id);await page.getByText('View members',{exact:false}).first().click();
+ await page.getByRole('button',{name:'Manage Tennis Friend',exact:true}).click();
+ await page.getByRole('menuitem',{name:'Change role',exact:true}).click();
+ await page.getByRole('dialog',{name:'Assign role to Tennis Friend'}).getByRole('button',{name:/^Co-owner/}).click();
+ const confirm=page.getByRole('dialog',{name:'Confirm role change'});
+ await expect(confirm.getByText('Assign Co-owner to Tennis Friend?',{exact:true})).toBeVisible();
+ await confirm.getByRole('button',{name:'Assign role',exact:true}).click();await expect(page.getByText('Group updated.',{exact:true})).toBeVisible();
 });
 
+
+for(const [theme,width] of [['light',1440],['dark',320]] as const){
+ test(`member removal stays compact and requires confirmation in ${theme} at ${width}px`,async({page})=>{
+  await page.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});
+  await page.setViewportSize({width,height:900});
+  await page.route('**/api/auth/me',r=>r.fulfill({json:{player:{id:'owner',displayName:'Group Owner'},csrfToken:'csrf'}}));
+  await page.route('**/api/groups/'+id,r=>r.fulfill({json:{group,membership:{status:'active',role:'owner'},archived:false,content}}));
+  let removals=0;
+  await page.route('**/api/groups/'+id+'/remove',r=>{
+   expect(r.request().postDataJSON()).toEqual({playerId:'member'});
+   removals++;
+   return r.fulfill({json:{ok:true}});
+  });
+  await page.goto('/play-together/group?id='+id);
+  await page.getByText('View members',{exact:false}).first().click();
+  const trigger=page.getByRole('button',{name:'Manage Tennis Friend'});
+  const menu=page.getByRole('menu',{name:'Manage Tennis Friend'});
+  const row=page.locator('.pt-member-list > li').filter({hasText:'Tennis Friend'});
+  const height=(await row.boundingBox())!.height;
+  const remove=menu.getByRole('menuitem',{name:'Remove Tennis Friend'});
+  await trigger.click();
+  await expect(remove).toHaveCSS('color',theme==='dark'?'rgb(255, 212, 207)':'rgb(138, 41, 45)');
+  expect((await row.boundingBox())!.height).toBe(height);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await remove.click();
+  const dialog=page.getByRole('dialog',{name:'Confirm group change'});
+  await dialog.getByRole('button',{name:'Keep unchanged'}).click();
+  expect(removals).toBe(0);
+  await trigger.click();
+  await remove.click();
+  await dialog.getByRole('button',{name:'Confirm',exact:true}).click();
+  await expect(dialog).toBeHidden();
+  expect(removals).toBe(1);
+ });
+}
 
 test('invitation preview contains no member details and submits only a membership request',async({page})=>{
  const token='a'.repeat(64);await page.route('**/api/groups/invitation-preview',r=>{expect(r.request().postDataJSON()).toEqual({token});return r.fulfill({json:{group}});});

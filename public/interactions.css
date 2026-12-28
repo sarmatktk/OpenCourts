@@ -2,13 +2,17 @@
    colors in both themes; neutral surfaces and text follow the device theme. */
 :root,.app{
  --action-bg:#123d32;--action-text:#fff;--action-hover:#205646;--action-hover-text:#fff;--action-pressed:#0d2f26;
- --action-focus:var(--text);--action-radius:5px;
+ --oc-focus:#50745f;--action-focus:var(--oc-focus);--oc-muted:#52645a;
+ --oc-danger-text:#8a292d;--oc-danger-bg:#fbefed;--oc-danger-hover:#f5dfdc;--oc-danger-border:#ad6b6b;
+--action-radius:5px;
  --selected-bg:#edf2e8;--selected-hover:#e0e9d7;
  --selected-text:#264b39;--selected-border:#a5b69d;
 }
 
 /* Bright lime hover states need a dark label for readable contrast. */
 .app.dark,:root[data-theme="dark"]{
+ --oc-focus:#a9cbbb;--oc-muted:#c1cdc5;
+ --oc-danger-text:#ffd4cf;--oc-danger-bg:#382424;--oc-danger-hover:#4d2d30;--oc-danger-border:#b27a77;
  --action-hover:#e0f88b;
  --action-hover-text:#17392d;
 }
@@ -17,7 +21,7 @@
 :is(.app.dark,.app:not(.dark)) :is(.search-submit,.pt-primary,.support-button,.install-primary,.court-detail-directions,.dry-directions):not(:disabled):hover{background:var(--action-hover);color:var(--action-hover-text);border-color:var(--action-hover);filter:none;transform:none}
 
 /* Outline actions and icon buttons use the same hover cue, without moving. */
-:is(.app.dark,.app:not(.dark)) :is(.pt-secondary,.pt-provider,.pt-photo-edit,.pt-member-actions>summary,.pt-account-link,.quiet,.round-action,.search-locate,.filter-trigger,.quick-filter,.map-locate,.mobile-menu,.mobile-support):not(:disabled):hover{background:var(--selected-bg);color:var(--selected-text);border-color:var(--selected-border);text-decoration:none;transform:none}
+:is(.app.dark,.app:not(.dark)) :is(.pt-secondary,.pt-provider,.pt-photo-edit,.pt-account-link,.quiet,.round-action,.search-locate,.filter-trigger,.quick-filter,.map-locate,.mobile-menu,.mobile-support):not(:disabled):hover{background:var(--selected-bg);color:var(--selected-text);border-color:var(--selected-border);text-decoration:none;transform:none}
 
 /* Selected controls are distinct from submit actions and share one highlight. */
 :is(.app.dark,.app:not(.dark)) :is(.filter-trigger.active,.quick-filter.active,.filter-chip.active,.mobile-view-switch button.active,.mobile-bottom-nav .active,.pt-group-links .pt-group-tab[aria-current=page],.pt-feed-filters button[aria-pressed=true]){background:var(--selected-bg);color:var(--selected-text);border-color:var(--selected-border);box-shadow:none;text-decoration:none}
@@ -44,21 +48,20 @@
 :root body .support-page-button,:root[data-theme="dark"] body .support-page-button{background:var(--action-bg);color:var(--action-text);border-radius:var(--action-radius)}
 :root body .support-page-button:hover,:root[data-theme="dark"] body .support-page-button:hover{background:var(--action-hover);color:var(--action-hover-text);transform:none}
 :root body .page-back:hover,:root[data-theme="dark"] body .page-back:hover{background:var(--selected-bg);color:var(--selected-text);border-color:var(--selected-border)}
-:root body .page-back:focus-visible,:root body .support-page-button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+:root body .page-back:focus-visible,:root body .support-page-button:focus-visible{outline:2px solid var(--action-focus);outline-offset:3px}
 
 /* Top navigation is a link, not a selected pill. Keep aria-current semantics. */
 :is(.app.dark,.app:not(.dark)) .topbar .nav a[aria-current=page]{background:transparent;color:var(--muted);box-shadow:none}
 :is(.app.dark,.app:not(.dark)) .topbar .nav a[aria-current=page]:hover{background:transparent;color:var(--text)}
 
 /* One focus boundary for every search surface, matching court discovery. */
-.app{--search-focus-border:#55745f;--search-focus-glow:0 0 0 3px #6c8e6418}
-.app.dark{--search-focus-border:#bdd78b;--search-focus-glow:0 0 0 3px #bdd78b25}
-.app :is(.searchbox,.pt-search-input):focus-within{outline:none;border-color:var(--search-focus-border);box-shadow:var(--search-focus-glow)}
-.app input:is([type=search],[role=combobox]):focus{outline:none;border-color:var(--search-focus-border);box-shadow:var(--search-focus-glow)}
-.app :is(.searchbox,.pt-search-input) input:is(:focus,:focus-visible){outline:none;border:0;box-shadow:none}
+.app{--search-focus-border:var(--action-focus);--search-focus-glow:0 0 0 2px color-mix(in srgb,var(--action-focus) 28%,transparent)}
+.app :is(.searchbox,.pt-search-input,.pt-group-search-row):focus-within{outline:none;border-color:var(--search-focus-border);box-shadow:var(--search-focus-glow)}
+.app .pt-page input:is([type=search],[role=combobox]):focus,.app input:is([type=search],[role=combobox]):focus{outline:none;border-color:var(--search-focus-border);box-shadow:var(--search-focus-glow)}
+.app .pt-page :is(.pt-search-input,.pt-group-search-row) input:is(:focus,:focus-visible),.app :is(.searchbox,.pt-search-input,.pt-group-search-row) input:is(:focus,:focus-visible){outline:none;border:0;box-shadow:none}
 @media(forced-colors:active){
- .app :is(.searchbox,.pt-search-input):focus-within,.app input:is([type=search],[role=combobox]):focus{outline:2px solid Highlight;outline-offset:2px}
- .app :is(.searchbox,.pt-search-input) input:is(:focus,:focus-visible){outline:none}
+ .app :is(.searchbox,.pt-search-input,.pt-group-search-row):focus-within,.app input:is([type=search],[role=combobox]):focus{outline:2px solid Highlight;outline-offset:2px}
+ .app :is(.searchbox,.pt-search-input,.pt-group-search-row) input:is(:focus,:focus-visible){outline:none}
 }
 
 /* Every dock destination uses the same row and target size, including Search. */
@@ -75,12 +78,12 @@
 @media(forced-colors:active){.oc-options{border-color:CanvasText}.oc-option:is([data-active=true],[aria-selected=true]){background:Highlight;color:HighlightText}}
 
 .oc-date-field{display:block;position:relative;min-width:0}.oc-date-field>input{width:100%;min-width:0;padding-right:44px!important}.oc-date-field>button{position:absolute;right:0;top:0;min-height:100%;width:44px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:inherit;border-radius:5px}
-.oc-calendar{box-sizing:border-box;width:350px;max-width:calc(100dvw - 24px);max-height:calc(100dvh - 32px);overflow:auto;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:var(--shadow);font:400 14px/1.4 'DM Sans',sans-serif}.oc-calendar::backdrop{background:rgb(0 0 0/.45)}.oc-calendar button{cursor:pointer;font:inherit;color:inherit}.oc-calendar-title,.oc-calendar-month{display:flex;align-items:center;justify-content:space-between;gap:8px}.oc-calendar-title>button,.oc-calendar-month>button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:6px;background:transparent}.oc-calendar-month{margin:8px 0}.oc-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.oc-calendar-grid>span{text-align:center;font-size:11px;padding:8px 0;color:var(--muted)}.oc-calendar-grid>button{border:0;background:transparent;border-radius:6px;min-height:44px;padding:0}.oc-calendar button:not(.pt-primary):not(.pt-secondary):is(:hover,[aria-pressed=true]){background:var(--selected-bg);color:var(--selected-text)}.oc-calendar-time{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.oc-calendar-time label{display:grid;gap:6px;font-size:12px}.oc-calendar-time select{height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--text);font:inherit}.oc-calendar-actions{display:flex;justify-content:space-between;gap:8px;margin-top:18px}.oc-calendar :focus-visible{outline:2px solid var(--selected-border);outline-offset:2px}
+.oc-calendar{box-sizing:border-box;width:350px;max-width:calc(100dvw - 24px);max-height:calc(100dvh - 32px);overflow:auto;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:var(--shadow);font:400 14px/1.4 'DM Sans',sans-serif}.oc-calendar::backdrop{background:rgb(0 0 0/.45)}.oc-calendar button{cursor:pointer;font:inherit;color:inherit}.oc-calendar-title,.oc-calendar-month{display:flex;align-items:center;justify-content:space-between;gap:8px}.oc-calendar-title>button,.oc-calendar-month>button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:6px;background:transparent}.oc-calendar-month{margin:8px 0}.oc-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.oc-calendar-grid>span{text-align:center;font-size:11px;padding:8px 0;color:var(--muted)}.oc-calendar-grid>button{border:0;background:transparent;border-radius:6px;min-height:44px;padding:0}.oc-calendar button:not(.pt-primary):not(.pt-secondary):is(:hover,[aria-pressed=true]){background:var(--selected-bg);color:var(--selected-text)}.oc-calendar-time{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.oc-calendar-time label{display:grid;gap:6px;font-size:12px}.oc-calendar-time select{height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--text);font:inherit}.oc-calendar-actions{display:flex;justify-content:space-between;gap:8px;margin-top:18px}.oc-calendar :focus-visible{outline:2px solid var(--action-focus);outline-offset:2px}
 
 .oc-calendar button:disabled{opacity:.35;cursor:not-allowed;background:transparent!important;color:var(--muted)!important}.oc-calendar-help{font-size:12px;line-height:1.5;color:var(--muted);margin:12px 0 0}
 
 /* Only the button is interactive: iOS must never focus a native select behind our listbox. */
-.oc-select select[hidden]{display:none!important}.oc-select-trigger{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:46px;padding:11px 32px 11px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:14px;line-height:1.5;text-align:left;overflow-wrap:anywhere;cursor:pointer}.pt-form .oc-select-trigger,.pt-filter-grid .oc-select-trigger{font-size:16px}.sort-control .oc-select-trigger{background:transparent;border:0;min-height:44px;font-size:12px;padding:8px 26px 8px 6px}.oc-select-trigger:focus-visible{outline:2px solid var(--selected-border);outline-offset:2px}.oc-select-trigger:disabled{opacity:.55;cursor:not-allowed}
+.oc-select select[hidden]{display:none!important}.oc-select-trigger{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:46px;padding:11px 32px 11px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:14px;line-height:1.5;text-align:left;overflow-wrap:anywhere;cursor:pointer}.pt-form .oc-select-trigger,.pt-filter-grid .oc-select-trigger{font-size:16px}.sort-control .oc-select-trigger{background:transparent;border:0;min-height:44px;font-size:12px;padding:8px 26px 8px 6px}.oc-select-trigger:focus-visible{outline:2px solid var(--action-focus);outline-offset:2px}.oc-select-trigger:disabled{opacity:.55;cursor:not-allowed}
 
 .oc-calendar-time-fields{border:0;padding:0;margin:16px 0 0;min-width:0}
 .oc-calendar-time-fields legend{font-weight:600;margin-bottom:8px}

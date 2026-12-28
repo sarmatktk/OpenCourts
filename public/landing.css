@@ -1,4 +1,4 @@
-:root{--muted:#5f6b63}
+:root{--muted:var(--oc-muted)}
 .landing-header{position:sticky;top:0;z-index:20;height:74px;background:var(--surface)}
 .landing-header .page-header-inner{max-width:none;padding:0 max(calc((100% - 1240px)/2),5.5%)}
 .landing-nav{display:flex;align-items:center;gap:36px;margin-left:50px}

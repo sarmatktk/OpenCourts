@@ -12,17 +12,20 @@ for(const theme of ['light','dark'] as const)for(const width of [390,1440]){
   });
   const boundary=(el:Locator)=>el.evaluate(node=>{const s=getComputedStyle(node);return {border:s.borderTopColor,glow:s.boxShadow,outline:s.outlineStyle};});
   await page.goto('/');const main=page.locator('.searchbox input');await main.focus();
-  await expect(page.locator('.searchbox')).toHaveCSS('border-top-color',theme==='light'?'rgb(85, 116, 95)':'rgb(189, 215, 139)');
+  await expect(page.locator('.searchbox')).toHaveCSS('border-top-color',theme==='light'?'rgb(80, 116, 95)':'rgb(169, 203, 187)');
   const reference=await boundary(page.locator('.searchbox'));
   expect(reference.outline).toBe('none');expect(reference.glow).not.toBe('none');
   await expect(main).toHaveCSS('outline-style','none');await expect(main).toHaveCSS('box-shadow','none');await expect(main).toHaveCSS('border-top-width','0px');
   await page.goto('/play-together?find=1');const wrapped=page.locator('.pt-search-input input');await wrapped.focus();
   await expect.poll(()=>boundary(page.locator('.pt-search-input'))).toEqual(reference);
   await expect(wrapped).toHaveCSS('outline-style','none');await expect(wrapped).toHaveCSS('box-shadow','none');await expect(wrapped).toHaveCSS('border-top-width','0px');
-  for(const [path,selector] of [['/play-together/players','.pt-autocomplete>input'],['/play-together/players','input[type=search]'],['/play-together/groups','.pt-game-search input'],['/play-together/create','.pt-location-search input'],['/play-together/group?id='+id,'.pt-member-search input']]){
-   await page.goto(path);const input=page.locator(selector).first();await input.focus();await expect.poll(()=>boundary(input)).toEqual(reference);
+  for(const [path,selector] of [['/play-together/players','.pt-autocomplete input'],['/play-together/players','input[type=search]'],['/play-together/create','.pt-location-search input'],['/play-together/group?id='+id,'.pt-member-search input']]){
+   await page.goto(path);if(path.includes('/group?id='))await page.getByText('View members',{exact:false}).first().click();const input=page.locator(selector).first();await input.focus();await expect.poll(()=>boundary(input)).toEqual(reference);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
+  await page.goto('/play-together/groups');
+  await page.locator('.pt-group-search-row input').focus();
+  await expect.poll(()=>boundary(page.locator('.pt-group-search-row'))).toEqual(reference);
   if(width===1440){
    await page.goto('/play-together/groups');const nav=page.getByRole('navigation',{name:'Main navigation'});
    const current=nav.getByRole('link',{name:'Groups',exact:true});await expect(current).toHaveAttribute('aria-current','page');await expect(current).toHaveCSS('background-color','rgba(0, 0, 0, 0)');

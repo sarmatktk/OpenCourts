@@ -1,7 +1,7 @@
 import {Shield} from 'lucide-react';
 import {useState} from 'react';
 import ContentActions from './ContentActions';
-import FocusedConfirmation from './FocusedConfirmation';
+import BlockPlayerConfirmation from './BlockPlayerConfirmation';
 import {gameApi} from './game-api';
 import ReportContent from './ReportContent';
 
@@ -25,16 +25,11 @@ export default function PlayerSafetyActions({id,csrf,displayName}:{id:string;csr
    label={'Safety options for '+displayName}
    triggerContent={<><Shield size={14} aria-hidden="true"/>Safety</>}
    actions={[
-    {label:'Block player',disabled:busy,onSelect:()=>setConfirmBlock(true)},
+    {label:'Block player',danger:true,disabled:busy,onSelect:()=>setConfirmBlock(true)},
     {label:'Report player',onSelect:openReport},
    ]}
   />}/>
-  {confirmBlock&&<FocusedConfirmation label={'Block '+displayName+'?'}>
-   <h2>Block {displayName}?</h2>
-   <p>You can unblock this player in player safety settings. Shared group memberships stay in place.</p>
-   <button type="button" className="pt-secondary" disabled={busy} data-dialog-initial-focus onClick={()=>setConfirmBlock(false)}>Cancel</button>
-   <button type="button" className="pt-primary" disabled={busy} onClick={()=>void block()}>{busy?'Blocking…':'Block player'}</button>
-  </FocusedConfirmation>}
+  {confirmBlock&&<BlockPlayerConfirmation displayName={displayName} busy={busy} onCancel={()=>setConfirmBlock(false)} onConfirm={()=>void block()}/>}
   {message&&<p role="status" className="pt-help">{message}</p>}
  </div>;
 }

@@ -5,7 +5,6 @@
   --oc-secondary-bg:color-mix(in srgb,#123d32 5%,var(--surface));
   --oc-secondary-text:#244d3c;
   --oc-secondary-border:color-mix(in srgb,#123d32 22%,var(--line));
-  --oc-focus:#6c8c39;
   --action-bg:var(--oc-primary-bg);
   --action-text:var(--oc-primary-text);
   --action-hover:var(--oc-primary-hover);
@@ -30,7 +29,6 @@
   --oc-secondary-bg:color-mix(in srgb,#8caf63 15%,var(--surface));
   --oc-secondary-text:#d9edb6;
   --oc-secondary-border:color-mix(in srgb,#a9d876 32%,var(--line));
-  --oc-focus:#d5f36a;
 }
 
 .app .pt-primary,
@@ -118,7 +116,7 @@
 }
 
 .app :is(.pt-primary,.pt-secondary,.search-submit,.support-button,.court-detail-directions,.dry-directions,.directions,.install-primary):focus-visible{
-  outline:3px solid var(--oc-focus);
+  outline:2px solid var(--action-focus);
   outline-offset:3px;
 }
 

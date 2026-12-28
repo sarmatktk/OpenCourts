@@ -15,7 +15,7 @@
 .pt-games-map-summary>span,.pt-games-map-summary>small{color:var(--muted);font-size:13px}
 .pt-games-map-canvas{flex:1 1 0;min-height:100px;width:100%}
 .pt-games-map-marker{display:flex;align-items:center;gap:4px;font:700 13px/1.3 'DM Sans',sans-serif;white-space:nowrap;padding:8px 10px;border:2px solid #fff;border-radius:22px;background:#123d32;color:#fff;box-shadow:0 3px 8px #0005}
-.pt-games-map-marker:focus-visible{outline:3px solid #c6e88b;outline-offset:3px}
+.pt-games-map-marker:focus-visible{outline:2px solid var(--action-focus);outline-offset:3px}
 .pt-games-map-courts{padding:8px 16px;border-top:1px solid var(--line);flex-shrink:0}
 .pt-games-map-courts label{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
 .pt-games-map-courts select{min-width:0;flex:1;min-height:44px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px}

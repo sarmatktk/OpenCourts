@@ -7,8 +7,50 @@ for(const theme of ['light','dark'] as const){test('player discovery block and r
  await page.route('**/api/players/blocks',r=>r.fulfill({json:{players:blocked?[{id:'tom',displayName:'Tom Tennis'}]:[],moderator:false}}));
  await page.route('**/api/players/report',r=>{expect(r.request().headers()['x-csrf-token']).toBe('csrf');reported=true;return r.fulfill({status:201,json:{ok:true}});});
  await page.route('**/api/players/block',r=>{expect(r.request().postDataJSON().playerId).toBe('tom');blocked=true;return r.fulfill({json:{ok:true}});});
- await page.goto('/play-together/players');await expect(page.getByText('Tom Tennis',{exact:true})).toBeVisible();await page.getByRole('button',{name:'More options for player',exact:true}).click();await page.getByRole('menuitem',{name:'Report player',exact:true}).click();await page.getByLabel('What happened?',{exact:true}).fill('Synthetic test report');await page.getByRole('button',{name:'Submit report',exact:true}).click();await expect.poll(()=>reported).toBe(true);await expect(page.getByText('Report submitted for review.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'More options for player',exact:true}).click();await page.getByRole('menuitem',{name:'Block player',exact:true}).click();await expect(page.getByText('No discoverable players found.')).toBeVisible();await page.getByText('Blocked players (1)',{exact:false}).click();await expect(page.getByRole('button',{name:'Unblock Tom Tennis'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+ await page.goto('/play-together/players');await expect(page.getByText('Tom Tennis',{exact:true})).toBeVisible();await page.getByRole('button',{name:'More options for player',exact:true}).click();await page.getByRole('menuitem',{name:'Report player',exact:true}).click();await page.getByLabel('What happened?',{exact:true}).fill('Synthetic test report');await page.getByRole('button',{name:'Submit report',exact:true}).click();await expect.poll(()=>reported).toBe(true);await expect(page.getByText('Report submitted for review.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'More options for player',exact:true}).click();await page.getByRole('menuitem',{name:'Block player',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Block Tom Tennis?'});
+ const cancel=dialog.getByRole('button',{name:'Cancel',exact:true});
+ await expect(cancel).toBeFocused();
+ await cancel.click();
+ await expect(dialog).toBeHidden();
+ expect(blocked).toBe(false);
+ await page.getByRole('button',{name:'More options for player',exact:true}).click();
+ await page.getByRole('menuitem',{name:'Block player',exact:true}).click();
+ await dialog.getByRole('button',{name:'Block player',exact:true}).click();
+ await expect(page.getByText('No discoverable players found.')).toBeVisible();await page.getByText('Blocked players (1)',{exact:false}).click();await expect(page.getByRole('button',{name:'Unblock Tom Tennis'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
 });}
+for(const theme of ['light','dark'] as const){
+ test('player activity labels meet text contrast in '+theme,async({page})=>{
+  const states=['today','yesterday','recent','week','older','unknown'];
+  await page.emulateMedia({colorScheme:theme});
+  await page.route('**/api/players?**',route=>route.fulfill({json:{
+   players:states.map(state=>({id:state,displayName:'Player '+state,activityStatus:state})),next:null,
+  }}));
+  await page.goto('/play-together/players');
+  const badges=page.locator('.pt-player-activity');
+  await expect(badges).toHaveCount(states.length);
+  for(const badge of await badges.all()){
+   const ratio=await badge.evaluate(element=>{
+    const style=getComputedStyle(element);
+    const context=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+    if(!context)throw new Error('Canvas color sampling unavailable');
+    const luminance=(color:string)=>{
+     context.clearRect(0,0,1,1);
+     context.fillStyle=color;
+     context.fillRect(0,0,1,1);
+     const [red,green,blue]=Array.from(context.getImageData(0,0,1,1).data).slice(0,3).map(channel=>{
+      const value=channel/255;
+      return value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4;
+     });
+     return 0.2126*red+0.7152*green+0.0722*blue;
+    };
+    const text=luminance(style.color),background=luminance(style.backgroundColor);
+    return (Math.max(text,background)+0.05)/(Math.min(text,background)+0.05);
+   });
+   expect(ratio,await badge.innerText()).toBeGreaterThanOrEqual(4.5);
+  }
+ });
+}
 test('unlisted invitation token is removed from address before redemption and only grants viewing',async({page})=>{
  const token='a'.repeat(64);await page.route('**/api/games/invitation-accept',r=>{expect(r.request().headers()['x-csrf-token']).toBe('csrf');expect(r.request().postDataJSON()).toEqual({token});return r.fulfill({json:{gameId}});});
  await page.goto('/play-together/game-invitation#'+token);await expect(page).toHaveURL(/game-invitation$/);await expect(page.getByText('Opening an invitation does not reserve a place;',{exact:false})).toBeVisible();await page.getByRole('button',{name:'Open invited game',exact:true}).click();await expect(page).toHaveURL(new RegExp('/play-together/game\\?id='+gameId));
