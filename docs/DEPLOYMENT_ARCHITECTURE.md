@@ -52,7 +52,33 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `f53ed60b-c3b7-450c-a5e3-bb1c7bfa65f9`
+- Static Pages deployment: `43f13111-fe0a-42dd-9b8a-e88b3d0687a4`
+  (`https://43f13111.opencourts.pages.dev`), published December 28, 2026
+  via the guarded frontend-only workflow from clean `main` at
+  `a458286ae50d36458c25106fb55ff07d3fc4abcc`. It ships the shared light and
+  dark action colors, focus and contrast refinements, compact member
+  management menu and shared block confirmation. Production group and
+  Players routes served the new JavaScript, bundled CSS and interaction CSS
+  matching the local artifact. `/api/auth/me` returned HTTP 200. Immediate
+  Pages rollback target: `ec0b368b-c7fa-4918-a0ef-39dba8add5ea`.
+  Preview deployment `35577b26-abc4-4233-84da-c5d2ea595c4d` from
+  `feature/web-group-member-avatars` passed 21 mocked browser checks.
+  Its deployment URL works and its branch alias returned HTTP 404.
+  The release changed only the website frontend.
+
+- Historical December 28 avatar release: `ec0b368b-c7fa-4918-a0ef-39dba8add5ea`
+  (`https://ec0b368b.opencourts.pages.dev`), published December 28, 2026
+  through the guarded static-only workflow from clean `main` at
+  `9a6e38069310d2547fc138bc306c94dcaf4c50a9`. The group member list shows
+  profile avatars with initials as a fallback. Its Safety menu opens in
+  place and asks for confirmation before blocking a player. Production group
+  routes served the new JavaScript and CSS, both byte-identical to the
+  release artifact. `/api/auth/me` returned HTTP 200. The previous Pages
+  deployment, `b7c6360b-c03c-40aa-82d2-9fd659b3d860`, served the previous
+  live asset pair before this release. API and database deployment were
+  outside the release scope.
+
+- Historical December 17 Pages deployment: `f53ed60b-c3b7-450c-a5e3-bb1c7bfa65f9`
   (`https://f53ed60b.opencourts.pages.dev`), published through the guarded
   static-only workflow from clean `main` at `89959ad4c77cb7c9f1e13444ab9b81ca04279440`
   on December 17, 2026. It reformats Play Together Help into shorter sections
@@ -65,7 +91,7 @@ shared handler code.
   rollback target: `d176989a-5a56-493c-8f7b-5731ba071f53` (source `22bfb25`).
   An earlier source-`89959ad` Pages row `5ba1cd51-db90-4b19-b44c-10852a2e3464`
   remained Idle and its deployment URL returned HTTP 404; it did not serve the
-  candidate artifact. The later manual deployment above is the active release.
+  candidate artifact. The later manual deployment served that release.
   The first guarded invocation stalled during the Wrangler preflight and did not
   replace Production. Rerunning with `CI=1` let the read-only Worker status
   check complete and the asset upload succeed. No Worker, API, database,

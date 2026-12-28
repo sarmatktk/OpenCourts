@@ -1,6 +1,34 @@
+## Web action colors and member management — December 28, 2026
+
+Released from `main` at `a458286ae50d36458c25106fb55ff07d3fc4abcc`
+in Production Pages deployment `43f13111-fe0a-42dd-9b8a-e88b3d0687a4`.
+The corresponding feature branch Preview, `35577b26-abc4-4233-84da-c5d2ea595c4d`,
+passed 21 Chromium checks with mocked responses in both color schemes.
+Coverage included player activity badge contrast, search focus, the block
+and report flows, member removal and role confirmation, series actions,
+and account deletion feedback. Production assets matched the release build,
+and `/api/auth/me` returned HTTP 200. Safari remains unverified, and the
+previous broad browser-suite run recorded 204 passes, 178 failures and
+16 skips. The unit suite had the same seven failures as the previous
+Production source in the local comparison.
+
+## Group member web avatars and Safety menu — December 28, 2026
+
+The earlier Production Pages release served `main` commit
+`9a6e38069310d2547fc138bc306c94dcaf4c50a9`
+after review on `feature/web-group-member-avatars` in Pages Preview deployment
+`c55aecf4-675b-40f4-a0d0-63aed4cecf3d`. Hosted Preview Chromium checks at
+390 px and 1440 px used mocked responses to verify avatars, initials, outside
+dismissal of the compact Safety menu, reporting, and confirming or canceling
+a block. Local checks also covered corrupt images and Escape dismissal.
+Safari automation was unavailable. The live Production group routes served
+the verified release assets, and `/api/auth/me` returned HTTP 200. See
+[deployment architecture](DEPLOYMENT_ARCHITECTURE.md) for the Pages deployment
+and previous release.
+
 ## Group role visuals and dialog — Production release December 12, 2026
 
-The latest website release is live from `main` source commit `22bfb25` in
+This earlier website release shipped from `main` source commit `22bfb25` in
 Pages deployment `d176989a-5a56-493c-8f7b-5731ba071f53`. It adds the group Owner
 crown, distinct Owner/Co-owner/Organizer role colors, and the refined role
 confirmation dialog. Wrangler OAuth authentication was renewed before the
