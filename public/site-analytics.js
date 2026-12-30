@@ -20,6 +20,7 @@
     '/public-tennis-courts-fairfax-va': 'Fairfax courts', '/public-tennis-courts-los-angeles': 'Los Angeles courts',
     '/public-tennis-courts-atlanta': 'Atlanta courts', '/public-tennis-courts-dallas': 'Dallas courts',
     '/public-tennis-courts-miami': 'Miami courts',
+    '/public-tennis-courts-miami-beach': 'Miami Beach courts',
     '/pickleball': 'Pickleball', '/pickleball-courts-near-me': 'Pickleball courts',
     '/pickleball-weather': 'Pickleball weather', '/find-pickleball-players': 'Find pickleball players',
     '/public-pickleball-courts-fairfax-va': 'Fairfax pickleball courts',

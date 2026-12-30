@@ -236,7 +236,7 @@ describe('social share metadata', () => {
     });
   }
   it('lists only direct canonical page URLs in the sitemap and internal links', () => {
-    const allPages = [...pages.map(([file, url]) => [file, url]), ...landingPages.map(([file]) => [`public/${file}`, `https://opencourts.us/${file.replace(/\.html$/, '')}`]), ...pickleballPages.map(slug => [`public/${slug}.html`, `https://opencourts.us/${slug}`])];
+    const allPages = [...pages.map(([file, url]) => [file, url]), ...landingPages.map(([file]) => [`public/${file}`, `https://opencourts.us/${file.replace(/\.html$/, '')}`]), ['public/public-tennis-courts-miami-beach.html', 'https://opencourts.us/public-tennis-courts-miami-beach'], ...pickleballPages.map(slug => [`public/${slug}.html`, `https://opencourts.us/${slug}`])];
     const sitemap = readFileSync(resolve(process.cwd(), 'public/sitemap.xml'), 'utf8');
     const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
     expect(sitemapUrls.sort()).toEqual([...allPages.map(([, url]) => url),'https://opencourts.us/organize-tennis-games','https://opencourts.us/play-together','https://opencourts.us/play-together/groups','https://opencourts.us/play-together-help'].sort());

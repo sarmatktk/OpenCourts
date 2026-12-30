@@ -3315,3 +3315,19 @@ CI mode and did not replace Production. Rerunning with `CI=1` completed the
 check and deployment. The static-site release used the guarded manual Wrangler
 path; pushing to GitHub `main` alone did not deploy because automatic Production
 Pages builds are disabled.
+
+## Website search updates — December 30, 2026
+
+Local branch `feature/web-search-seo-20261230` is based on `main` at
+`ea1793235669a8005048590f7bee7c8d0da20c4b`. The Search Console export
+from October 9 through December 28 drove copy and metadata updates for the
+homepage, three weather guides, and the Los Angeles, Dallas, Atlanta, and
+Miami tennis guides. The Miami guide links to a new sitemap-listed Miami Beach
+guide covering Flamingo Park, Polo Park, and North Shore. The new page uses
+the site's existing analytics and links to the existing court finder.
+
+The frontend release artifact built locally. All 22 SEO metadata tests passed.
+The full suite had 473 passing tests and the same seven court cache, catalog,
+and venue grouping failures as the baseline. Preview and Production publication
+are pending. The export does not pair queries with URLs. After publication,
+compare the affected queries and pages in Search Console over 28 days.
