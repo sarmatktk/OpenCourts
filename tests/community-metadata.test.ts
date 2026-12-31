@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {communityRoutes,communityHtml} from '../scripts/community-metadata.mjs';
+import {communityRoutes,communityHtml,publicEntryHtml} from '../scripts/community-metadata.mjs';
 
 it('emits distinct route metadata without inheriting the court finder canonical or schema',()=>{
  const shell=readFileSync('index.html','utf8');
@@ -23,4 +23,21 @@ it('removes staging copy from customer-facing pages without dropping privacy dis
   const html=readFileSync('public/'+file+'.html','utf8');expect(html).not.toMatch(/separate test environment|test feedback|first-release|development or testing environments/i);
  }
  const privacy=readFileSync('public/privacy.html','utf8');expect(privacy).toContain('Google Analytics');expect(privacy).toContain('account deletion');expect(privacy).toContain('support@opencourts.us');
+});
+
+it('provides initial content and canonical guide links only on public app entry pages', () => {
+    const shell = readFileSync('index.html', 'utf8');
+    const entries = [
+        [publicEntryHtml(shell, '/'), '/tennis-courts-after-rain'],
+        [communityHtml(shell, '/play-together'), '/organize-pickleball-games'],
+        [communityHtml(shell, '/play-together/groups'), '/play-together-help#groups'],
+    ];
+    for (const [html, link] of entries) {
+        const root = html.match(/<div id="root">([\s\S]*?)<\/div>/)?.[1];
+        expect(root).toMatch(/<h1>[^<]+<\/h1>/);
+        expect(root).toContain(`href="${link}"`);
+    }
+    for (const [path, [,, indexable]] of Object.entries(communityRoutes)) {
+        if (!indexable) expect(communityHtml(shell, path)).toContain('<div id="root"></div>');
+    }
 });

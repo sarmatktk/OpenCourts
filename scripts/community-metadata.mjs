@@ -16,6 +16,55 @@ export const communityRoutes = {
  '/play-together/manage-series': ['Manage Tennis Schedule | OpenCourts','Manage dates for your tennis games.'],
 };
 const escape=value=>value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
+const publicEntries = {
+    '/': {
+        heading: 'Find public tennis and pickleball courts near you',
+        description: 'Search by city, ZIP code, or location. Compare mapped court details, check recent rain, and use the seven-day forecast to plan when to play.',
+        links: [
+            ['/pickleball-courts-near-me', 'Find pickleball courts'],
+            ['/tennis-courts-after-rain', 'Check tennis courts after rain'],
+            ['/play-together', 'Find local games'],
+        ],
+    },
+    '/play-together': {
+        heading: 'Find local tennis and pickleball games',
+        description: 'Use Play Together to browse nearby games. Sign in to request a spot or organize your own game.',
+        links: [
+            ['/play-together/groups', 'Find local groups'],
+            ['/organize-tennis-games', 'Organize tennis games'],
+            ['/organize-pickleball-games', 'Organize pickleball games'],
+            ['/play-together-help', 'Play Together help and safety'],
+        ],
+    },
+    '/play-together/groups': {
+        heading: 'Find local tennis and pickleball groups',
+        description: 'Browse groups for tennis and pickleball. Sign in to request to join a group or create your own.',
+        links: [
+            ['/play-together', 'Find local games'],
+            ['/find-pickleball-players', 'Find people to play pickleball with'],
+            ['/play-together-help#groups', 'Learn how groups work'],
+        ],
+    },
+};
+
+// The app replaces this initial content when React mounts. Private routes keep an empty root.
+export function publicEntryHtml(html, path) {
+    const entry = publicEntries[path];
+    if (!entry) return html;
+
+    const links = entry.links.map(([href, label]) =>
+        `<li><a href="${escape(href)}">${escape(label)}</a></li>`
+    ).join('');
+    const root = '<div id="root"></div>';
+    if (!html.includes(root)) throw new Error(`Missing app root for ${path}`);
+
+    return html.replace(root, `<div id="root"><main><section class="intro">
+      <h1>${escape(entry.heading)}</h1>
+      <p class="intro-copy">${escape(entry.description)}</p>
+      <nav aria-label="Related OpenCourts pages"><ul>${links}</ul></nav>
+    </section></main></div>`);
+}
+
 export function communityHtml(html,path){
  const [title,description,indexable]=communityRoutes[path];const url='https://opencourts.us'+path;
  let result=html.replace(/<title>.*?<\/title>/,`<title>${escape(title)}</title>`)
@@ -25,5 +74,5 @@ export function communityHtml(html,path){
   .replace(/(<link rel="canonical" href=")[^"]*("\s*\/>)/,`$1${url}$2`)
   .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,'');
  result=result.replace('</head>',`<meta name="robots" content="${indexable?'index,follow':'noindex,follow'}" />\n</head>`);
- return result;
+ return publicEntryHtml(result,path);
 }

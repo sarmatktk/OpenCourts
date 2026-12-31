@@ -1,3 +1,39 @@
+## Crawlable website entry pages and guide answers — December 31, 2026
+
+Local website candidate on `feature/web-crawlable-entry-20261231` in
+`/private/tmp/opencourts-web-crawlable-entry-20261231`, based on
+`dc1935f1a8b69fe8f259227c6f9e023b8190e178`. The static Pages builds emit
+headings, explanations, and related guide links in the initial HTML for the
+court finder, Games, and Groups. React takes over the same mount points.
+The Los Angeles, Dallas, and after-rain guides lead with answers supported
+by their existing venue sources or radar explanation. The sitemap dates
+reflect those edits. Routes, canonical URLs, and indexing controls are
+preserved.
+
+Both local builds passed. All 24 sitemap entries in each artifact had one
+matching canonical and one initial H1. The private-route samples retained
+noindex and empty mount points, and the Preview artifact retained its
+sitewide noindex header. The five bundled assets and the service worker
+matched the untouched baseline byte for byte. Vitest reported 473 passing
+tests and the same eight failures as the baseline. Forty built-site checks
+passed across Chromium and WebKit using local API fixtures. They covered
+initial HTML and its links with JavaScript disabled, the private player
+shell, baseline comparisons after React mounted in both sports on phone
+and desktop, manual court search, and the three edited guides' mobile
+layout and links back to the finder. The broader 97-case Chromium suite
+had identical individual outcomes on the candidate and the untouched
+baseline, with 46 passing, 49 failing, and two skipped. Existing failures
+include missing macOS snapshots and assertion failures in unchanged flows.
+No generated snapshots were retained in the candidate.
+
+The original local checks above used the December 31 editorial source. The release candidate applies the same SEO patch on current website source `4958ca3f752ff35625b09836439cf5f3d67544fd` in `feature/web-crawlable-release-20261231`. Search Console and
+Bing Webmaster Tools baseline data, verified crawler activity in Cloudflare,
+and hosted Preview acceptance are still open. Any production-alias redirect
+needs Cloudflare routing verification. The
+[earlier SEO audit](../OPENCOURTS_SEO_AUDIT.md) covers the editorial candidate
+that precedes this work. Its FAQ rich-result note is historical. Google has
+since [retired the FAQ rich result](https://developers.google.com/search/updates).
+
 ## Website touch dropdown and sport storage fixes — December 31, 2026
 
 Local website branch `fix/web-touch-storage-20261231` is based on Production

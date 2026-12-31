@@ -1,4 +1,4 @@
-import {communityRoutes,communityHtml} from './community-metadata.mjs';
+import {communityRoutes,communityHtml,publicEntryHtml} from './community-metadata.mjs';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -38,5 +38,6 @@ await writeFile(assetLinksUrl,JSON.stringify(links,null,2)+'\n');
 const shell=await readFile(new URL('index.html',output),'utf8');
 for(const path of Object.keys(communityRoutes)){const target=path.slice(1)+'.html';await writeFile(new URL(target,output),communityHtml(shell,path));}
 await writeFile(new URL('play-together/index.html',output),communityHtml(shell,'/play-together'));
+await writeFile(new URL('index.html',output),publicEntryHtml(shell,'/'));
 // Feature Preview must never compete with production in search.
 const headersUrl=new URL('_headers',output);await writeFile(headersUrl,(await readFile(headersUrl,'utf8'))+'\n/*\n  X-Robots-Tag: noindex, nofollow\n');

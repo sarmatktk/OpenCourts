@@ -272,7 +272,7 @@ const pages = [
     photo: 'landing-after-rain.webp', photoAlt: 'Wet outdoor tennis court reflecting the sky after a passing rain shower.',
     photoCaption: 'Illustrative photograph. Radar does not measure how dry a court surface is.',
     kicker: 'AFTER THE RAIN', heading: 'The rain stopped. Is the court ready?',
-    intro: 'Rain can miss one court and soak another. Compare recent radar estimates around nearby courts to decide which places are worth checking first.',
+    intro: 'Wait until the court surface is dry and the facility is open. Compare OpenCourts’ one-, three-, and six-hour radar estimates to decide which courts to check first. Inspect the surface in person before playing.',
     primary: 'Compare recent rain near courts', primaryHref: '/#rain-planner-title',
     facts: [['1 hour', 'recent radar estimate'], ['3 hours', 'recent radar estimate'], ['6 hours', 'recent radar estimate']],
     detailKicker: 'WHAT THE DATA MEANS', detailTitle: 'Radar narrows the search.',
