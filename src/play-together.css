@@ -675,12 +675,12 @@ button.pt-chat-toggle{width:100%;border:0;background:transparent;text-align:left
 @media(max-width:600px){.pt-invite-picker .pt-management-list li{flex-wrap:nowrap;align-items:flex-start}.pt-invite-picker .pt-player-invitee-info{flex:1 1 auto;flex-direction:column;align-items:flex-start;gap:4px}.pt-invite-picker .pt-player-invitee-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}.pt-invite-picker .pt-management-list li>button{flex:0 0 auto}}
 
 /* Keep the store badges together in their own footer area. */
-.pt-page footer.pt-footer{height:auto;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand links badge" "slogan slogan badge";align-items:center;gap:10px 24px;margin-top:35px;padding:20px 0 0;font-size:11px}
+.pt-page footer.pt-footer{height:auto;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"brand links" "slogan slogan" "badge badge";align-items:center;gap:10px 24px;margin-top:35px;padding:20px 0 0;font-size:11px}
 .pt-footer>.footer-brand{grid-area:brand}
 .pt-footer-links{grid-area:links;display:flex;justify-content:center;flex-wrap:wrap;gap:10px 20px}
 .pt-footer-links a{white-space:nowrap}
 .pt-footer>span:not(.footer-store-badges){grid-area:slogan;margin:0;color:var(--muted)}
-.pt-footer>.footer-store-badges{grid-area:badge;justify-self:end}
+.pt-footer>.footer-store-badges{grid-area:badge;justify-self:center}
 @media(max-width:900px){
  .pt-page footer.pt-footer{grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "links" "slogan" "badge";justify-items:start;gap:14px;margin-top:28px}
  .pt-footer-links{justify-content:flex-start;gap:8px 18px}

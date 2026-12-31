@@ -1,6 +1,17 @@
+## Website footer badge placement and contrast — December 31, 2026
+
+Follow-up on `fix/web-store-badges-20261231`, based on
+`c6f0cfdd71d377a7d06fa43c03d5bf7dc30ccff9`. The desktop and iPhone Preview
+screenshots showed crowded footer placement and dark Google Play text
+after touch interaction. Both badges now share a centered row beneath the
+footer links, with a separate copyright row on the court finder. Badge
+text stays white during link interactions. Store destinations and
+platform order are preserved. The responsive check now also verifies the
+separate row and the text color on hover.
+
 ## Website footer store badges — December 31, 2026
 
-Local candidate on `fix/web-store-badges-20261231`, based on
+Preview branch `fix/web-store-badges-20261231`, based on
 `4115d6ab0ea554209b7eb8933dd65fb01c7d1ef4`. The court finder and shared
 Play Together footer now show both existing App Store and Google Play
 badges. Google Play appears first on Android; the App Store appears first
@@ -13,8 +24,16 @@ and WebKit each passed 14 responsive cases at widths from 320 to 1440 px
 in light and dark mode. Each case checked the court finder, Feed and
 Account with local API fixtures. Checks covered badge destinations, display
 order, stacking, horizontal fit, tap targets, and clearance from the
-fixed navigation. Physical-device and hosted verification remain open.
-The candidate has not been pushed or deployed.
+fixed navigation. GitHub confirmed the branch at
+`c6f0cfdd71d377a7d06fa43c03d5bf7dc30ccff9`. The automatic Preview
+`126db5c3-be2b-47d6-a936-145c056cad6c` returned 404. The manual static
+[Preview](https://4fc02b5b.opencourts.pages.dev)
+`4fc02b5b-d7b7-49fa-86b7-4d09448acecf` returned 200 on the court finder,
+Account and Feed HTML with noindex. Its JS and CSS matched the local build.
+Hosted Chromium verified both badges on the court finder and Account at
+phone and desktop widths using signed-out fixtures. The static Preview auth
+endpoint returned 404. Physical-device and signed-in hosted verification
+remain open. The production website was outside this Preview release.
 
 ## Website navigation, footer, and browser title consistency — December 31, 2026
 

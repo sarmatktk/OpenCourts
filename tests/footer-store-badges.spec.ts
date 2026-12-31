@@ -41,6 +41,10 @@ for (const { width, device, first } of viewports) {
           await expect(badges.getByRole('link', { name: googleBadge }))
             .toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=us.opencourts.app');
 
+          for (const badge of await links.all()) {
+            await badge.hover();
+            await expect(badge.locator('.store-badge-copy')).toHaveCSS('color', 'rgb(255, 255, 255)');
+          }
           await footer.scrollIntoViewIfNeeded();
           const layout = await badges.evaluate(group => {
             window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
@@ -54,6 +58,8 @@ for (const { width, device, first } of viewports) {
               fits: document.documentElement.scrollWidth <= innerWidth,
               sameRow: Math.abs(a.top - b.top) < 1,
               overlaps: intersects(a, b),
+              belowLinks: group.getBoundingClientRect().top >=
+                group.closest('footer')!.querySelector('nav')!.getBoundingClientRect().bottom,
               dockClear: !dock?.width || rectangles.every(badge => !intersects(badge, dock)),
               clear: badgeLinks.every((link, index) => {
                 const { left, top, width, height } = rectangles[index];
@@ -62,7 +68,7 @@ for (const { width, device, first } of viewports) {
               }),
             };
           });
-          expect(layout, route).toEqual({ fits: true, sameRow: width > 320, overlaps: false, dockClear: true, clear: true });
+          expect(layout, route).toEqual({ fits: true, sameRow: width > 320, overlaps: false, belowLinks: true, dockClear: true, clear: true });
           await expect(footer.getByRole('link', { name: 'Privacy' })).toBeVisible();
         }
       } finally {

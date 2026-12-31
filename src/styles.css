@@ -456,20 +456,36 @@
 .footer-store-badges .store-badge { flex: 0 0 154px; }
 .court-finder-footer {
   height: auto;
-  min-height: 82px;
-  flex-wrap: wrap;
-  padding-block: 16px;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-areas: "brand slogan links" "badges badges badges" "copyright copyright copyright";
+  gap: 16px 18px;
+  padding-block: 20px;
 }
-.court-finder-footer > div { flex-wrap: wrap; }
+.court-finder-footer > .footer-brand { grid-area: brand; }
+.court-finder-footer > span:nth-child(2) { grid-area: slogan; }
+.court-finder-footer-links {
+  grid-area: links;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.court-finder-footer > .footer-store-badges { grid-area: badges; justify-self: center; }
+.court-finder-footer > .copyright { grid-area: copyright; justify-self: center; margin: 0; padding: 0; border: 0; }
+footer a.store-badge:hover,
+footer a.store-badge:focus-visible,
+.store-badge .store-badge-copy { color: #fff; }
 @media (min-width: 621px) and (max-width: 1100px) {
   .court-finder-footer { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 620px) {
-  .court-finder-footer > .footer-store-badges {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    justify-self: center;
+@media (max-width: 900px) {
+  .court-finder-footer {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "brand" "slogan" "links" "badges" "copyright";
+    justify-items: start;
   }
+  .court-finder-footer-links { justify-content: flex-start; }
 }
 
 .store-badge:visited,.store-badge:active{color:#fff;background:#050505;text-decoration:none}.dark .store-badge:visited,.dark .store-badge:active{color:#fff;background:#020302}
