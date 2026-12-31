@@ -19,11 +19,12 @@ export function StoreBadge({ store }: { store: Store }) {
   </a>;
 }
 
-export function PlatformStoreBadge() {
-  const ua = navigator.userAgent;
-  const apple = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const android = /Android/.test(ua);
-  const runningAndroidApp = android && document.referrer.startsWith('android-app://');
-  if (runningAndroidApp || (!apple && !android)) return null;
-  return <StoreBadge store={apple ? 'apple' : 'google'} />;
+export function FooterStoreBadges() {
+  const stores: Store[] = /Android/i.test(navigator.userAgent) ? ['google', 'apple'] : ['apple', 'google'];
+
+  return (
+    <span className="footer-store-badges" role="group" aria-label="Download OpenCourts">
+      {stores.map(store => <StoreBadge key={store} store={store} />)}
+    </span>
+  );
 }

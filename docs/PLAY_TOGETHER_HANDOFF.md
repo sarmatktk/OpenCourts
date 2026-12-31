@@ -1,3 +1,21 @@
+## Website footer store badges — December 31, 2026
+
+Local candidate on `fix/web-store-badges-20261231`, based on
+`4115d6ab0ea554209b7eb8933dd65fb01c7d1ef4`. The court finder and shared
+Play Together footer now show both existing App Store and Google Play
+badges. Google Play appears first on Android; the App Store appears first
+elsewhere. The badges stack when the footer is too narrow for a row. The
+tablet court finder reserves room above the floating navigation. Automatic
+install and review prompts keep their existing platform behavior.
+
+The frontend release build and 31 targeted unit checks passed. Chromium
+and WebKit each passed 14 responsive cases at widths from 320 to 1440 px
+in light and dark mode. Each case checked the court finder, Feed and
+Account with local API fixtures. Checks covered badge destinations, display
+order, stacking, horizontal fit, tap targets, and clearance from the
+fixed navigation. Physical-device and hosted verification remain open.
+The candidate has not been pushed or deployed.
+
 ## Website navigation, footer, and browser title consistency — December 31, 2026
 
 Local website branch `fix/web-navigation-consistency-20261231` is based on

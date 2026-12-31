@@ -24,7 +24,7 @@ import CourtListItem from './CourtListItem';
 import WeatherOverview from './WeatherOverview';
 import DryCourtCard from './DryCourtCard';
 import CourtDetailSheet from './CourtDetailSheet';
-import { PlatformStoreBadge } from './StoreBadge';
+import { FooterStoreBadges } from './StoreBadge';
 
 const INITIAL: Place = { label: 'Fairfax, Virginia', lat: 38.8462, lon: -77.3064 };
 const PARK_PRESETS: Record<string, Place> = {
@@ -44,9 +44,6 @@ const PARK_PRESETS: Record<string, Place> = {
   'shenandoah-miami': { label: 'Shenandoah Park, Miami, Florida', lat: 25.75533052, lon: -80.22925692 },
   'morningside-miami': { label: 'Morningside Park, Miami, Florida', lat: 25.82429683, lon: -80.18000893 },
 };
-function GetAppLink() {
-  return <PlatformStoreBadge/>;
-}
 const BALL_COLORS = {
   lit: ['#efff94', '#c3dd42', '#36543b'],
   unlit: ['#f3f4f3', '#aab1ad', '#58635e'],
@@ -596,7 +593,7 @@ function App() {
     </main>
     <InstallPrompt courtOpen={Boolean(selected)} busy={Boolean(selected) || loading || placeLookupLoading || suggestionsOpen || filtersOpen || menuOpen}/>
     <ReviewPrompt courtId={selected?.id} busy={Boolean(selected) || loading || placeLookupLoading || suggestionsOpen || filtersOpen || menuOpen}/>
-    <footer><SiteBrand footer href="#top"/><span>Find courts, Find players. Play more.</span><GetAppLink/><div><a href="/support">Support</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/play-together-help">Help &amp; safety</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Data &amp; attribution</a><a href="/contact">Contact</a></div><span className="copyright">© 2026 OpenCourts</span></footer>
+    <footer className="court-finder-footer"><SiteBrand footer href="#top"/><span>Find courts, Find players. Play more.</span><FooterStoreBadges/><div><a href="/support">Support</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/play-together-help">Help &amp; safety</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Data &amp; attribution</a><a href="/contact">Contact</a></div><span className="copyright">© 2026 OpenCourts</span></footer>
   </div>;
 }
 export default App;

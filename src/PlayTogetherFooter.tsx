@@ -1,5 +1,5 @@
 import SiteBrand from './SiteBrand';
-import { PlatformStoreBadge } from './StoreBadge';
+import { FooterStoreBadges } from './StoreBadge';
 
 export default function PlayTogetherFooter() {
   return (
@@ -15,7 +15,7 @@ export default function PlayTogetherFooter() {
         <a href="/contact">Contact</a>
       </nav>
       <span>Find courts, Find players. Play more.</span>
-      <PlatformStoreBadge/>
+      <FooterStoreBadges/>
     </footer>
   );
 }
