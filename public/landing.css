@@ -224,7 +224,46 @@
 .landing-app-badge span { display: grid; gap: 1px; }
 .landing-app-badge small { font: 500 8px/1.15 Arial, sans-serif; }
 .landing-app-badge strong { font: 600 16px/1.08 Arial, sans-serif; white-space: nowrap; }
+.landing-footer-downloads { display: none; }
 @media (max-width: 620px) {
-  .landing-app-download { flex-direction: column; padding-inline: 12px; }
-  .landing-app-badges { justify-content: center; }
+  .landing-app-download {
+    display: block;
+    visibility: hidden;
+    padding: 0;
+    border: 0;
+  }
+  .landing-app-download > * { display: none; }
+  .landing-main:has(.landing-app-download) { padding-bottom: 0; }
+  .landing-footer-downloads {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: center;
+    margin-top: 4px;
+    width: 100%;
+  }
+}
+@media (min-width: 621px) {
+  .page-footer.landing-page-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 90px;
+    gap: 12px 19px;
+    padding: 18px max(calc((100% - 1240px) / 2), 5.5%);
+    font-size: 11px;
+  }
+  .landing-page-footer .page-footer-nav {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px 18px;
+    margin-left: auto;
+  }
+  .landing-page-footer .page-footer-nav a { min-height: 0; }
+  .landing-page-footer .page-brand { font-size: 16px; }
+  .landing-page-footer .page-brand-mark { width: 26px; height: 26px; }
+  .landing-page-footer .page-brand-mark svg { width: 18px; height: 18px; }
+}
+@media (max-width: 620px) {
+  .page-footer.landing-page-footer { row-gap: 16px; }
+  .landing-page-footer a.landing-app-badge:hover { color: #fff; }
 }

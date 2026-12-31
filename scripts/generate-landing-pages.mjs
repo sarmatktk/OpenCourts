@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { landingAppDownload } from './landing-app-download.mjs';
+import { renderLandingFooter } from './landing-footer.mjs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -401,7 +402,7 @@ function render(page) {
     <section class="landing-next"><div><p class="landing-kicker">PLAN WITH OPENCOURTS</p><h2>${page.closing}</h2></div><a href="${page.secondaryHref}" ${cityPreset} data-analytics-event="landing_cta_click" data-analytics-label="secondary">${page.secondary}</a></section>
     <nav class="landing-related" aria-label="More OpenCourts guides"><span class="landing-related-label">More guides</span><div class="landing-related-links">${pages.filter(other => other.file !== page.file && other.file !== 'organize-pickleball-games.html').map(other => `<a href="${pagePath(other.file)}" data-analytics-event="landing_related_click" data-analytics-label="${other.file}">${guideIcons[other.file]}<span>${other.relatedLabel}</span>${guideArrow}</a>`).join('')}</div></nav>
 ${page.includeAppDownload ? '    ' + landingAppDownload + '\n' : ''}  </main>
-  <footer class="page-footer"><a class="page-brand" href="/" aria-label="OpenCourts home"><span class="page-brand-mark">${ball}</span><span>open<span class="page-brand-light">courts</span></span></a><span>Find Your Court. Play Your Game.</span><nav class="page-footer-nav" aria-label="Footer"><a href="/support">Support</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/play-together-help">Help &amp; safety</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Data &amp; attribution</a><a href="/contact">Contact</a></nav><span class="page-copyright">© 2026 OpenCourts</span></footer>
+  ${renderLandingFooter(page.includeAppDownload)}
 </body>
 </html>
 `;

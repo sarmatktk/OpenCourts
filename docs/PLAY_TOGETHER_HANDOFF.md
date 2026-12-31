@@ -1,3 +1,21 @@
+## Shared landing page footer and phone download placement — December 31, 2026
+
+Local website candidate on `fix/web-landing-phone-badges-20261231`, based
+on `e62833fe53849631e0027108e7b576a9eb692d16`. All 15 landing pages now
+use one footer template matching the Court Finder's tagline, link order,
+and compact desktop layout. The three product pages show both badges
+below the footer links on phones and keep their Get the app section above
+the footer on larger screens. The responsive styles expose only the
+appropriate pair of links and work without JavaScript.
+
+The release build and 27 targeted tests passed. Chromium and WebKit each
+passed 90 built-site checks covering all 15 landing pages at six widths,
+including 620 and 621 px. The browser checks confirmed one footer,
+consistent links and tagline, viewport fit, and badge click targets on
+the three product pages. The generator emitted the shared footer and
+kept app downloads limited to the selected pickleball pages. Publication
+and physical-device confirmation remain open.
+
 ## Landing page app download sections — December 31, 2026
 
 Local website candidate on `fix/web-landing-app-downloads-20261231` at
