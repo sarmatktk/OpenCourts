@@ -1,4 +1,4 @@
-import {sportRequest, rememberSport, type Sport} from './sport';
+import {sportRequest, type Sport} from './sport';
 export interface Game {
   sport?:Sport;
   schedule?:{version:number;seriesVersion:number;originalOrdinal:number;originalWeek:number;originalWeekday:number;originalLocalDate:string;coveredWeeks:number;coverageEndLocalDate:string;exception:boolean};isHost?:boolean;visibility?:string;groupId?:string|null;groupVisibility?:'public'|'private'|null;id:string;title:string;court:{id:string;name:string;lat:number;lon:number;access:'public'|'unknown'};
@@ -36,9 +36,6 @@ export async function gameApi<T>(path:string,options:RequestInit={}):Promise<T>{
   const response=await fetch(`/api/${path}`,{...options,credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-OpenCourts-Sports':'tennis,pickleball',...options.headers}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new GameApiError(response.status,data.error??'Games are unavailable right now. Please try again.',data.code,data.limit,data.horizonLocal);
-  // Resolve direct targets from the server, never from the link or selector.
-  const target = data.game ?? data.group ?? data.series;
-  if (/^(games|groups)\/[^/?]+$/.test(path) && (target?.sport === 'tennis' || target?.sport === 'pickleball')) rememberSport(target.sport);
   return data;
  }finally{if(mutation){invalidateAccountRead();apiMutation('end',path.startsWith('auth/'));}}
 }

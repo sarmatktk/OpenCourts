@@ -15,7 +15,15 @@ export function selectedSport(): Sport {
   try { return localStorage.getItem(sportStorageKey) === 'pickleball' ? 'pickleball' : 'tennis'; } catch { return 'tennis'; }
 }
 export function sportName(sport: Sport = selectedSport()) { return sport === 'pickleball' ? 'Pickleball' : 'Tennis'; }
-export function rememberSport(sport: Sport) { try { localStorage.setItem(sportStorageKey, sport); } catch { /* Storage is optional. */ } if(typeof window !== 'undefined')window.dispatchEvent(new Event('opencourts-sport-resolved')); }
+export function rememberSport(sport: Sport) {
+  try { localStorage.setItem(sportStorageKey, sport); } catch { /* Storage is optional. */ }
+}
+
+export function isSportBoundPage({pathname, search}: Pick<Location, 'pathname' | 'search'>) {
+  const path = pathname.replace(/\/$/, '');
+  return /^\/play-together\/(game|group|manage-series|game-invitation|invitation)$/.test(path)
+    || (path === '/play-together/create' && Boolean(new URLSearchParams(search).get('groupId')));
+}
 // Scope only discovery and new-object contracts. Existing object mutations use their stored sport.
 export function sportRequest(path: string, options: RequestInit, sport: Sport = selectedSport()): {path: string; options: RequestInit} {
   const url = new URL(path, 'https://local.invalid/');

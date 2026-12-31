@@ -1,5 +1,5 @@
 import SportBoundary from './SportBoundary';
-import {initializeSportFromUrl, sportStorageKey} from './sport';
+import {initializeSportFromUrl, isSportBoundPage, sportStorageKey} from './sport';
 import ProfileWelcome from './ProfileWelcome';
 import ManageSeries from './ManageSeries';
 import CommunityLanding from './CommunityLanding';
@@ -23,7 +23,7 @@ import './styles.css';
 import './button-system.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-window.addEventListener('storage', event => { if (event.key === sportStorageKey) location.reload(); });
+window.addEventListener('storage', event => { if (event.key === sportStorageKey && !isSportBoundPage(location)) location.reload(); });
 initializeSportFromUrl();
 
 const path = location.pathname.replace(/\/$/, '');

@@ -59,14 +59,29 @@ shared handler code.
 
 ## Current Production snapshot
 
-- December 31 read-only website observation. The live apex served
+- **Current static Pages deployment:** `64b43c79-393e-43eb-a473-f72a04146be2`
+  (`https://64b43c79.opencourts.pages.dev`), released December 31, 2026
+  through the guarded frontend-only workflow from clean `main` at
+  `dc1935f1a8b69fe8f259227c6f9e023b8190e178`. This publishes the
+  [pickleball organizer guide](https://opencourts.us/organize-pickleball-games)
+  and the reviewed website SEO changes. The guide matches Preview
+  `cca27e69-4bd0-4acc-9390-6a8cb226ec9d` byte for byte. All 24 sitemap
+  URLs returned 200 with self-canonicals, and the signed-out production
+  auth endpoint returned 200. The Pages artifact's JS and CSS matched the
+  live apex. No Worker, database or native release accompanied it.
+  Immediate rollback target: `d1e2a2b8-2597-440a-b5cf-d9a119279ccc`
+  (source `b0e171728293fb494c9675edc9416c214416cda4`). That deployment's
+  sitemap matched the live apex before the update. GitHub confirmed the
+  push to `main`. The separate automatic Pages build row
+  `5a54cd5c-6c2b-414f-a63d-538d808e2ac2` was Idle at verification.
+
+- Historical December 31 pre-release observation. The live apex served
   `index-DTixz6Ej.js` and `index-DBU1L8pZ.css`. The sitemap and Miami Beach
   tennis guide matched `b0e171728293fb494c9675edc9416c214416cda4` byte for
   byte, and all 24 live sitemap URLs returned 200 with self-canonicals.
-  The last documented Pages release below is an earlier verified checkpoint.
-  The newer live Pages deployment ID and full source correlation were
-  unavailable. See the [SEO audit](../OPENCOURTS_SEO_AUDIT.md) for the site
-  observations and the separate local candidate.
+  Subsequent release verification associated this snapshot with the rollback
+  target recorded above. See the [SEO audit](../OPENCOURTS_SEO_AUDIT.md)
+  for the original observations.
 
 - December 28 verified Pages deployment: `43f13111-fe0a-42dd-9b8a-e88b3d0687a4`
   (`https://43f13111.opencourts.pages.dev`), published December 28, 2026

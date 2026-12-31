@@ -1,3 +1,42 @@
+## Website sport selector repair — December 31, 2026
+
+The fix on `fix/web-sport-selector-20261231` is based on Production
+`dc1935f1a8b69fe8f259227c6f9e023b8190e178`. Group and game detail
+responses now display their own sport locally. They no longer change the
+explicit browser-wide sport selection. Detail tabs and group-specific game
+creation stay on their current page when another tab switches sports. The
+sport menu accepts WebKit touch selection while preserving keyboard and
+outside-press dismissal. The website release build and 105 scoped unit tests
+passed. Browser regressions exercise opposite-sport details in multiple tabs
+and touch selection across reloads. This is a website-only change.
+
+## Production pickleball organizer and website SEO — December 31, 2026
+
+The authorized Production release fast-forwarded GitHub `main` from
+`b0e171728293fb494c9675edc9416c214416cda4` to
+`dc1935f1a8b69fe8f259227c6f9e023b8190e178` and used the guarded static
+Pages deploy from a separate clean checkout. Cloudflare Pages deployment
+`64b43c79-393e-43eb-a473-f72a04146be2` serves the revised
+[pickleball organizer guide](https://opencourts.us/organize-pickleball-games)
+and the SEO patch reviewed in Preview deployment
+`cca27e69-4bd0-4acc-9390-6a8cb226ec9d`. The prior deployment
+`d1e2a2b8-2597-440a-b5cf-d9a119279ccc` is the immediate rollback target.
+See [deployment architecture](DEPLOYMENT_ARCHITECTURE.md).
+
+The release build and 59 targeted tests passed. Live verification covered all
+24 canonical sitemap URLs, six changed HTML pages, the sitemap and robots
+files, application JS/CSS, account and deletion-page noindex, the Create Game
+shell, signed-out auth health, and an actual 404. Live Chromium checks at
+390 and 1440 px verified the guide layout, invite, FAQ, and Create Game link.
+The production organizer
+HTML SHA-256 is
+`8cb15ef73bfd5730007a586aca52106adbcf5877764926edb28ab3ef3b945568`.
+Cloudflare transforms the email link on the apex deletion page. That page's
+noindex tag was verified on the apex and its raw HTML matched the deployment
+hostname. Real provider login and a production game submission were outside
+this read-only check. No Worker, database or native release accompanied the
+website. These post-release records are local.
+
 ## Pickleball organizer editorial revision — December 31, 2026
 
 The second pass on `feature/web-seo-audit-20261231` replaces generic
