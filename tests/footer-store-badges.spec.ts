@@ -6,6 +6,7 @@ const viewports = [
   { width: 320, device: devices['iPhone 13'], first: appleBadge },
   { width: 390, device: devices['iPhone 13'], first: appleBadge },
   { width: 412, device: devices['Pixel 7'], first: googleBadge },
+  { width: 621, device: devices['Desktop Chrome'], first: appleBadge },
   { width: 768, device: devices['iPad Mini'], first: appleBadge },
   { width: 901, device: devices['Desktop Chrome'], first: appleBadge },
   { width: 1100, device: devices['Desktop Chrome'], first: appleBadge },
@@ -33,7 +34,10 @@ for (const { width, device, first } of viewports) {
         for (const route of ['/', '/play-together/feed', '/account']) {
           await page.goto(route);
           const footer = page.locator('footer');
-          const badges = footer.getByRole('group', { name: 'Download OpenCourts' });
+          const outsideFooter = route === '/' && width > 620;
+          const badges = page.getByRole('group', { name: 'Download OpenCourts' });
+          await expect(footer.getByRole('group', { name: 'Download OpenCourts' })).toHaveCount(outsideFooter ? 0 : 1);
+          if (outsideFooter) await expect(page.getByRole('region', { name: 'Get the app' })).toBeVisible();
           const links = badges.getByRole('link');
           await expect(links).toHaveCount(2);
           await expect(links.first()).toHaveAccessibleName(first);
@@ -46,28 +50,23 @@ for (const { width, device, first } of viewports) {
             await badge.hover();
             await expect(badge.locator('.store-badge-copy')).toHaveCSS('color', 'rgb(255, 255, 255)');
           }
-          await footer.scrollIntoViewIfNeeded();
           const layout = await badges.evaluate(group => {
-            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+            group.scrollIntoView({ block: 'center', behavior: 'instant' });
             const badgeLinks = [...group.querySelectorAll('a')];
             const rectangles = badgeLinks.map(link => link.getBoundingClientRect());
             const [a, b] = rectangles;
-            const footer = group.closest('footer')!;
-            const copyright = footer.querySelector('.copyright')?.getBoundingClientRect();
-            const tagline = footer.querySelector(':scope > span:nth-child(2)')?.getBoundingClientRect();
+            const footer = document.querySelector('footer')!;
+            const insideFooter = footer.contains(group);
             const intersects = (first: DOMRect, second: DOMRect) => first.left < second.right &&
               second.left < first.right && first.top < second.bottom && second.top < first.bottom;
             const nav = footer.querySelector('nav')!.getBoundingClientRect();
             const badges = group.getBoundingClientRect();
-            const desktopFinder = !!copyright && innerWidth > 1100;
             const dock = document.querySelector('.mobile-bottom-nav')?.getBoundingClientRect();
             return {
               fits: document.documentElement.scrollWidth <= innerWidth,
               sameRow: Math.abs(a.top - b.top) < 1,
               overlaps: intersects(a, b),
-              separateFromLinks: desktopFinder ? badges.left > nav.right : badges.top >= nav.bottom,
-              copyrightWithTagline: !copyright || innerWidth <= 900 || (!!tagline &&
-                Math.abs(copyright.left - tagline.left) < 1 && copyright.top >= tagline.bottom && (desktopFinder ? copyright.right < nav.left : copyright.bottom < a.top)),
+              separateFromLinks: insideFooter ? badges.top >= nav.bottom : badges.bottom <= footer.getBoundingClientRect().top,
               dockClear: !dock?.width || rectangles.every(badge => !intersects(badge, dock)),
               clear: badgeLinks.every((link, index) => {
                 const { left, top, width, height } = rectangles[index];
@@ -76,7 +75,7 @@ for (const { width, device, first } of viewports) {
               }),
             };
           });
-          expect(layout, route).toEqual({ fits: true, sameRow: width > 320, overlaps: false, separateFromLinks: true, copyrightWithTagline: true, dockClear: true, clear: true });
+          expect(layout, route).toEqual({ fits: true, sameRow: width > 320, overlaps: false, separateFromLinks: true, dockClear: true, clear: true });
           await expect(footer.getByRole('link', { name: 'Privacy' })).toBeVisible();
         }
       } finally {

@@ -1,10 +1,25 @@
+## Court finder desktop app download section — December 31, 2026
+
+Follow-up on `fix/web-store-badges-20261231`, based on
+`00b3eeb7b351e00bdbd15e6d6fb3f64cb611e0ee`. The court finder now presents
+both badges in a dedicated Get the app section above the footer at widths
+of 621 px and above. The footer returns to its compact navigation layout.
+The phone footer and shared Play Together footer keep their reviewed
+badge placement.
+
 ## Compact desktop court finder footer — December 31, 2026
 
 Follow-up on `fix/web-store-badges-20261231`, based on
 `5320013164aa58f0312cb45e0f102341e12ed7fb`. The wide court finder footer
 uses a single desktop band with branding and copyright on the left,
 navigation in the middle, and both store badges on the right. Phone and
-tablet retain their reviewed layouts.
+tablet retain their reviewed layouts. The Pages build and all 32 Chromium
+and WebKit checks passed across phone, tablet, and desktop widths.
+GitHub confirmed `00b3eeb7b351e00bdbd15e6d6fb3f64cb611e0ee` on the
+feature branch. [Preview](https://ffcf6eaf.opencourts.pages.dev/)
+`ffcf6eaf-5848-43bf-b847-e9eb515a9410` returned 200 with noindex and
+matching JS/CSS. It supersedes the earlier footer Previews. Production
+was outside this release.
 
 ## Desktop footer brand and copyright grouping — December 31, 2026
 

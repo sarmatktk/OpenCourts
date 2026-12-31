@@ -454,60 +454,60 @@
   max-width: 100%;
 }
 .footer-store-badges .store-badge { flex: 0 0 154px; }
-.court-finder-footer {
-  height: auto;
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  grid-template-areas: "brand slogan links" "badges badges badges" "copyright copyright copyright";
-  gap: 16px 18px;
-  padding-block: 20px;
-}
-.court-finder-footer > .footer-brand { grid-area: brand; }
-.court-finder-footer > span:nth-child(2) { grid-area: slogan; }
+.court-app-download { display: none; }
 .court-finder-footer-links {
-  grid-area: links;
   display: flex;
-  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px 18px;
 }
-.court-finder-footer > .footer-store-badges { grid-area: badges; justify-self: center; }
-.court-finder-footer > .copyright { grid-area: copyright; justify-self: center; margin: 0; padding: 0; border: 0; }
 footer a.store-badge:hover,
 footer a.store-badge:focus-visible,
 .store-badge .store-badge-copy { color: #fff; }
-@media (min-width: 901px) {
+@media (min-width: 621px) {
+  .court-app-download {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 1240px;
+    margin: 0 auto 32px;
+    padding: 16px 24px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .support-strip:has(+ .court-app-download) { margin-bottom: 20px; }
+  .court-app-download h2 { margin: 0; font-size: 18px; }
   .court-finder-footer {
-    grid-template-areas: "brand slogan links" "brand copyright links" "badges badges badges";
-    row-gap: 4px;
+    height: auto;
+    min-height: 90px;
+    flex-wrap: wrap;
+    padding-block: 18px;
   }
-  .court-finder-footer > .copyright {
-    justify-self: start;
-    font-size: 10px;
-    white-space: nowrap;
-  }
-  .court-finder-footer > .footer-store-badges { margin-top: 12px; }
+  .court-finder-footer-links { margin-left: auto; }
+  .court-finder-footer > .footer-store-badges { display: none; }
 }
-@media (min-width: 1101px) {
-  .court-finder-footer {
-    grid-template-columns: max-content minmax(0, 1fr) max-content;
-    grid-template-areas: "brand links badges" "slogan links badges" "copyright links badges";
-    gap: 5px clamp(20px, 3vw, 44px);
-    padding-block: 24px;
-  }
-  .court-finder-footer-links { justify-content: center; }
-  .court-finder-footer > .footer-store-badges { margin-top: 0; }
+@media (min-width: 621px) and (max-width: 1300px) {
+  .court-app-download { margin-inline: 5.5%; }
 }
 @media (min-width: 621px) and (max-width: 1100px) {
   .court-finder-footer { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 900px) {
+@media (max-width: 620px) {
   .court-finder-footer {
+    height: auto;
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "brand" "slogan" "links" "badges" "copyright";
     justify-items: start;
+    gap: 16px 18px;
+    padding-block: 20px;
   }
-  .court-finder-footer-links { justify-content: flex-start; }
+  .court-finder-footer > .footer-brand { grid-area: brand; }
+  .court-finder-footer > span:nth-child(2) { grid-area: slogan; }
+  .court-finder-footer-links { grid-area: links; }
+  .court-finder-footer > .footer-store-badges { grid-area: badges; justify-self: center; }
+  .court-finder-footer > .copyright { grid-area: copyright; justify-self: center; margin: 0; padding: 0; border: 0; }
 }
 
 .store-badge:visited,.store-badge:active{color:#fff;background:#050505;text-decoration:none}.dark .store-badge:visited,.dark .store-badge:active{color:#fff;background:#020302}
