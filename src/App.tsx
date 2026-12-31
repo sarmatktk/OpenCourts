@@ -596,7 +596,7 @@ function App() {
     </main>
     <InstallPrompt courtOpen={Boolean(selected)} busy={Boolean(selected) || loading || placeLookupLoading || suggestionsOpen || filtersOpen || menuOpen}/>
     <ReviewPrompt courtId={selected?.id} busy={Boolean(selected) || loading || placeLookupLoading || suggestionsOpen || filtersOpen || menuOpen}/>
-    <footer><SiteBrand footer href="#top"/><span>Find courts, Find players. Play more.</span><GetAppLink/><div><a href="/support">Support</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Data &amp; attribution</a><a href="/contact">Contact</a></div><span className="copyright">© 2026 OpenCourts</span></footer>
+    <footer><SiteBrand footer href="#top"/><span>Find courts, Find players. Play more.</span><GetAppLink/><div><a href="/support">Support</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/play-together-help">Help &amp; safety</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Data &amp; attribution</a><a href="/contact">Contact</a></div><span className="copyright">© 2026 OpenCourts</span></footer>
   </div>;
 }
 export default App;

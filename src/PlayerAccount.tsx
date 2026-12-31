@@ -1,7 +1,7 @@
 import {sportName} from './sport';
 import {apiMutation,invalidateAccountRead} from './game-api';
 import ModeratorLink from './ModeratorLink';
-import SiteBrand from './SiteBrand';
+import PlayTogetherFooter from './PlayTogetherFooter';
 import PushSettings from './PushSettings';
 import SiteSelect from './SiteSelect';
 import LocationAutocomplete from './LocationAutocomplete';
@@ -167,7 +167,7 @@ export default function PlayerAccount() {
           </div>
         </aside>
       </div>}
-      <div className="pt-footer"><SiteBrand footer/><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a><span>Find courts, Find players. Play more.</span></div>
+      <PlayTogetherFooter/>
     </main>
   </div>;
 }

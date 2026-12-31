@@ -32,10 +32,11 @@ const communitySearch = new URLSearchParams(location.search);
 communitySearch.delete('sport');
 const communityPage = path === '/play-together/manage-series' ? <ManageSeries/> : path === '/play-together/notifications' ? <Notifications/> : path === '/play-together/players' ? <Players/> : path === '/play-together/game-invitation' ? <GameInvitation/> : path === '/play-together/feed' ? <PersonalFeed/> : path === '/play-together/invitation' ? <GroupInvitation/> : ['/play-together/groups','/play-together/my-groups','/play-together/create-group'].includes(path) ? <Groups/> : path === '/play-together/group' ? <GroupDetails/> : path === '/account' ? <PlayerAccount/> : path === '/play-together/my-games' ? <MyGames/> : path === '/play-together/create' ? <CreateGame/> : path === '/play-together/game' ? <GameDetails/> : path === '/play-together' ? (location.hash||communitySearch.toString()?<PlayTogether/>:<CommunityLanding/>) : null;
 const communityTitles:Record<string,string>={"/play-together/manage-series":"Manage series","/account": "Your account", "/play-together": "Find games", "/play-together/feed": "Your feed", "/play-together/my-games": "My Games", "/play-together/notifications": "Notifications", "/play-together/players": "Find players", "/play-together/groups": "Find groups", "/play-together/my-groups": "My Groups", "/play-together/create-group": "Create group", "/play-together/group": "Group details", "/play-together/create": "Create game", "/play-together/game": "Game details", "/play-together/invitation": "Group invitation", "/play-together/game-invitation": "Game invitation"};
-// Keep the descriptive title supplied by the generated public HTML.
-const hasPublicCommunityMetadata = document.querySelector('meta[name="robots"][content="index,follow"]');
-if (playTogetherEnabled && communityPage && !hasPublicCommunityMetadata) {
-  document.title = communityTitles[path] + " \u00b7 OpenCourts";
+// Generated route-specific HTML already carries the page title. The development shell uses the fallback.
+const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+const hasCommunityMetadata = canonical && new URL(canonical.href).pathname === path;
+if (playTogetherEnabled && communityPage && !hasCommunityMetadata) {
+  document.title = communityTitles[path] + " | OpenCourts";
 }
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><SportBoundary>{playTogetherEnabled && communityPage ? <>{communityPage}<InstallPrompt courtOpen={false} busy={false}/></> : <App />}{playTogetherEnabled && <ProfileWelcome/>}</SportBoundary></React.StrictMode>);
 

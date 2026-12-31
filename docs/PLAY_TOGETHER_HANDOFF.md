@@ -1,3 +1,23 @@
+## Website navigation, footer, and browser title consistency — December 31, 2026
+
+Local website branch `fix/web-navigation-consistency-20261231` is based on
+`6bb85d3b309178a65a7851ccfb2189cd3d118f27`. The 15 guides now use the
+same navigation labels and order, with sport-specific links to the court
+finder, weather, and Play Together. The homepage, guides, information pages,
+and community screens use the same footer destinations and labels. Account
+now shares the community footer. The compact 404 keeps its short set of
+recovery links. Generated community page titles use neutral wording for
+both sports and persist when React loads. Public metadata and private
+indexing directives remain intact.
+
+The frontend release build, 62 targeted tests, and 24 sitemap checks passed.
+WebKit verified 39 routes at each of 390, 1024, and 1440 px, including
+guide navigation, footer parity, viewport fit and sampled initial/rendered
+browser titles. A delayed stylesheet and image run on eight photo guides
+found no horizontal overflow once style rules were applied. No layout fix
+was needed for that observation. The owner authorized the website-only
+promotion through Preview to Production.
+
 ## Website guide consistency — December 31, 2026
 
 The owner approved the first consistency pass on
@@ -10,6 +30,19 @@ guides, which still follow device appearance. The homepage About links
 share the existing guide-card styling and stack on narrow screens.
 The release build, 61 targeted tests, and 24 built sitemap checks passed.
 The website scope is limited to those three issues.
+
+GitHub confirmed `6bb85d3b309178a65a7851ccfb2189cd3d118f27` on
+`fix/web-guide-consistency-20261231` and `main`. Preview deployment
+`86eb18b6-5507-4b02-873d-5212d34ecc07` passed iPhone dark and desktop light
+WebKit tests, including the denied-geolocation Near me fallback in desktop
+Preview. Production deployment `b0725e8a-31e7-40c1-ab13-5ff8d1dd7b4d`
+passed the same live link, theme and layout checks using the existing
+Production service. All 24 sitemap entries returned 200 with matching
+canonical tags. The guide HTML, theme script and main JS/CSS matched the
+artifact, and signed-out auth remained healthy. Rollback target is
+`f73b6ccf-f689-4e85-9ce3-4f6ee1c5e2ec`. The earlier crawlable-entry
+website changes are included in the base and remain present. The release
+evidence is recorded locally.
 
 ## Crawlable website entry pages and guide answers — December 31, 2026
 

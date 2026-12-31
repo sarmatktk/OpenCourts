@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -85,7 +85,7 @@ describe('social share metadata', () => {
     const tennisGuides = [...landingPages.map(([file]) => file), 'public-tennis-courts-miami-beach.html', 'organize-tennis-games.html'];
     for (const file of tennisGuides) {
       const html = readFileSync(`public/${file}`, 'utf8');
-      const links = [...html.matchAll(/href="(\/(?:\?[^"]*|#[^"]*|play-together[^"]*))"/g)];
+      const links = [...html.matchAll(/href="(\/(?:\?[^"]*|#[^"]*|play-together(?:[/?#][^"]*)?))"/g)];
       expect(links.length).toBeGreaterThan(0);
       for (const [, href] of links) {
         if (href === '/#about' || href === '/#support') continue;
@@ -205,21 +205,44 @@ describe('social share metadata', () => {
     expect(app).toContain('}, [loading, weatherLoading]);');
     expect(app).toContain('<div id="top" className={dark');
   });
-  it('uses the same main navigation contract on every landing page', () => {
-    const expected = [
-      ['Explore courts', '/?sport=tennis#explore', 'explore'],
-      ['Weather', '/?sport=tennis#conditions', 'weather'],
-      ['About', '/#about', 'about'],
-      ['Support', '/#support', 'support'],
-    ] as const;
-    for (const [file] of landingPages) {
+  it('uses the same main navigation labels on both sports’ guides', () => {
+    const files = [
+      ...landingPages.map(([file]) => file),
+      'public-tennis-courts-miami-beach.html',
+      'organize-tennis-games.html',
+      ...pickleballPages.map(slug => `${slug}.html`),
+    ];
+    for (const file of files) {
       const html = readFileSync(resolve(process.cwd(), 'public', file), 'utf8');
+      const sport = file.includes('pickleball') ? 'pickleball' : 'tennis';
+      const expected = [
+        ['Explore courts', `/?sport=${sport}#explore`, 'explore'],
+        ['Weather', `/?sport=${sport}#conditions`, 'weather'],
+        ['Play Together', `/play-together?sport=${sport}#search`, 'play_together'],
+        ['Support', '/support', 'support'],
+      ];
       const nav = html.match(/<nav id="landing-nav"[\s\S]*?<\/nav>/)?.[0];
       expect(nav, `${file} main navigation`).toBeDefined();
       for (const [label, href, analyticsLabel] of expected) {
         expect(nav).toContain(`href="${href}"`);
         expect(nav).toContain(`data-analytics-label="${analyticsLabel}">${label}</a>`);
       }
+      expect(nav?.match(/<a\b/g)).toHaveLength(expected.length);
+    }
+  });
+  it('keeps the same footer destinations and labels across website templates', () => {
+    const expected = [
+      ['/support', 'Support'], ['/about', 'About'], ['/privacy', 'Privacy'],
+      ['/terms', 'Terms'], ['/play-together-help', 'Help &amp; safety'],
+      ['https://www.openstreetmap.org/copyright', 'Data &amp; attribution'], ['/contact', 'Contact'],
+    ];
+    const staticPages = readdirSync('public').filter(file => file.endsWith('.html') && file !== '404.html');
+    const files = [...staticPages.map(file => `public/${file}`), 'src/App.tsx', 'src/PlayTogetherFooter.tsx'];
+    for (const file of files) {
+      const html = readFileSync(file, 'utf8');
+      const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? '';
+      const links = [...footer.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(([,href,label]) => [href,label]);
+      expect(links, file).toEqual(expected);
     }
   });
   it('uses the location-target icon and label on every landing-page Near me control', () => {
