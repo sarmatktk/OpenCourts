@@ -1,3 +1,19 @@
+## Landing page app download sections — December 31, 2026
+
+Local website candidate on `fix/web-landing-app-downloads-20261231` at
+base revision `f86984855144236d8f30925b56d11be2e26be626`. The pickleball
+hub and the tennis and pickleball organizer pages now show a static Get
+the app section above the footer with links to both stores. The existing
+court and organizer calls to action remain in place. The pickleball page
+generator preserves the section when regenerating the two affected pages.
+The tennis organizer sitemap date reflects its content update.
+
+The frontend release build and 27 targeted tests passed. Chromium and
+WebKit passed 48 responsive checks across 320, 390, 850, and 1440 px in
+light and dark mode, plus eight static scope checks with JavaScript
+disabled. Both links and tap targets were verified. The changes are local.
+Preview and production publication remain open.
+
 ## Court finder desktop app download section — December 31, 2026
 
 Follow-up on `fix/web-store-badges-20261231`, based on

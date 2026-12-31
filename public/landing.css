@@ -191,3 +191,40 @@
 @media(max-width:700px){.landing-main{margin:0 18px;padding-bottom:25px}.landing-hero{grid-template-columns:1fr;gap:24px;padding:28px 0 24px}.landing-copy h1{font-size:39px;letter-spacing:-1.1px}.landing-intro{font-size:15px}.landing-photo img{height:235px}.landing-facts{grid-template-columns:1fr 1fr}.landing-facts>div{padding:17px 15px}.landing-facts>div:first-child{padding-left:15px}.landing-facts>div:nth-child(3){grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.landing-facts strong{font-size:21px}.landing-detail{grid-template-columns:1fr;gap:25px;padding:62px 0}.landing-detail-heading>p:last-child{margin-top:12px}.landing-detail-list article{grid-template-columns:1fr}.landing-practical{grid-template-columns:1fr;gap:28px;padding:28px 24px}.landing-caveat{margin-bottom:52px}.landing-next{align-items:flex-start;flex-direction:column;padding:30px 25px}.landing-next h2{font-size:29px}}
 @media(max-width:620px){.landing-related-links{display:grid;grid-template-columns:1fr}}
 @media(max-width:620px){.landing-header{height:68px}.landing-header .page-header-inner{padding:0 18px}.landing-nav{display:none;position:absolute;top:67px;left:0;right:0;z-index:2;margin:0;padding:13px 20px 19px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:var(--shadow);flex-direction:column;align-items:stretch;gap:0}.landing-nav.open{display:flex}.landing-nav a{padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}.landing-near{display:none}.landing-theme{min-width:44px;min-height:44px}.landing-menu{display:grid;min-width:44px;min-height:44px;color:var(--text)}.page-footer{min-height:135px}}
+
+.landing-app-download {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.landing-app-download h2 { margin: 0; font-size: 18px; }
+.landing-app-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.landing-app-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: 154px;
+  min-height: 46px;
+  padding: 6px 11px;
+  border: 1px solid #68766d;
+  border-radius: 8px;
+  background: #050505;
+  color: #fff;
+  text-decoration: none;
+}
+.landing-app-badge:is(:hover, :focus-visible, :visited, :active) { color: #fff; }
+.landing-app-badge:focus-visible { outline: 2px solid var(--action-focus); outline-offset: 3px; }
+.landing-app-badge svg { flex: none; width: 25px; height: 28px; }
+.landing-app-badge span { display: grid; gap: 1px; }
+.landing-app-badge small { font: 500 8px/1.15 Arial, sans-serif; }
+.landing-app-badge strong { font: 600 16px/1.08 Arial, sans-serif; white-space: nowrap; }
+@media (max-width: 620px) {
+  .landing-app-download { flex-direction: column; padding-inline: 12px; }
+  .landing-app-badges { justify-content: center; }
+}
