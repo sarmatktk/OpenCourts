@@ -9,6 +9,7 @@ const viewports = [
   { width: 768, device: devices['iPad Mini'], first: appleBadge },
   { width: 901, device: devices['Desktop Chrome'], first: appleBadge },
   { width: 1100, device: devices['Desktop Chrome'], first: appleBadge },
+  { width: 1101, device: devices['Desktop Chrome'], first: appleBadge },
   { width: 1440, device: devices['Desktop Chrome'], first: appleBadge },
 ];
 
@@ -56,15 +57,17 @@ for (const { width, device, first } of viewports) {
             const tagline = footer.querySelector(':scope > span:nth-child(2)')?.getBoundingClientRect();
             const intersects = (first: DOMRect, second: DOMRect) => first.left < second.right &&
               second.left < first.right && first.top < second.bottom && second.top < first.bottom;
+            const nav = footer.querySelector('nav')!.getBoundingClientRect();
+            const badges = group.getBoundingClientRect();
+            const desktopFinder = !!copyright && innerWidth > 1100;
             const dock = document.querySelector('.mobile-bottom-nav')?.getBoundingClientRect();
             return {
               fits: document.documentElement.scrollWidth <= innerWidth,
               sameRow: Math.abs(a.top - b.top) < 1,
               overlaps: intersects(a, b),
-              belowLinks: group.getBoundingClientRect().top >=
-                group.closest('footer')!.querySelector('nav')!.getBoundingClientRect().bottom,
+              separateFromLinks: desktopFinder ? badges.left > nav.right : badges.top >= nav.bottom,
               copyrightWithTagline: !copyright || innerWidth <= 900 || (!!tagline &&
-                Math.abs(copyright.left - tagline.left) < 1 && copyright.top >= tagline.bottom && copyright.bottom < a.top),
+                Math.abs(copyright.left - tagline.left) < 1 && copyright.top >= tagline.bottom && (desktopFinder ? copyright.right < nav.left : copyright.bottom < a.top)),
               dockClear: !dock?.width || rectangles.every(badge => !intersects(badge, dock)),
               clear: badgeLinks.every((link, index) => {
                 const { left, top, width, height } = rectangles[index];
@@ -73,7 +76,7 @@ for (const { width, device, first } of viewports) {
               }),
             };
           });
-          expect(layout, route).toEqual({ fits: true, sameRow: width > 320, overlaps: false, belowLinks: true, copyrightWithTagline: true, dockClear: true, clear: true });
+          expect(layout, route).toEqual({ fits: true, sameRow: width > 320, overlaps: false, separateFromLinks: true, copyrightWithTagline: true, dockClear: true, clear: true });
           await expect(footer.getByRole('link', { name: 'Privacy' })).toBeVisible();
         }
       } finally {

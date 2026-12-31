@@ -1,9 +1,24 @@
+## Compact desktop court finder footer — December 31, 2026
+
+Follow-up on `fix/web-store-badges-20261231`, based on
+`5320013164aa58f0312cb45e0f102341e12ed7fb`. The wide court finder footer
+uses a single desktop band with branding and copyright on the left,
+navigation in the middle, and both store badges on the right. Phone and
+tablet retain their reviewed layouts.
+
 ## Desktop footer brand and copyright grouping — December 31, 2026
 
 Follow-up on `fix/web-store-badges-20261231`, based on
 `3fea516fd27422baa11789d276d3b188651e48d3`. On desktop the court finder
 groups the copyright directly below the tagline. The download badges keep
 their own centered row. The phone footer keeps the reviewed layout.
+The Pages build and 28 Chromium and WebKit checks passed. GitHub confirmed
+the branch at `5320013164aa58f0312cb45e0f102341e12ed7fb`. Automatic
+Preview `90cf8bf4-1597-46c5-a821-f0a5bdc8935e` returned 404. The manual
+[Preview](https://7d7dbf14.opencourts.pages.dev/)
+`7d7dbf14-fd80-4959-92ec-7cc9012281cf` returned 200 with noindex and
+matching JS/CSS. This supersedes the copyright placement Preview below.
+Production was outside this release.
 
 ## Desktop court finder copyright placement — December 31, 2026
 

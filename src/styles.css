@@ -488,6 +488,16 @@ footer a.store-badge:focus-visible,
   }
   .court-finder-footer > .footer-store-badges { margin-top: 12px; }
 }
+@media (min-width: 1101px) {
+  .court-finder-footer {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    grid-template-areas: "brand links badges" "slogan links badges" "copyright links badges";
+    gap: 5px clamp(20px, 3vw, 44px);
+    padding-block: 24px;
+  }
+  .court-finder-footer-links { justify-content: center; }
+  .court-finder-footer > .footer-store-badges { margin-top: 0; }
+}
 @media (min-width: 621px) and (max-width: 1100px) {
   .court-finder-footer { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
 }
