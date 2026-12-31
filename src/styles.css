@@ -476,6 +476,14 @@
 footer a.store-badge:hover,
 footer a.store-badge:focus-visible,
 .store-badge .store-badge-copy { color: #fff; }
+@media (min-width: 901px) {
+  .court-finder-footer { grid-template-areas: "brand slogan links" "badges badges badges"; }
+  .court-finder-footer > .copyright {
+    grid-area: 2 / 1;
+    justify-self: start;
+    white-space: nowrap;
+  }
+}
 @media (min-width: 621px) and (max-width: 1100px) {
   .court-finder-footer { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
 }

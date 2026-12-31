@@ -1,3 +1,10 @@
+## Desktop court finder copyright placement — December 31, 2026
+
+Follow-up on `fix/web-store-badges-20261231`, based on
+`ad2f5ebdf2e1565291f4b47bf91a1f4d01eec761`. The desktop court finder
+places the copyright under the brand, alongside the centered store badges.
+The phone footer keeps the reviewed layout.
+
 ## Website footer badge placement and contrast — December 31, 2026
 
 Follow-up on `fix/web-store-badges-20261231`, based on
@@ -7,7 +14,16 @@ after touch interaction. Both badges now share a centered row beneath the
 footer links, with a separate copyright row on the court finder. Badge
 text stays white during link interactions. Store destinations and
 platform order are preserved. The responsive check now also verifies the
-separate row and the text color on hover.
+separate row and the text color on hover. Both builds and all 28 Chromium
+and WebKit checks passed. GitHub confirmed the push to
+`fix/web-store-badges-20261231` at `ad2f5ebdf2e1565291f4b47bf91a1f4d01eec761`.
+Automatic Preview `e1344037-99da-4ced-b11b-6743d4e5888f` returned 404.
+The [revised static Preview](https://172c6792.opencourts.pages.dev/)
+`172c6792-4b03-4bca-8e97-a9032545e524` supersedes the earlier badge Preview.
+It serves the matching JS and CSS with noindex. Hosted WebKit verified the
+badge row and white labels on the court finder and Account in phone dark
+mode and desktop light mode with fixture responses. Physical-device
+confirmation remains open.
 
 ## Website footer store badges — December 31, 2026
 
