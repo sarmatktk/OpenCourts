@@ -22,6 +22,7 @@
     '/public-tennis-courts-miami': 'Miami courts',
     '/public-tennis-courts-miami-beach': 'Miami Beach courts',
     '/pickleball': 'Pickleball', '/pickleball-courts-near-me': 'Pickleball courts',
+    '/organize-pickleball-games': 'Organize pickleball games',
     '/pickleball-weather': 'Pickleball weather', '/find-pickleball-players': 'Find pickleball players',
     '/public-pickleball-courts-fairfax-va': 'Fairfax pickleball courts',
   };

@@ -52,7 +52,16 @@ shared handler code.
 
 ## Current Production snapshot
 
-- Static Pages deployment: `43f13111-fe0a-42dd-9b8a-e88b3d0687a4`
+- December 31 read-only website observation. The live apex served
+  `index-DTixz6Ej.js` and `index-DBU1L8pZ.css`. The sitemap and Miami Beach
+  tennis guide matched `b0e171728293fb494c9675edc9416c214416cda4` byte for
+  byte, and all 24 live sitemap URLs returned 200 with self-canonicals.
+  The last documented Pages release below is an earlier verified checkpoint.
+  The newer live Pages deployment ID and full source correlation were
+  unavailable. See the [SEO audit](../OPENCOURTS_SEO_AUDIT.md) for the site
+  observations and the separate local candidate.
+
+- December 28 verified Pages deployment: `43f13111-fe0a-42dd-9b8a-e88b3d0687a4`
   (`https://43f13111.opencourts.pages.dev`), published December 28, 2026
   via the guarded frontend-only workflow from clean `main` at
   `a458286ae50d36458c25106fb55ff07d3fc4abcc`. It ships the shared light and

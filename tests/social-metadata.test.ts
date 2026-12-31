@@ -17,6 +17,7 @@ const pickleballPages = [
   'pickleball-courts-near-me',
   'pickleball-weather',
   'find-pickleball-players',
+  'organize-pickleball-games',
   'public-pickleball-courts-fairfax-va',
 ] as const;
 
@@ -236,9 +237,12 @@ describe('social share metadata', () => {
     });
   }
   it('lists only direct canonical page URLs in the sitemap and internal links', () => {
-    const allPages = [...pages.map(([file, url]) => [file, url]), ...landingPages.map(([file]) => [`public/${file}`, `https://opencourts.us/${file.replace(/\.html$/, '')}`]), ['public/public-tennis-courts-miami-beach.html', 'https://opencourts.us/public-tennis-courts-miami-beach'], ...pickleballPages.map(slug => [`public/${slug}.html`, `https://opencourts.us/${slug}`])];
+    const allPages = [...pages.filter(([file]) => file !== 'public/delete-account.html').map(([file, url]) => [file, url]), ...landingPages.map(([file]) => [`public/${file}`, `https://opencourts.us/${file.replace(/\.html$/, '')}`]), ['public/public-tennis-courts-miami-beach.html', 'https://opencourts.us/public-tennis-courts-miami-beach'], ...pickleballPages.map(slug => [`public/${slug}.html`, `https://opencourts.us/${slug}`])];
     const sitemap = readFileSync(resolve(process.cwd(), 'public/sitemap.xml'), 'utf8');
     const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+    const deletionPage = readFileSync('public/delete-account.html', 'utf8');
+    expect(deletionPage).toContain('name="robots" content="noindex, follow"');
+    expect(deletionPage).toContain('rel="canonical" href="https://opencourts.us/delete-account"');
     expect(sitemapUrls.sort()).toEqual([...allPages.map(([, url]) => url),'https://opencourts.us/organize-tennis-games','https://opencourts.us/play-together','https://opencourts.us/play-together/groups','https://opencourts.us/play-together-help'].sort());
     for (const [file, url] of allPages) {
       const html = readFileSync(resolve(process.cwd(), file), 'utf8');
@@ -261,8 +265,10 @@ describe('social share metadata', () => {
     const jsonLd = home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
     expect(jsonLd).toBeDefined();
     const graph = JSON.parse(jsonLd!)['@graph'];
-    expect(graph.map((item: { '@type': string }) => item['@type'])).toEqual(['WebSite', 'WebApplication']);
-    expect(graph[1].offers.price).toBe('0');
+    expect(graph.map((item: { '@type': string }) => item['@type'])).toEqual(['WebSite', 'Organization', 'WebApplication']);
+    expect(graph[0].publisher['@id']).toBe(graph[1]['@id']);
+    expect(graph[2].publisher['@id']).toBe(graph[1]['@id']);
+    expect(graph[2].offers.price).toBe('0');
   });
   it('serves consistent browser, Apple, and install icons from stable public paths', () => {
     const publicFile = (name: string) => readFileSync(resolve(process.cwd(), 'public', name));

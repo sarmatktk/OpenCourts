@@ -33,7 +33,7 @@ const pages = [
       ['Choose the kind of court', 'A regulation pickleball court is 20 by 44 feet, the same playing dimensions used for singles and doubles. Dedicated facilities have permanent pickleball markings; shared courts use additional lines on a larger court, so check the facility notes and bring a net only when required. See the <a class="landing-text-link" href="https://usapickleball.org/rules/" target="_blank" rel="noopener noreferrer">USA Pickleball official rules</a>.'],
       ['Plan around the conditions', 'Compare the hourly forecast for wind, precipitation, and temperature, then check the recent-rain estimate. Wind can move a pickleball off line; tree cover and nearby buildings can make conditions at the court differ from the forecast.'],
       ['Know what a listing can tell you', 'A map pin helps you locate a facility; it does not show whether a court is occupied, reserved, unlocked, or playable right now. Confirm rules and closures with the venue before traveling.'],
-      ['Turn the plan into a game', 'Browse pickleball games or groups to find people, a time, and a level that suit you. Check the game details before requesting to join; community features may ask you to sign in.'],
+      ['Turn the plan into a game', 'Browse pickleball games or groups to find people, a time, and a level that suit you. Check the game details before requesting to join; community features may ask you to sign in. If you’re hosting, see how to <a class="landing-text-link" href="/organize-pickleball-games">organize a pickleball game</a>.'],
     ],
     practicalKicker: 'A SIMPLE WAY TO PLAN', practicalTitle: 'Choose a court, a time, and your people.',
     practical: [
@@ -160,6 +160,48 @@ const pages = [
     breadcrumb: ['Pickleball', 'Players and games'],
   },
   {
+    file: 'organize-pickleball-games.html',
+    title: 'Pickleball Game Organizer | Schedule Games with OpenCourts',
+    sport: 'pickleball',
+    description: 'Organize a pickleball game with OpenCourts. Pick a court and time, set player spots, invite friends, and review dates for a weekly game.',
+    social: 'social-preview-pickleball.png',
+    socialAlt: 'OpenCourts helps players find pickleball courts, check weather, and connect through games and groups.',
+    kicker: 'PICKLEBALL SCHEDULING',
+    heading: 'Organize your next pickleball game',
+    intro: 'Pick a court and a time, set the number of spots, and invite players to one shareable game plan. Use Play Together for a one-off doubles game or a weekly session.',
+    primary: 'Create a pickleball game',
+    primaryHref: '/play-together/create?sport=pickleball',
+    preview: { label: 'EXAMPLE GAME PLAN', title: 'Saturday morning doubles', rows: [['Time', 'Saturday at 9:00 a.m.'], ['Format', 'Doubles with four players'], ['Court', 'An outdoor park court']], note: 'This is a sample plan. Check the venue’s access rules and the forecast before inviting players.' },
+    facts: [['One game', 'or a weekly series'], ['Player spots', 'for the group you’re inviting'], ['Game link', 'to share the plan']],
+    detailKicker: 'SET UP A GAME',
+    detailTitle: 'From four players to a playing time',
+    detailIntro: 'Sign in to create the game. Use this checklist for a casual doubles session, then adapt it for your group.',
+    details: [
+      ['Choose a court and a backup', 'Use the <a class="landing-text-link" href="/pickleball-courts-near-me">pickleball court finder</a> to compare places. Check access, shared lines and net rules with the venue. For outdoor play, compare wind and rain in the <a class="landing-text-link" href="/pickleball-weather">pickleball weather guide</a>.'],
+      ['Set the format and player spots', 'Select Pickleball and Doubles, then add the time and court. For one doubles court, plan for four players total, including yourself if you’re playing. Set the game’s visibility and how players can join.'],
+      ['Send the plan to your players', 'Share the game link or invite players from Play Together. Put the meeting point and anything players should bring in the game details. Review join requests when the game requires approval.'],
+    ],
+    practicalKicker: 'PLAY EVERY WEEK',
+    practicalTitle: 'Set up a recurring pickleball game',
+    practical: [
+      ['Choose a weekly time', 'Pick a weekday and start time people can usually make. For a weekly series, choose the recurrence in game creation.'],
+      ['Review the dates', 'Check each date before publishing. Account for holidays, park events, and any limits on when courts are available.'],
+      ['Confirm who can come', 'Tell players which game they’re joining and where to meet. Confirm that your court plan still works before each session.'],
+    ],
+    faqTitle: 'Pickleball game organizer questions',
+    faq: [
+      ['Do I need an account to organize a game?', 'Yes. Sign in to create a pickleball game. You can browse the court finder and guides before signing in.'],
+      ['Can I plan a single game or a weekly series?', 'Yes. Create a one-time game or select the weekly scheduling option and review the dates before publishing.'],
+      ['How can I find more players?', 'Browse existing pickleball games and groups or use the <a class="landing-text-link" href="/find-pickleball-players">guide to finding pickleball players</a> to explore player discovery.'],
+    ],
+    note: 'Confirm venue access and any permits or reservations directly with the court operator.',
+    closing: 'Ready to get a game on the calendar?',
+    secondary: 'Browse pickleball games',
+    secondaryHref: '/play-together?sport=pickleball#search',
+    relatedLabel: 'Organize pickleball games',
+    breadcrumb: ['Pickleball', 'Organize games'],
+  },
+  {
     file: 'public-pickleball-courts-fairfax-va.html', title: 'Public Pickleball Courts in Fairfax, VA | OpenCourts',
     sport: 'pickleball',
     description: 'Find public pickleball courts near Fairfax, Virginia. Start with Greenbriar Park’s five dedicated courts and verify current access with Fairfax County.',
@@ -168,9 +210,9 @@ const pages = [
     intro: 'Start with Greenbriar Park in Fairfax County, where the Park Authority lists five dedicated pickleball courts. Open the map at Greenbriar, then check current rules and conditions with the County.',
     primary: 'View courts near Greenbriar Park', primaryHref: '/?sport=pickleball&park=greenbriar#explore',
     preview: { label: 'GREENBRIAR PARK', title: 'Fairfax County Park Authority listing', rows: [['5 courts', 'Dedicated pickleball courts'], ['4600 Stringfellow Road', 'Fairfax, VA 22033'], ['Access', 'Public, first come when not reserved']], note: 'Court count is from the County’s 2025 opening notice. Confirm current status with the park.' },
-    facts: [['5', 'dedicated courts at Greenbriar'], ['Nearly 90', 'pickleball courts countywide, per FCPA'], ['Drop-in', 'rotational play at unreserved courts']],
+    facts: [['5', 'dedicated courts at Greenbriar'], ['Public', 'access when courts are unreserved'], ['Drop-in', 'rotational play at unreserved courts']],
     detailKicker: 'A VERIFIED LOCAL START', detailTitle: 'Greenbriar Park pickleball courts.',
-    detailIntro: 'Greenbriar Park is a verified starting point; Fairfax County is much larger than the independent City of Fairfax. The Park Authority says it offers nearly 90 pickleball courts countywide. Use the <a class="landing-text-link" href="https://www.fairfaxcounty.gov/parks/locator" target="_blank" rel="noopener noreferrer">official park amenity locator</a> to check other facilities and their current listed amenities.',
+    detailIntro: 'Greenbriar Park is a verified starting point; Fairfax County is much larger than the independent City of Fairfax. Use the <a class="landing-text-link" href="https://www.fairfaxcounty.gov/parks/locator" target="_blank" rel="noopener noreferrer">official park amenity locator</a> to check other facilities and their current listed amenities.',
     places: [
       { name: 'Greenbriar Park', slug: 'greenbriar', address: '4600 Stringfellow Road, Fairfax, VA 22033', detail: 'Fairfax County lists five dedicated pickleball courts. Courts are available for public use first come, first served except when reserved by permit. The current official page does not confirm live availability.', url: 'https://www.fairfaxcounty.gov/parks/park-news/2025/new-greenbriar-park-pickleball-courts-now-open', linkLabel: 'Fairfax County court details' },
     ],
@@ -184,11 +226,11 @@ const pages = [
     faqTitle: 'Fairfax County pickleball court questions',
     faq: [
       ['How many dedicated courts are at Greenbriar Park?', 'The Fairfax County Park Authority’s October 2025 opening notice lists five new dedicated pickleball courts at Greenbriar Park. Confirm current status with the County before visiting.'],
-      ['How many pickleball courts are in Fairfax County?', 'The Park Authority says it offers nearly 90 pickleball courts countywide. That broad total may change; use the County’s park amenity locator for current locations.'],
+      ['How many pickleball courts are in Fairfax County?', 'Use the County’s park amenity locator for its current court listings.'],
       ['How does drop-in play work?', 'At unreserved courts, the County describes first-come, first-served rotational play. When players are waiting, limit play to one game and use the paddle queue. Review the County’s current rules.'],
       ['Is Greenbriar Park in Fairfax City?', 'No. Greenbriar Park is in Fairfax County. The independent City of Fairfax has separate parks and court information.'],
     ],
-    note: 'Greenbriar is in Fairfax County, not the independent City of Fairfax. The nearly-90 countywide count is the Park Authority’s current broad total, not an OpenCourts count; verify current listings, closures, reservations, and access with the County. OpenCourts uses OpenStreetMap data and is not a complete official inventory.',
+    note: 'Greenbriar is in Fairfax County, not the independent City of Fairfax. Verify current listings, closures, reservations, and access with the County. OpenCourts uses OpenStreetMap data and is not a complete official inventory.',
     closing: 'Explore pickleball courts around Fairfax County.', secondary: 'Open the Greenbriar court map', secondaryHref: '/?sport=pickleball&park=greenbriar#explore', relatedLabel: 'Pickleball courts in Fairfax',
     breadcrumb: ['Pickleball', 'Fairfax County'],
   },
@@ -245,8 +287,8 @@ const pages = [
     closing: 'See which courts had less rain nearby.', secondary: 'Open the live comparison', secondaryHref: '/#rain-planner-title', relatedLabel: 'Courts after rain',
   },
   {
-    file: 'public-tennis-courts-fairfax-va.html', title: 'Public Tennis Courts in Fairfax, VA | Map and Weather | OpenCourts',
-    description: 'Find public tennis courts around Fairfax, Virginia. Start with verified city and county park locations, then compare mapped courts, amenities, recent rain, and forecast.',
+    file: 'public-tennis-courts-fairfax-va.html', title: 'Public Tennis Courts in Fairfax, VA | OpenCourts',
+    description: 'Find public tennis courts in Fairfax, VA, including lighted courts at Greenbriar Park. Compare park details and check local weather before you play.',
     social: 'social-fairfax-courts.png', socialAlt: 'OpenCourts Fairfax tennis court share image with a location pin.',
     photo: 'landing-fairfax.webp', photoAlt: 'Illustrative view of outdoor tennis courts in a leafy suburban park; not a specific Fairfax park.',
     photoCaption: 'Illustrative photograph, not a photo of a named Fairfax park.',
@@ -352,7 +394,7 @@ function render(page) {
     ${page.faq?.length ? `<section class="landing-faq" aria-labelledby="faq-title"><div class="landing-detail-heading"><p class="landing-kicker">QUICK ANSWERS</p><h2 id="faq-title">${page.faqTitle}</h2></div><div class="landing-faq-list">${page.faq.map(([question, answer]) => `<details><summary>${question}</summary><p>${answer}</p></details>`).join('')}</div></section>` : ''}
     <p class="landing-caveat">${page.note}</p>
     <section class="landing-next"><div><p class="landing-kicker">PLAN WITH OPENCOURTS</p><h2>${page.closing}</h2></div><a href="${page.secondaryHref}" ${cityPreset} data-analytics-event="landing_cta_click" data-analytics-label="secondary">${page.secondary}</a></section>
-    <nav class="landing-related" aria-label="More OpenCourts guides"><span class="landing-related-label">More guides</span><div class="landing-related-links">${pages.filter(other => other.file !== page.file).map(other => `<a href="${pagePath(other.file)}" data-analytics-event="landing_related_click" data-analytics-label="${other.file}">${guideIcons[other.file]}<span>${other.relatedLabel}</span>${guideArrow}</a>`).join('')}</div></nav>
+    <nav class="landing-related" aria-label="More OpenCourts guides"><span class="landing-related-label">More guides</span><div class="landing-related-links">${pages.filter(other => other.file !== page.file && other.file !== 'organize-pickleball-games.html').map(other => `<a href="${pagePath(other.file)}" data-analytics-event="landing_related_click" data-analytics-label="${other.file}">${guideIcons[other.file]}<span>${other.relatedLabel}</span>${guideArrow}</a>`).join('')}</div></nav>
   </main>
   <footer class="page-footer"><a class="page-brand" href="/" aria-label="OpenCourts home"><span class="page-brand-mark">${ball}</span><span>open<span class="page-brand-light">courts</span></span></a><span>Find Your Court. Play Your Game.</span><nav class="page-footer-nav" aria-label="Footer"><a href="/support">Support</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Data &amp; attribution</a><a href="/contact">Contact</a></nav><span class="page-copyright">© 2026 OpenCourts</span></footer>
 </body>

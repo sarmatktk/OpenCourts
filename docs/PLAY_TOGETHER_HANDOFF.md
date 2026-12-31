@@ -1,3 +1,27 @@
+## Pickleball game organizer — December 31, 2026
+
+The owner approved the first new SEO landing page and Preview publication on
+`feature/web-seo-audit-20261231`. The static `/organize-pickleball-games`
+guide uses the existing landing template, adds a link from the pickleball hub,
+and leads to the existing pickleball Create Game flow. It covers game setup,
+invitations and weekly scheduling. The branch includes the local SEO audit
+candidate described below. The branch-aware Pages build and 59 targeted SEO
+and auth tests passed locally. Production release is outside this approval.
+
+## Website SEO audit and local candidate — December 31, 2026
+
+Website work lives in `/private/tmp/opencourts-web-seo-audit-20261231` on
+`feature/web-seo-audit-20261231`, with local edits based on
+`b0e171728293fb494c9675edc9416c214416cda4`. The candidate improves
+metadata for the existing Games and Groups pages and both Fairfax guides,
+updates the homepage publisher graph, and excludes account-deletion
+instructions from the sitemap while keeping the page directly accessible.
+No Git push or deployment occurred. The frontend release build and 16
+rendered-artifact checks passed. Unit tests report 472 passes and the same
+eight failures as the untouched baseline. See the
+[SEO audit](../OPENCOURTS_SEO_AUDIT.md) for browser results, live-versus-local
+evidence, Search Console findings, and remaining approval gates.
+
 ## Web action colors and member management — December 28, 2026
 
 Released from `main` at `a458286ae50d36458c25106fb55ff07d3fc4abcc`
@@ -3328,6 +3352,10 @@ the site's existing analytics and links to the existing court finder.
 
 The frontend release artifact built locally. All 22 SEO metadata tests passed.
 The full suite had 473 passing tests and the same seven court cache, catalog,
-and venue grouping failures as the baseline. Preview and Production publication
-are pending. The export does not pair queries with URLs. After publication,
-compare the affected queries and pages in Search Console over 28 days.
+and venue grouping failures as the baseline. At that checkpoint, Preview and
+Production publication were pending. The
+December 31 [live audit](../OPENCOURTS_SEO_AUDIT.md) subsequently verified the
+matching sitemap and Miami Beach HTML on Production. The active deployment
+ID and whole-artifact source correlation remain unverified. The export does
+not pair queries with URLs. Compare the affected queries and pages in Search
+Console over 28-day windows.

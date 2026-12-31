@@ -1,6 +1,6 @@
 export const communityRoutes = {
- '/play-together': ['Find Tennis Games & Players | OpenCourts Play Together','Find tennis games, meet players and organize local tennis groups with OpenCourts Play Together.',true],
- '/play-together/groups': ['Find Tennis Groups | OpenCourts Play Together','Discover local tennis groups, request membership and organize games with your tennis community.',true],
+ '/play-together': ['Find Tennis & Pickleball Games | OpenCourts Play Together','Browse tennis and pickleball games, find players and organize your next match with OpenCourts Play Together.',true],
+ '/play-together/groups': ['Find Tennis & Pickleball Groups | OpenCourts Play Together','Find local tennis and pickleball groups, request to join and organize games with your community.',true],
  '/account': ['Your Account | OpenCourts','Manage your OpenCourts profile, sign-in methods, privacy choices and notifications.'],
  '/play-together/create': ['Create a Tennis Game | OpenCourts','Organize a tennis game and invite players.'],
  '/play-together/game': ['Tennis Game | OpenCourts','View a tennis game with your current access.'],

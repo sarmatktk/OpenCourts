@@ -10,7 +10,7 @@
   </url>
   <url>
     <loc>https://opencourts.us/pickleball</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://opencourts.us/pickleball-courts-near-me</loc>
@@ -26,11 +26,15 @@
   </url>
   <url>
     <loc>https://opencourts.us/public-pickleball-courts-fairfax-va</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://opencourts.us/best-time-to-play-tennis</loc>
     <lastmod>2026-12-30</lastmod>
+  </url>
+  <url>
+    <loc>https://opencourts.us/organize-pickleball-games</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://opencourts.us/organize-tennis-games</loc>
@@ -42,7 +46,7 @@
   </url>
   <url>
     <loc>https://opencourts.us/public-tennis-courts-fairfax-va</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://opencourts.us/public-tennis-courts-los-angeles</loc>
@@ -76,9 +80,8 @@
     <loc>https://opencourts.us/support</loc>
     <lastmod>2026-11-19</lastmod>
   </url>
-  <url><loc>https://opencourts.us/play-together</loc><lastmod>2026-11-20</lastmod></url>
-  <url><loc>https://opencourts.us/play-together/groups</loc><lastmod>2026-11-19</lastmod></url>
+  <url><loc>https://opencourts.us/play-together</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://opencourts.us/play-together/groups</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://opencourts.us/play-together-help</loc><lastmod>2026-11-20</lastmod></url>
   <url><loc>https://opencourts.us/terms</loc><lastmod>2026-11-24</lastmod></url>
-  <url><loc>https://opencourts.us/delete-account</loc><lastmod>2026-11-20</lastmod></url>
 </urlset>
