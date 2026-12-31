@@ -1,9 +1,22 @@
+## Desktop footer brand and copyright grouping — December 31, 2026
+
+Follow-up on `fix/web-store-badges-20261231`, based on
+`3fea516fd27422baa11789d276d3b188651e48d3`. On desktop the court finder
+groups the copyright directly below the tagline. The download badges keep
+their own centered row. The phone footer keeps the reviewed layout.
+
 ## Desktop court finder copyright placement — December 31, 2026
 
 Follow-up on `fix/web-store-badges-20261231`, based on
 `ad2f5ebdf2e1565291f4b47bf91a1f4d01eec761`. The desktop court finder
 places the copyright under the brand, alongside the centered store badges.
-The phone footer keeps the reviewed layout.
+The phone footer keeps the reviewed layout. The Pages build and all 28
+Chromium and WebKit cases passed. GitHub confirmed
+`3fea516fd27422baa11789d276d3b188651e48d3` on the feature branch.
+Automatic Preview `8c3dcc74-b2b2-4289-aca8-e56befe2ae3b` returned 404.
+Manual static Preview `826ba9af-c397-4281-80c9-609ae173c14b`
+returned 200 with noindex and matching app assets. It supersedes the
+earlier badge Preview. Production was outside this release.
 
 ## Website footer badge placement and contrast — December 31, 2026
 
