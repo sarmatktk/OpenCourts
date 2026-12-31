@@ -1,3 +1,22 @@
+## Landing download badge cache correction — December 31, 2026
+
+Local website candidate on `fix/web-landing-single-download-pair-20261231`
+at base `659c32ef548fcda9482571d1ce31eff151d849cf`. The owner's desktop
+Safari screenshot showed the desktop card and the phone badges together
+after Production deployed `ffbd46f8-3791-47ca-91c1-39dbd9827bb9`. The
+unversioned live stylesheet had a four-hour cache lifetime. Serving the
+older stylesheet with the newer markup reproduces the duplicate pair.
+All 15 landing pages now request a revised stylesheet URL. The phone
+badge group is hidden in the HTML and shown only by the phone rule in
+the revised stylesheet. Store URLs and footer text are preserved.
+
+The release build and 28 targeted tests passed. Chromium and WebKit
+passed 72 layout cases across all three product pages, both color
+schemes, and widths from 320 to 1470 px. Each verified exactly one
+visible pair, correct placement, and usable tap targets. Six additional
+desktop checks passed when the older stylesheet was deliberately served.
+Hosted Preview and Production publication remain open.
+
 ## Shared landing page footer and phone download placement — December 31, 2026
 
 Local website candidate on `fix/web-landing-phone-badges-20261231`, based

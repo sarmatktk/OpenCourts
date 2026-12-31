@@ -234,8 +234,10 @@
   }
   .landing-app-download > * { display: none; }
   .landing-main:has(.landing-app-download) { padding-bottom: 0; }
-  .landing-footer-downloads {
+  .landing-footer-downloads[hidden] {
     display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     grid-column: 1 / -1;
     justify-content: center;
     margin-top: 4px;

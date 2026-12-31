@@ -382,7 +382,7 @@ function render(page) {
   ${page.sport === 'pickleball' ? '<script defer src="/site-analytics.js"></script>' : '<script async src="https://www.googletagmanager.com/gtag/js?id=G-7T3S2D1410"></script>\n  <script>window.dataLayer = window.dataLayer || []; function gtag(){window.dataLayer.push(arguments);} gtag(\'js\', new Date()); gtag(\'config\', \'G-7T3S2D1410\');</script>'}
   <script defer src="/landing-analytics.js"></script>
   <link rel="stylesheet" href="/pages.css" />
-  <link rel="stylesheet" href="/landing.css" />
+  <link rel="stylesheet" href="/landing.css?v=20261231-footer-layout" />
   <title>${page.title}</title>
 </head>
 <body>

@@ -245,6 +245,15 @@ describe('social share metadata', () => {
       expect(links, file).toEqual(expected);
     }
   });
+  it('requests the footer stylesheet revision and hides fallback badges in the HTML', () => {
+    const downloads = new Set(['pickleball.html', 'organize-tennis-games.html', 'organize-pickleball-games.html']);
+    for (const file of readdirSync('public').filter(name => name.endsWith('.html'))) {
+      const html = readFileSync(`public/${file}`, 'utf8');
+      if (!html.includes('href="/landing.css')) continue;
+      expect(html, file).toContain('href="/landing.css?v=20261231-footer-layout"');
+      expect(html.includes('class="landing-footer-downloads" hidden'), file).toBe(downloads.has(file));
+    }
+  });
   it('uses the location-target icon and label on every landing-page Near me control', () => {
     for (const [file] of landingPages) {
       const html = readFileSync(resolve(process.cwd(), 'public', file), 'utf8');

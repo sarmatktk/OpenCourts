@@ -15,5 +15,5 @@ export const landingAppDownload = `<section class="landing-app-download" id="get
       </div>
     </section>`;
 
-export const landingFooterDownloads = `<div class="landing-app-badges landing-footer-downloads" role="group" aria-label="Get the app">${storeLinks}
+export const landingFooterDownloads = `<div class="landing-footer-downloads" hidden role="group" aria-label="Get the app">${storeLinks}
       </div>`;
