@@ -1,7 +1,7 @@
 import {sportArtwork} from './sport-artwork';
 import {useEffect, useRef, useState} from 'react';
 import {Check, ChevronDown} from 'lucide-react';
-import {isSportBoundPage, selectedSport, rememberSport, type Sport} from './sport';
+import {isSportBoundPage, selectedSport, navigateWithSport, type Sport} from './sport';
 export function SportMark({sport}:{sport:Sport}) {
   return <span className={`sport-mark sport-mark-${sport}`} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{__html:sportArtwork(sport)}}/></span>;
 }
@@ -20,10 +20,8 @@ export default function SportSelector({pageSport}: {pageSport?: Sport}) {
   function choose(next:Sport) {
     setOpen(false);
     if(next===sport){trigger.current?.focus();return;}
-    rememberSport(next);
     // Full navigation discards requests, cursors, proofs and unsaved creation drafts.
-    if(isSportBoundPage(location))location.assign('/play-together#search');
-    else location.reload();
+    navigateWithSport(next, isSportBoundPage(location) ? '/play-together#search' : undefined);
   }
   return <div className="sport-selector-wrap" ref={root} onBlur={event=>{
     // WebKit may report no focus destination during a tap. Outside presses

@@ -70,3 +70,111 @@ test.describe('touch sport menu', () => {
     await expect(page.getByRole('button',{name:'Sport: Pickleball'})).toBeVisible();
   });
 });
+
+test.describe('game filters on touch screens', () => {
+  test.use({hasTouch:true, isMobile:true, viewport:{width:390,height:844}});
+
+  test('tapping Doubles updates the filter and submits it to game search', async ({page, context}) => {
+    await mockSports(context);
+    await page.goto('/play-together#search');
+    await page.getByRole('button',{name:'Search filters'}).tap();
+    const format = page.getByRole('combobox',{name:'Format'});
+    await format.tap();
+    await page.getByRole('option',{name:'Doubles',exact:true}).tap();
+    await expect(format).toHaveText('Doubles');
+
+    const request = page.waitForRequest(request => {
+      const url = new URL(request.url());
+      return url.pathname === '/api/games' && url.searchParams.get('format') === 'doubles';
+    });
+    await page.getByRole('button',{name:'Find games',exact:true}).tap();
+    await request;
+  });
+});
+
+test('game format supports keyboard selection and Escape', async ({page, context}) => {
+  await mockSports(context);
+  await page.goto('/play-together#search');
+  const format = page.getByRole('combobox',{name:'Format'});
+  await format.focus();
+  await format.press('ArrowDown');
+  await format.press('End');
+  await format.press('Enter');
+  await expect(format).toHaveText('Doubles');
+  await format.press('ArrowDown');
+  await format.press('Home');
+  await format.press('Escape');
+  await expect(format).toHaveText('Doubles');
+  await expect(format).toBeFocused();
+});
+
+for (const denySession of [false,true]) {
+  test(`switches and reloads with ${denySession ? 'both types of storage' : 'persistent storage'} blocked`, async ({page, context}) => {
+    await mockSports(context);
+    await context.addInitScript(({denySession}) => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'opencourts-sport-v1' && (denySession || this === localStorage)) {
+          throw new DOMException('Storage writes blocked', 'SecurityError');
+        }
+        return original.call(this,key,value);
+      };
+    },{denySession});
+    await page.goto('/play-together/groups?source=invite#details');
+    await page.getByRole('button',{name:'Sport: Tennis'}).click();
+    await page.getByRole('menuitemradio',{name:'Pickleball'}).click();
+    await expect(page.getByRole('heading',{name:'Find pickleball groups'})).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('source')).toBe('invite');
+    expect(new URL(page.url()).searchParams.get('sport')).toBe(denySession ? 'pickleball' : null);
+    expect(new URL(page.url()).hash).toBe('#details');
+    await page.reload();
+    await expect(page.getByRole('button',{name:'Sport: Pickleball'})).toBeVisible();
+
+    if (!denySession) {
+      await page.goto('/play-together#search');
+      await expect(page.getByRole('heading',{name:/Find pickleball games/})).toBeVisible();
+      expect(await page.evaluate(() => sessionStorage.getItem('opencourts-sport-v1'))).toBe('pickleball');
+    } else {
+      await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Find games'}).click();
+      await expect(page.getByRole('heading',{name:/Find pickleball games/})).toBeVisible();
+      expect(new URL(page.url()).searchParams.get('sport')).toBe('pickleball');
+      await page.getByRole('button',{name:'Sport: Pickleball'}).click();
+      await page.getByRole('menuitemradio',{name:'Tennis'}).click();
+      await expect(page.getByRole('heading',{name:/Find tennis games/})).toBeVisible();
+      expect(new URL(page.url()).searchParams.get('sport')).toBe('tennis');
+    }
+  });
+}
+
+test('Continue with tennis works when Pickleball support and browser storage are unavailable', async ({page, context}) => {
+  await mockSports(context);
+  await context.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'opencourts-sport-v1') throw new DOMException('Storage writes blocked','SecurityError');
+      return original.call(this,key,value);
+    };
+  });
+  await page.route('**/api/auth/me', route => route.fulfill({json:{player:null, supportedSports:['tennis']}}));
+  await page.goto('/play-together/groups?sport=pickleball');
+  await page.getByRole('button',{name:'Continue with tennis'}).click();
+  await expect(page.getByRole('heading',{name:'Find tennis groups'})).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('sport')).toBe('tennis');
+});
+
+test('a sport-only URL keeps the signed-in Play Together landing behavior', async ({page, context}) => {
+  await mockSports(context);
+  await context.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'opencourts-sport-v1') throw new DOMException('Storage writes blocked','SecurityError');
+      return original.call(this,key,value);
+    };
+  });
+  await page.route('**/api/auth/me', route => route.fulfill({json:{
+    player:{id:'member', displayName:'Member'}, supportedSports:['tennis','pickleball'], providers:{}
+  }}));
+  await page.goto('/play-together?sport=pickleball');
+  await expect(page).toHaveURL(/\/play-together\/feed\?sport=pickleball$/);
+  await expect(page.getByRole('button',{name:'Sport: Pickleball'})).toBeVisible();
+});

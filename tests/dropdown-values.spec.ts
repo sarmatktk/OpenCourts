@@ -3,7 +3,9 @@ for(const profile of [{name:'phone',hasTouch:true,isMobile:true,width:390},{name
  test(`player skill reaches the search API and survives reopening ${profile.name}`,async({browser})=>{
  const context=await browser.newContext({viewport:{width:profile.width,height:900},hasTouch:profile.hasTouch,isMobile:profile.isMobile});const page=await context.newPage();
  await page.route('**/api/**',r=>r.fulfill({json:new URL(r.request().url()).pathname==='/api/auth/me'?{player:{id:'host',displayName:'Host'},csrfToken:'csrf'}:{players:[],notifications:[],groups:[],games:[]}}));
- await page.goto('/play-together/players');const select=page.getByRole('combobox',{name:'Skill preference',exact:true});
+ await page.goto('/play-together/players');
+ if(profile.hasTouch)await page.getByRole('button',{name:'Skill filters'}).tap();
+ const select=page.getByRole('combobox',{name:'Skill preference',exact:true});
  for(const [label,value] of [['Beginner','beginner'],['Advanced','advanced'],['Intermediate','intermediate']]){
  await (profile.hasTouch?select.tap():select.click());await (profile.hasTouch?page.getByRole('option',{name:label,exact:true}).tap():page.getByRole('option',{name:label,exact:true}).click());await expect(select).toHaveText(label);
  const request=page.waitForRequest(r=>r.url().includes('/api/players?'));await page.getByRole('button',{name:'Find players',exact:true}).click();expect(new URL((await request).url()).searchParams.get('skill')).toBe(value);

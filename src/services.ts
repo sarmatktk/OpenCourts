@@ -1,6 +1,7 @@
 import type { Access, Court, DailyPlayWindows, Forecast, Lighting, Place, PlaceSuggestion, PlayWindow, RainAssessment, WeatherAlertData, WeatherData } from './types';
 import { estimatedSunrise, estimatedSunset } from './sun';
 import { normalizeLocationQuery } from './zip-query';
+import { selectedSport, type Sport } from './sport';
 
 export function classifyLighting(tags: Record<string, string | undefined>): Lighting {
   if (tags.lit === 'yes' || tags.lighting === 'yes') return 'yes';
@@ -372,7 +373,7 @@ function refreshCourtContext(courts: Court[], lat: number, lon: number, locality
     onUpdate?.(enriched);
   }).catch(error => { if (error.name !== 'AbortError') console.info('[OpenCourts] Nearby court details are still unavailable.'); });
 }
-export async function getCourts(lat: number, lon: number, signal?: AbortSignal, locality = '', onUpdate?: (courts: Court[]) => void, selectedCountryCode?: string, refresh = false, sport: 'tennis' | 'pickleball' = (() => { try { return localStorage.getItem('opencourts-sport-v1') === 'pickleball' ? 'pickleball' : 'tennis'; } catch { return 'tennis'; } })()): Promise<Court[]> {
+export async function getCourts(lat: number, lon: number, signal?: AbortSignal, locality = '', onUpdate?: (courts: Court[]) => void, selectedCountryCode?: string, refresh = false, sport: Sport = selectedSport()): Promise<Court[]> {
   const countryCode = selectedCountryCode?.toLowerCase();
   const international = Boolean(countryCode && countryCode !== 'us');
   const key = international

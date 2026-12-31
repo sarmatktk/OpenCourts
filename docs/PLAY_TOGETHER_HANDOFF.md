@@ -1,3 +1,33 @@
+## Website touch dropdown and sport storage fixes — December 31, 2026
+
+Local website branch `fix/web-touch-storage-20261231` is based on Production
+`c10017d8bd5e8859294fe5b34bd52e8d2c6c6890`. The shared website dropdown
+now allows touch activation while retaining mouse focus and keyboard handling.
+When persistent storage rejects the selected sport, the website saves it for
+the tab. If both storage types are blocked, it retains the choice in the
+URL during reloads, primary navigation and the signed-in Feed redirect.
+Court lookups use the resolved sport. Existing detail pages still display
+their own sport independently.
+
+The website release build and all 24 built sitemap routes passed verification.
+The full unit suite had 473 passes and the same seven failures as the previous
+Production source. Sixteen targeted sport/dropdown browser checks and four
+Players skill dropdown checks passed across Chromium and WebKit. Tests
+covered touch selection reaching game search, keyboard selection, Escape,
+cross-tab behavior, both storage fallback paths, reloads, navigation and
+continuing with Tennis if Pickleball is unavailable. Eight broader game-creation
+and group-role checks timed out on both the candidate and previous Production
+source. The two mobile Players cases previously skipped opening the filter panel.
+With that test interaction corrected, both passed.
+
+The iOS release candidate source `25e7ddc1aca0086831a54109848aab86ae68c7bc`
+uses SwiftUI pickers for Format and a native menu with AppStorage backed by
+UserDefaults for sport selection. These specific browser mechanisms are
+absent from those native screens. This was a source comparison without a
+native device run. Website use in Safari on iOS is covered by the WebKit
+browser tests. The owner authorized promotion of the tested website patch
+through Preview to Production. The scope is website assets only.
+
 ## Website sport selector repair — December 31, 2026
 
 The fix on `fix/web-sport-selector-20261231` is based on Production
@@ -8,7 +38,28 @@ creation stay on their current page when another tab switches sports. The
 sport menu accepts WebKit touch selection while preserving keyboard and
 outside-press dismissal. The website release build and 105 scoped unit tests
 passed. Browser regressions exercise opposite-sport details in multiple tabs
-and touch selection across reloads. This is a website-only change.
+and touch selection across reloads. Both regression tests passed in Chromium
+and WebKit. Four legacy public-group-event browser tests failed at the same
+assertion in the previous Production source and the candidate.
+
+The feature branch was pushed at
+`c10017d8bd5e8859294fe5b34bd52e8d2c6c6890`. Pages Preview deployment
+`7019294b-32fc-4e65-8d30-440de5b0c4e8` matched the release build. Hosted
+desktop and iPhone checks passed with mocked Preview API data. The same
+revision was pushed to GitHub `main` and released as static Pages deployment
+`61313a5c-0112-449a-af56-a749b02c00dc`. Live browser checks passed using
+Production responses without writing data. Groups, the organizer guide and
+sitemap matched the artifact. Signed-out auth was healthy. The previous
+deployment `64b43c79-393e-43eb-a473-f72a04146be2` is the rollback target.
+The owner checkout and index were preserved. This outcome is recorded locally.
+
+Follow-up Production checks passed for keyboard selection and Escape,
+navigation to games and players, and the sport-specific Greenbriar court link.
+Separate findings for another change are the game Format dropdown ignoring
+an iPhone WebKit tap and the sport selector falling back to Tennis when its
+browser storage write is denied. The latter was confirmed with a simulated
+storage denial. The legacy public-group-event failures warrant fixture and
+feature review before treating them as a live regression.
 
 ## Production pickleball organizer and website SEO — December 31, 2026
 

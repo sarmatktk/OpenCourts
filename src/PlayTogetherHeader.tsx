@@ -1,5 +1,5 @@
 import SportSelector from './SportSelector';
-import type {Sport} from './sport';
+import {hrefWithSport, type Sport} from './sport';
 import SiteBrand from './SiteBrand';
 import {focusSearch} from './search-focus';
 import AccountAvatar from './AccountAvatar';
@@ -17,9 +17,9 @@ export default function PlayTogetherHeader({ account = false, pageSport }: { acc
   ];
   return <><header className="topbar">
     <SiteBrand/><SportSelector pageSport={pageSport}/>
-    <nav className="nav" aria-label="Main navigation"><a href="/#explore">Courts</a>{tabs.map(({href,label,active})=><a key={href} href={href==='/play-together'?href+'#search':href} aria-current={active?'page':undefined}>{label}</a>)}</nav>
-    <div className="top-actions"><a className="site-area-switch" href="/#explore"><MapIcon size={17} aria-hidden="true"/><span>Courts</span></a><NotificationBell/><a className="pt-account-link" href="/account" aria-label="Account and settings" aria-current={account || path==='/account' ? 'page' : undefined}><AccountAvatar/></a></div>
+    <nav className="nav" aria-label="Main navigation"><a href={hrefWithSport('/#explore')}>Courts</a>{tabs.map(({href,label,active})=><a key={href} href={hrefWithSport(href==='/play-together'?href+'#search':href)} aria-current={active?'page':undefined}>{label}</a>)}</nav>
+    <div className="top-actions"><a className="site-area-switch" href={hrefWithSport('/#explore')}><MapIcon size={17} aria-hidden="true"/><span>Courts</span></a><NotificationBell/><a className="pt-account-link" href={hrefWithSport('/account')} aria-label="Account and settings" aria-current={account || path==='/account' ? 'page' : undefined}><AccountAvatar/></a></div>
   </header><nav className="mobile-bottom-nav pt-bottom-nav" aria-label="Play Together quick navigation">
-    {tabs.map(({href,label,Icon,active,search})=><a key={href} href={search?href+'#search':href} onClick={e=>{if(search&&path==='/play-together'&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();focusSearch();}}} className={`${search?'mobile-nav-search ':''}${active?'active':''}`} aria-current={active?'page':undefined}><span><Icon size={21} strokeWidth={1.9} aria-hidden="true"/></span><span>{label}</span></a>)}
+    {tabs.map(({href,label,Icon,active,search})=><a key={href} href={hrefWithSport(search?href+'#search':href)} onClick={e=>{if(search&&path==='/play-together'&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();focusSearch();}}} className={`${search?'mobile-nav-search ':''}${active?'active':''}`} aria-current={active?'page':undefined}><span><Icon size={21} strokeWidth={1.9} aria-hidden="true"/></span><span>{label}</span></a>)}
   </nav></>;
 }

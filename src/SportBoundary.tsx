@@ -1,5 +1,5 @@
 import {useEffect, useState, type ReactNode} from 'react';
-import {selectedSport, rememberSport} from './sport';
+import {selectedSport, navigateWithSport} from './sport';
 export default function SportBoundary({children}:{children:ReactNode}) {
   const [state,setState]=useState(selectedSport()==='tennis'?'ready':'loading');
   useEffect(()=>{
@@ -13,5 +13,5 @@ export default function SportBoundary({children}:{children:ReactNode}) {
     return()=>controller.abort();
   },[]);
   if(state==='ready')return <>{children}</>;
-  return <main className="pt-panel"><p role="status">{state==='loading'?'Checking sport support…':'Pickleball is unavailable on this version of the service. Your preferences have not changed.'}</p>{state==='unavailable'&&<button onClick={()=>{rememberSport('tennis');location.reload();}}>Continue with tennis</button>}</main>;
+  return <main className="pt-panel"><p role="status">{state==='loading'?'Checking sport support…':'Pickleball is unavailable on this version of the service. Your preferences have not changed.'}</p>{state==='unavailable'&&<button onClick={()=>navigateWithSport('tennis')}>Continue with tennis</button>}</main>;
 }

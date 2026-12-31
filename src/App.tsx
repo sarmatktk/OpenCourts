@@ -1,8 +1,7 @@
 import {courtSportImage} from './court-ball-artwork';
-import {sportName} from './sport';
+import {hrefWithSport, selectedSport, sportName} from './sport';
 import {sportPlayWindows as weeklyPlayWindows, sportScoreFactors as playScoreFactors} from './sport-weather';
 import SportSelector from './SportSelector';
-import {selectedSport} from './sport';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import SiteBrand from './SiteBrand';
 import SiteSelect from './SiteSelect';
@@ -509,8 +508,8 @@ function App() {
   }
   return <div id="top" className={dark ? 'app dark' : 'app'}>
     <header className="topbar"><SiteBrand href="#top"/><SportSelector/>
-      <nav className={menuOpen ? 'nav open' : 'nav'} aria-label="Main navigation"><a href="#explore">Explore courts</a>{(import.meta.env.DEV || import.meta.env.VITE_PLAY_TOGETHER === 'true')&&<a href="/play-together">Play Together</a>}<a href="#conditions">Weather</a><a href="/support">Support</a></nav>
-      <div className="top-actions">{(import.meta.env.DEV || import.meta.env.VITE_PLAY_TOGETHER === 'true')&&<a className="site-area-switch" href="/play-together"><UsersRound size={17} aria-hidden="true"/><span>Play Together</span></a>}{(import.meta.env.DEV || import.meta.env.VITE_PLAY_TOGETHER === 'true') && <NotificationBell/>}{(import.meta.env.DEV || import.meta.env.VITE_PLAY_TOGETHER === 'true') && <a className="pt-account-link" href="/account" aria-label="Account and settings"><AccountAvatar/></a>}<button className="quiet desktop-locate" onClick={locate}><LocateFixed size={16}/> Near me</button><a className="mobile-support" href="/support" aria-label="Open Support page"><Heart size={19} strokeWidth={2} aria-hidden="true"/></a><button className="mobile-menu" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button></div>
+      <nav className={menuOpen ? 'nav open' : 'nav'} aria-label="Main navigation"><a href="#explore">Explore courts</a>{(import.meta.env.DEV || import.meta.env.VITE_PLAY_TOGETHER === 'true')&&<a href={hrefWithSport('/play-together')}>Play Together</a>}<a href="#conditions">Weather</a><a href="/support">Support</a></nav>
+      <div className="top-actions">{(import.meta.env.DEV || import.meta.env.VITE_PLAY_TOGETHER === 'true')&&<a className="site-area-switch" href={hrefWithSport('/play-together')}><UsersRound size={17} aria-hidden="true"/><span>Play Together</span></a>}{(import.meta.env.DEV || import.meta.env.VITE_PLAY_TOGETHER === 'true') && <NotificationBell/>}{(import.meta.env.DEV || import.meta.env.VITE_PLAY_TOGETHER === 'true') && <a className="pt-account-link" href="/account" aria-label="Account and settings"><AccountAvatar/></a>}<button className="quiet desktop-locate" onClick={locate}><LocateFixed size={16}/> Near me</button><a className="mobile-support" href="/support" aria-label="Open Support page"><Heart size={19} strokeWidth={2} aria-hidden="true"/></a><button className="mobile-menu" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button></div>
     </header>
     <nav className="mobile-bottom-nav" aria-label="Quick navigation">
       <a className={`mobile-nav-search${mobileNavSection === 'search' ? ' active' : ''}`} href="#search" aria-current={mobileNavSection === 'search' ? 'location' : undefined} onClick={e => { e.preventDefault(); setMobileNavSection('search'); focusSearch(); }} aria-label="Search courts"><Search size={21} strokeWidth={1.9} aria-hidden="true"/><span>Search</span></a>
