@@ -1,3 +1,13 @@
+## Pickleball organizer editorial revision — December 31, 2026
+
+The second pass on `feature/web-seo-audit-20261231` replaces generic
+instructions with a one-court doubles setup, a copyable invite, capacity and
+visibility guidance, and practical steps for dropouts, weather, and recurring
+games. The guide retains the existing Create Game destination. The branch-aware
+Pages build and 59 targeted unit tests passed. Mocked Chromium verified the
+guide layout, expandable FAQ and signed-out Create Game navigation at 320,
+390, and 1440 px. The existing application and API behavior were preserved.
+
 ## Pickleball game organizer — December 31, 2026
 
 The owner approved the first new SEO landing page and Preview publication on
@@ -6,7 +16,21 @@ guide uses the existing landing template, adds a link from the pickleball hub,
 and leads to the existing pickleball Create Game flow. It covers game setup,
 invitations and weekly scheduling. The branch includes the local SEO audit
 candidate described below. The branch-aware Pages build and 59 targeted SEO
-and auth tests passed locally. Production release is outside this approval.
+and auth tests passed locally.
+
+GitHub confirmed `e6935aa461c7b54f0c8f3fb4fa729849f884d6e5` on
+`origin/feature/web-seo-audit-20261231`. Cloudflare Pages automatically
+published Preview deployment `f477e14a-9c26-4938-8df2-8c39722a22ba` on
+December 31. The [deployment URL](https://f477e14a.opencourts.pages.dev/organize-pickleball-games)
+returned 200 with `X-Robots-Tag: noindex, nofollow`. The published guide and
+sitemap matched the committed files byte for byte. The pickleball hub and
+Create Game page shell returned 200. Chromium verified the guide and CTA
+navigation at 390 and 1440 px. The destination form was unverified. The
+branch alias and deployment-host
+`/api/auth/me` returned 404. Use the deployment URL for editorial review.
+Signed-in game creation requires the designated API-enabled Preview and
+was outside this check. The new Production URL returned 404. This
+post-push handoff update is local.
 
 ## Website SEO audit and local candidate — December 31, 2026
 

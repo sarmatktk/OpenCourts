@@ -36,6 +36,13 @@ Cloudflare deploys the website and API as separate products:
   asset snapshot; the API candidate details below remain the last verified API
   record. Preview still contains broader feature-branch history and is not a
   Production release source.
+- **Website SEO editorial Preview.** Branch `feature/web-seo-audit-20261231`
+  at `e6935aa461c7b54f0c8f3fb4fa729849f884d6e5` published to Pages deployment
+  `f477e14a-9c26-4938-8df2-8c39722a22ba` on December 31. The
+  [deployment-specific guide](https://f477e14a.opencourts.pages.dev/organize-pickleball-games)
+  returned 200 with noindex and matched committed HTML. The branch alias
+  and its deployment-specific auth API returned 404. The designated
+  API-enabled Preview remains the stable branch above.
 - **Android:** the TWA displays the website, so website asset changes appear
   after refresh/reopen. Native wrapper changes still need their own signed
   Android release.
