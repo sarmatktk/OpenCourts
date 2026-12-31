@@ -1,3 +1,16 @@
+## Website guide consistency — December 31, 2026
+
+The owner approved the first consistency pass on
+`fix/web-guide-consistency-20261231`, based on
+`f4d503d6a44b7a9d0055b6f05e48aa365fea4313`. Tennis guides explicitly
+select Tennis when linking to the map, forecast, parks, or Play Together.
+Guide Near me actions carry their guide's sport on location success
+or failure. The inactive theme control is removed from pickleball
+guides, which still follow device appearance. The homepage About links
+share the existing guide-card styling and stack on narrow screens.
+The release build, 61 targeted tests, and 24 built sitemap checks passed.
+The website scope is limited to those three issues.
+
 ## Crawlable website entry pages and guide answers — December 31, 2026
 
 Local website candidate on `feature/web-crawlable-entry-20261231` in

@@ -247,7 +247,7 @@ const pages = [
     photoCaption: 'Illustrative photograph. Check the live forecast for your location.',
     kicker: 'TENNIS WEATHER', heading: 'Pick the hour, not just the day.',
     intro: 'The morning can be calm even when the afternoon turns windy. Compare daylight playing windows for your location, then see which conditions are pulling the score down.',
-    primary: 'View the seven-day planner', primaryHref: '/#conditions',
+    primary: 'View the seven-day planner', primaryHref: '/?sport=tennis#conditions',
     facts: [['7 days', 'of local forecast'], ['Daylight', 'playing windows'], ['Score factors', 'shown with each window']],
     detailKicker: 'READ THE FORECAST', detailTitle: 'A play score with context.',
     detailIntro: 'The number helps you compare times. The conditions beside it explain the tradeoffs.',
@@ -263,7 +263,7 @@ const pages = [
       ['Check the court', 'Use the map for access and amenities, then confirm local conditions before leaving.'],
     ],
     note: 'Play scores describe forecast conditions in an area. They do not measure a court surface or guarantee that play is safe.',
-    closing: 'Find a good window. Then find a court.', secondary: 'Explore nearby courts', secondaryHref: '/#explore', relatedLabel: 'Best time to play',
+    closing: 'Find a good window. Then find a court.', secondary: 'Explore nearby courts', secondaryHref: '/?sport=tennis#explore', relatedLabel: 'Best time to play',
   },
   {
     file: 'tennis-courts-after-rain.html', title: 'Tennis Courts After Rain | Compare Recent Radar Rain | OpenCourts',
@@ -273,7 +273,7 @@ const pages = [
     photoCaption: 'Illustrative photograph. Radar does not measure how dry a court surface is.',
     kicker: 'AFTER THE RAIN', heading: 'The rain stopped. Is the court ready?',
     intro: 'Wait until the court surface is dry and the facility is open. Compare OpenCourts’ one-, three-, and six-hour radar estimates to decide which courts to check first. Inspect the surface in person before playing.',
-    primary: 'Compare recent rain near courts', primaryHref: '/#rain-planner-title',
+    primary: 'Compare recent rain near courts', primaryHref: '/?sport=tennis#rain-planner-title',
     facts: [['1 hour', 'recent radar estimate'], ['3 hours', 'recent radar estimate'], ['6 hours', 'recent radar estimate']],
     detailKicker: 'WHAT THE DATA MEANS', detailTitle: 'Radar narrows the search.',
     detailIntro: 'OpenCourts compares estimated precipitation at court locations. It cannot tell you whether the playing surface has dried.',
@@ -289,7 +289,7 @@ const pages = [
       ['Respect closures', 'Check venue notices or posted rules before using a court after rain.'],
     ],
     note: 'Radar samples precipitation over an area, not at the net. If readings are incomplete, OpenCourts may not show a court ranking.',
-    closing: 'See which courts had less rain nearby.', secondary: 'Open the live comparison', secondaryHref: '/#rain-planner-title', relatedLabel: 'Courts after rain',
+    closing: 'See which courts had less rain nearby.', secondary: 'Open the live comparison', secondaryHref: '/?sport=tennis#rain-planner-title', relatedLabel: 'Courts after rain',
   },
   {
     file: 'public-tennis-courts-fairfax-va.html', title: 'Public Tennis Courts in Fairfax, VA | OpenCourts',
@@ -299,7 +299,7 @@ const pages = [
     photoCaption: 'Illustrative photograph, not a photo of a named Fairfax park.',
     kicker: 'FAIRFAX, VIRGINIA', heading: 'Find a court around Fairfax.',
     intro: 'Start with three city and county parks that list tennis courts, or open the live map to compare courts across the Fairfax area by location, surface, access, and listed lights.',
-    primary: 'Explore the Fairfax map', primaryHref: '/#explore', cityPreset: true,
+    primary: 'Explore the Fairfax map', primaryHref: '/?sport=tennis#explore', cityPreset: true,
     facts: [['3 parks', 'city and county listings'], ['Map + list', 'nearby court details'], ['Forecast', 'plan for local weather']],
     detailKicker: 'START HERE', detailTitle: 'Three Fairfax area parks with tennis courts.',
     detailIntro: 'Choose a park to see nearby courts on the live map. City and county listings are linked on each card so you can check official details before you visit.',
@@ -316,12 +316,12 @@ const pages = [
     ],
     cityRulesUrl: 'https://www.fairfaxva.gov/Fun-Facilities/Parks',
     note: 'Court details in OpenCourts come from OpenStreetMap contributors and can be incomplete. The photograph is illustrative; use the city’s park pages and county park locator for official details.',
-    closing: 'See courts, rain, and weather for Fairfax.', secondary: 'Open the Fairfax court map', secondaryHref: '/#explore', relatedLabel: 'Fairfax courts',
+    closing: 'See courts, rain, and weather for Fairfax.', secondary: 'Open the Fairfax court map', secondaryHref: '/?sport=tennis#explore', relatedLabel: 'Fairfax courts',
   },
 ];
 
 function detailMarkup(page) {
-  if (page.places) return `<div class="landing-places">${page.places.map(place => `<article><div><h3>${place.name}</h3><p>${place.address}</p><small>${place.detail}</small><a class="landing-source-link" href="${place.url}" target="_blank" rel="noopener noreferrer" data-analytics-event="landing_official_link_click" data-analytics-label="${place.name}">${place.linkLabel || 'City park details'}</a></div><a class="landing-park-link" href="/?${page.sport === 'pickleball' ? 'sport=pickleball&amp;' : ''}park=${place.slug}#explore" data-analytics-event="landing_park_map_click" data-analytics-label="${place.name}">View nearby courts</a></article>`).join('')}</div>`;
+  if (page.places) return `<div class="landing-places">${page.places.map(place => `<article><div><h3>${place.name}</h3><p>${place.address}</p><small>${place.detail}</small><a class="landing-source-link" href="${place.url}" target="_blank" rel="noopener noreferrer" data-analytics-event="landing_official_link_click" data-analytics-label="${place.name}">${place.linkLabel || 'City park details'}</a></div><a class="landing-park-link" href="/?${page.sport === 'pickleball' ? 'sport=pickleball&amp;' : 'sport=tennis&amp;'}park=${place.slug}#explore" data-analytics-event="landing_park_map_click" data-analytics-label="${place.name}">View nearby courts</a></article>`).join('')}</div>`;
   return `<div class="landing-detail-list">${page.details.map(([title, body]) => `<article><h3>${title}</h3><p>${body}</p></article>`).join('')}</div>`;
 }
 
@@ -346,7 +346,7 @@ function render(page) {
   const safeStructuredData = structuredData ? JSON.stringify(structuredData).replaceAll('<', '\\u003c') : '';
   const navLinks = page.sport === 'pickleball'
     ? '<a href="/pickleball-courts-near-me">Find courts</a><a href="/pickleball-weather">Weather</a><a href="/find-pickleball-players">Find players</a><a href="/play-together/groups?sport=pickleball">Groups</a>'
-    : '<a href="/#explore" data-analytics-event="landing_nav_click" data-analytics-label="explore">Explore courts</a><a href="/#conditions" data-analytics-event="landing_nav_click" data-analytics-label="weather">Weather</a><a href="/#about" data-analytics-event="landing_nav_click" data-analytics-label="about">About</a><a href="/support" data-analytics-event="landing_nav_click" data-analytics-label="support">Support</a>';
+    : '<a href="/?sport=tennis#explore" data-analytics-event="landing_nav_click" data-analytics-label="explore">Explore courts</a><a href="/?sport=tennis#conditions" data-analytics-event="landing_nav_click" data-analytics-label="weather">Weather</a><a href="/#about" data-analytics-event="landing_nav_click" data-analytics-label="about">About</a><a href="/support" data-analytics-event="landing_nav_click" data-analytics-label="support">Support</a>';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -388,7 +388,7 @@ function render(page) {
   <header class="page-header landing-header"><div class="page-header-inner">
     <a class="page-brand" href="/" aria-label="OpenCourts home" data-analytics-event="landing_nav_click" data-analytics-label="home"><span class="page-brand-mark">${ball}</span><span>open<span class="page-brand-light">courts</span></span></a>
     <nav id="landing-nav" class="landing-nav" aria-label="Main navigation">${navLinks}</nav>
-    <div class="landing-actions"><button type="button" data-near-me data-analytics-event="landing_near_me_click" data-analytics-label="near_me" class="landing-near"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg><span>Near me</span></button><button type="button" data-theme-toggle data-analytics-event="landing_theme_click" data-analytics-label="toggle" class="landing-theme" aria-label="Switch to dark mode"><svg class="landing-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="landing-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button><button type="button" data-menu-toggle class="landing-menu" aria-label="Toggle menu" aria-expanded="false" aria-controls="landing-nav"><svg class="landing-menu-open" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="landing-menu-close" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="landing-actions"><button type="button" data-near-me="${page.sport ?? 'tennis'}" data-analytics-event="landing_near_me_click" data-analytics-label="near_me" class="landing-near"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg><span>Near me</span></button><button type="button" data-menu-toggle class="landing-menu" aria-label="Toggle menu" aria-expanded="false" aria-controls="landing-nav"><svg class="landing-menu-open" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="landing-menu-close" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   </div></header>
   <main class="landing-main">
     ${page.breadcrumb ? `<nav class="landing-breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a>${page.breadcrumb.map((label, index) => ` <span aria-hidden="true">/</span> ${index < page.breadcrumb.length - 1 ? `<a href="/pickleball">${label}</a>` : `<span aria-current="page">${label}</span>`}`).join('')}</nav>` : ''}

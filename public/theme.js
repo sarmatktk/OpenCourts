@@ -13,12 +13,14 @@
       button.setAttribute('aria-expanded', String(open));
     }));
     document.querySelectorAll('[data-near-me]').forEach(button => button.addEventListener('click', () => {
-      if (!navigator.geolocation) { window.location.href = '/#explore'; return; }
+      const sport = button.dataset.nearMe === 'tennis' || button.dataset.nearMe === 'pickleball' ? button.dataset.nearMe : null;
+      const mapUrl = sport ? `/?sport=${sport}#explore` : '/#explore';
+      if (!navigator.geolocation) { window.location.href = mapUrl; return; }
       button.disabled = true;
       navigator.geolocation.getCurrentPosition(position => {
         try { localStorage.setItem('opencourts-place-v2', JSON.stringify({ label: 'Your location', lat: position.coords.latitude, lon: position.coords.longitude })); } catch { /* Optional storage. */ }
-        window.location.href = '/#explore';
-      }, () => { button.disabled = false; window.location.href = '/#explore'; }, { enableHighAccuracy: true, timeout: 10000 });
+        window.location.href = mapUrl;
+      }, () => { button.disabled = false; window.location.href = mapUrl; }, { enableHighAccuracy: true, timeout: 10000 });
     }));
     document.querySelectorAll('[data-city-preset="fairfax-va"]').forEach(link => link.addEventListener('click', () => {
       try { localStorage.setItem('opencourts-place-v2', JSON.stringify({ label: 'Fairfax, Virginia', lat: 38.8462, lon: -77.3064 })); } catch { /* Optional storage. */ }

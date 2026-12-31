@@ -81,16 +81,33 @@ describe('social share metadata', () => {
       expect(image.length, `${imageName} should remain below 1 MB`).toBeLessThan(1_000_000);
     }
   });
+  it('keeps sport-specific guide actions in the intended sport', () => {
+    const tennisGuides = [...landingPages.map(([file]) => file), 'public-tennis-courts-miami-beach.html', 'organize-tennis-games.html'];
+    for (const file of tennisGuides) {
+      const html = readFileSync(`public/${file}`, 'utf8');
+      const links = [...html.matchAll(/href="(\/(?:\?[^"]*|#[^"]*|play-together[^"]*))"/g)];
+      expect(links.length).toBeGreaterThan(0);
+      for (const [, href] of links) {
+        if (href === '/#about' || href === '/#support') continue;
+        expect(new URL(href.replaceAll('&amp;', '&'), 'https://opencourts.us').searchParams.get('sport'), `${file} ${href}`).toBe('tennis');
+      }
+    }
+    for (const slug of pickleballPages) {
+      const html = readFileSync(`public/${slug}.html`, 'utf8');
+      expect(html).toContain('data-near-me="pickleball"');
+      expect(html).not.toContain('data-theme-toggle');
+    }
+  });
   it('tracks landing actions and preserves the Fairfax destination without changing the main page', () => {
     const tracking = readFileSync(resolve(process.cwd(), 'public/landing-analytics.js'), 'utf8');
     const fairfax = readFileSync(resolve(process.cwd(), 'public/public-tennis-courts-fairfax-va.html'), 'utf8');
     expect(tracking).toContain("window.gtag('event'");
     expect(tracking).toContain('landing_page: window.location.pathname');
     expect(fairfax).toContain('data-city-preset="fairfax-va"');
-    expect(fairfax).toContain('href="/#explore"');
+    expect(fairfax).toContain('href="/?sport=tennis#explore"');
     const app = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8');
     for (const slug of ['van-dyck', 'providence', 'greenbriar']) {
-      expect(fairfax).toContain(`href="/?park=${slug}#explore"`);
+      expect(fairfax).toContain(`href="/?sport=tennis&amp;park=${slug}#explore"`);
       expect(app).toContain(`'${slug}': { label:`);
     }
     expect((fairfax.match(/class="landing-park-link"/g) || []).length).toBe(3);
@@ -106,7 +123,7 @@ describe('social share metadata', () => {
     const html = readFileSync(resolve(process.cwd(), 'public/public-tennis-courts-los-angeles.html'), 'utf8');
     const app = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8');
     for (const slug of ['echo-park-la', 'mar-vista-la', 'riverside-la']) {
-      expect(html).toContain(`href="/?park=${slug}#explore"`);
+      expect(html).toContain(`href="/?sport=tennis&amp;park=${slug}#explore"`);
       expect(app).toContain(`'${slug}': { label:`);
     }
     expect(html).toContain('href="https://locator.lacounty.gov/lac/Location/3178778/echo-park-recreation-center"');
@@ -137,7 +154,7 @@ describe('social share metadata', () => {
     const html = readFileSync(resolve(process.cwd(), 'public/public-tennis-courts-atlanta.html'), 'utf8');
     const app = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8');
     for (const slug of ['grant-park-atlanta', 'east-lake-park-atlanta', 'washington-park-atlanta']) {
-      expect(html).toContain(`href="/?park=${slug}#explore"`);
+      expect(html).toContain(`href="/?sport=tennis&amp;park=${slug}#explore"`);
       expect(app).toContain(`'${slug}': { label:`);
     }
     expect(html).toContain('<h1>Find public tennis courts in Atlanta.</h1>');
@@ -154,7 +171,7 @@ describe('social share metadata', () => {
     const html = readFileSync(resolve(process.cwd(), 'public/public-tennis-courts-dallas.html'), 'utf8');
     const app = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8');
     for (const slug of ['samuell-grand-dallas', 'fretz-dallas', 'lb-houston-dallas']) {
-      expect(html).toContain(`href="/?park=${slug}#explore"`);
+      expect(html).toContain(`href="/?sport=tennis&amp;park=${slug}#explore"`);
       expect(app).toContain(`'${slug}': { label:`);
     }
     expect(html).toContain('<h1>Find public tennis courts in Dallas.</h1>');
@@ -170,7 +187,7 @@ describe('social share metadata', () => {
     const html = readFileSync(resolve(process.cwd(), 'public/public-tennis-courts-miami.html'), 'utf8');
     const app = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8');
     for (const slug of ['margaret-pace-miami', 'shenandoah-miami', 'morningside-miami']) {
-      expect(html).toContain(`href="/?park=${slug}#explore"`);
+      expect(html).toContain(`href="/?sport=tennis&amp;park=${slug}#explore"`);
       expect(app).toContain(`'${slug}': { label:`);
     }
     expect(html).toContain('<h1>Find public tennis courts in Miami.</h1>');
@@ -190,8 +207,8 @@ describe('social share metadata', () => {
   });
   it('uses the same main navigation contract on every landing page', () => {
     const expected = [
-      ['Explore courts', '/#explore', 'explore'],
-      ['Weather', '/#conditions', 'weather'],
+      ['Explore courts', '/?sport=tennis#explore', 'explore'],
+      ['Weather', '/?sport=tennis#conditions', 'weather'],
       ['About', '/#about', 'about'],
       ['Support', '/#support', 'support'],
     ] as const;
