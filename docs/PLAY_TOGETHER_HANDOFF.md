@@ -8,6 +8,31 @@ suggestion selection, or Near me action. This Preview candidate is based on
 59 targeted unit tests, and 11 Chromium browser tests on the Production base
 `b64856cc2db1d673c4df6ae7c05affadbae896e5`. Hosted verification follows publication.
 
+## Website membership and creation compatibility — January 2, 2027
+
+Both the hosted Preview bundle `index-BzvPKl4_.js` and the Production bundle
+`index-FL9Z4P1G.js` still sent **Withdraw membership request** to the general
+leave route. On the reviewed Preview API, that route can also remove an
+active membership if an organizer approves the request just before the
+withdrawal arrives.
+
+The local website branch `fix/web-pending-withdrawal-20270102` in
+`/private/tmp/opencourts-web-pending-withdrawal-20270102` is based on
+`dc055d71a7e28386aadc221fad843bda21e2f501`. The withdrawal button now uses
+the pending-only route, and the active member's leave action retains its
+existing route. The website candidate needs the pending-only API before
+publication. Preview has it; Production availability remains unverified.
+
+The Preview frontend build and six Chromium tests with synthetic accounts
+passed. Coverage includes pending withdrawal, approval immediately before
+withdrawal, private Tennis group creation, the legacy three-week Tennis
+game payload, game leave and failed details read after acknowledged leave.
+Group game creation uses the group ID from its details link, independently
+of the first page of My Groups. The separate Preview API tests exercised
+actual Tennis writes with browser-cookie and iOS bearer request formats.
+Hosted signed-in website acceptance remains open. No website or API
+deployment or Git push occurred in this check.
+
 ## Notification outcome colors — December 11, 2026
 
 Made “Approved” notification badges use the existing green success palette and

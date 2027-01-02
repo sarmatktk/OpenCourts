@@ -56,6 +56,31 @@ for(const colorScheme of ['light','dark'] as const){
     expect(submitted.organizerId).toBeUndefined();expect(submitted.visibility).toBe('public');
   });
 }
+test('creates a three-week Tennis group game with the legacy Preview payload',async({page})=>{
+ const groupId='20000000-0000-4000-8000-000000000001';
+ await page.clock.setFixedTime(new Date('2030-06-01T12:00:00Z'));
+ await page.route('**/api/groups/'+groupId,r=>r.fulfill({json:{group:{id:groupId,sport:'tennis'}}}));
+ await page.route('**/api/games/scheduling-capabilities',r=>r.fulfill({status:404,json:{error:'Not found.'}}));
+ let submitted:unknown;
+ await page.route('**/api/games',r=>{
+  if(r.request().method()!=='POST')return r.fallback();
+  submitted=r.request().postDataJSON();
+  return r.fulfill({status:201,json:{game:{...sample,groupId,visibility:'group',seriesWeeks:3}}});
+ });
+ await page.goto('/play-together/create?groupId='+groupId);
+ await expect(page.getByRole('heading',{name:'Tennis game'})).toBeVisible();
+ await page.getByRole('combobox',{name:'Address, city or ZIP code'}).fill('Paris, France');
+ await page.getByRole('button',{name:'Find courts',exact:true}).click();
+ await page.getByRole('radio').check();
+ await page.getByLabel('Game title').fill(sample.title);
+ await page.getByLabel('Start date and time').fill('2030-06-15T10:00');
+ await chooseOption(page,page.getByRole('combobox',{name:'Time zone',exact:true}),'Europe/Paris');
+ await chooseOption(page,page.getByRole('combobox',{name:'Repeat weekly',exact:true}),'3 weeks total');
+ await page.getByRole('checkbox',{name:/does not reserve/}).check();
+ await page.getByRole('button',{name:'Create group game'}).click();
+ await expect(page).toHaveURL(new RegExp('/play-together/game'));
+ expect(submitted).toMatchObject({sport:'tennis',groupId,repeatWeeks:3,acknowledgeNoReservation:true});
+});
 test('game filters send location, dates, format and skill to the local API',async({page})=>{
   await page.goto('/play-together?find=1');await expect(page.getByRole('link',{name:'View game'})).toBeVisible();
   await page.getByLabel('City or area').fill('Paris');await chooseOption(page,page.getByRole('combobox',{name:'Format',exact:true}),'Singles');await chooseOption(page,page.getByRole('combobox',{name:'Skill preference',exact:true}),'Intermediate & open games');await page.getByLabel('Date',{exact:true}).fill('2030-06-15');
@@ -136,6 +161,20 @@ test('confirmed player can leave with an optional reason',async({page})=>{
  await page.getByLabel('Reason for cancelling (optional)').fill('Schedule changed');await page.getByRole('button',{name:'Confirm leaving'}).click();await expect(page.getByRole('button',{name:'Request to join',exact:true})).toBeVisible();
 });
 
+test('a successful game leave cannot be resubmitted after a details refresh fails',async({page})=>{
+ let leaveCount=0;
+ await page.route('**/api/games/'+id,r=>leaveCount
+  ?r.fulfill({status:503,json:{error:'Game details temporarily unavailable.'}})
+  :r.fulfill({json:{game:sample}}));
+ await page.route('**/api/games/'+id+'/participation',r=>r.fulfill({json:{isOrganizer:false,joined:leaveCount===0,requestStatus:leaveCount===0?'approved':null,joinPolicy:'approval',version:1}}));
+ await page.route('**/api/games/'+id+'/leave',r=>{leaveCount++;return r.fulfill({json:{ok:true}});});
+ await page.goto('/play-together/game?id='+id);
+ await page.getByRole('button',{name:'Leave game',exact:true}).click();
+ await page.getByRole('button',{name:'Confirm leaving'}).click();
+ await expect(page.getByText('Game details temporarily unavailable.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Confirm leaving'})).toHaveCount(0);
+ expect(leaveCount).toBe(1);
+});
 test('host sees cancellation notifications privately in the separate inbox',async({page})=>{
  await page.route('**/api/games/mine*',r=>r.fulfill({json:{games:[]}}));
  await page.route('**/api/games/notifications',r=>r.fulfill({json:{notifications:[{id:'note1',gameId:id,gameTitle:sample.title,displayName:'Tom',kind:'cancelled',reason:'Schedule changed',placesReleased:1,createdAt:Date.now(),readAt:null}]}}));

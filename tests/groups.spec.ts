@@ -18,8 +18,21 @@ test('membership requests remain pending and can be withdrawn',async({page})=>{
  let pending=false;
  await page.route('**/api/groups/'+id,r=>r.fulfill({json:{group,membership:{status:pending?'pending':'none',role:null},archived:false}}));
  await page.route('**/api/groups/'+id+'/request',r=>{expect(r.request().headers()['x-csrf-token']).toBe('csrf');pending=true;return r.fulfill({json:{ok:true}});});
- await page.route('**/api/groups/'+id+'/leave',r=>{pending=false;return r.fulfill({json:{ok:true}});});
+ await page.route('**/api/groups/'+id+'/withdraw',r=>{expect(r.request().headers()['x-csrf-token']).toBe('csrf');pending=false;return r.fulfill({json:{ok:true}});});
  await page.goto('/play-together/group?id='+id);await page.getByRole('button',{name:'Request to join group'}).click();await expect(page.getByText('Your membership request is awaiting approval.')).toBeVisible();await expect(page.getByRole('heading',{name:'Members-only information'})).toHaveCount(0);await page.getByRole('button',{name:'Withdraw membership request'}).click();await expect(page.getByRole('button',{name:'Request to join group'})).toBeVisible();
+});
+test('withdrawal preserves a group membership approved before the request reaches the server',async({page})=>{
+ let approved=false;
+ const writes:string[]=[];
+ await page.route('**/api/groups/'+id,r=>r.fulfill({json:{group,archived:false,
+  membership:{status:approved?'active':'pending',role:approved?'member':null},...(approved?{content}:{})}}));
+ await page.route('**/api/groups/'+id+'/leave',r=>{writes.push('leave');return r.fulfill({json:{ok:true}});});
+ await page.route('**/api/groups/'+id+'/withdraw',r=>{writes.push('withdraw');approved=true;return r.fulfill({json:{ok:true}});});
+ await page.goto('/play-together/group?id='+id);
+ await page.getByRole('button',{name:'Withdraw membership request'}).click();
+ await expect(page.getByText(content.description)).toBeVisible();
+ await expect(page.getByRole('button',{name:'Request to join group'})).toHaveCount(0);
+ expect(writes).toEqual(['withdraw']);
 });
 test('member-only content disappears when membership is revoked',async({page})=>{
  let active=true;
