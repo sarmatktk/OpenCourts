@@ -480,27 +480,79 @@ function App() {
     return () => controller.abort();
   }, [selected, rainCandidateIds, rainById, internationalPlace]);
 
-  function chooseSuggestion(item: PlaceSuggestion) { setSuggestionsOpen(false); setSuggestions([]); setSuggestionsError(''); setActiveSuggestion(-1); setQuery(''); setSelected(null); setError(''); void load({ label: item.label, lat: item.lat, lon: item.lon, countryCode: item.countryCode }); }
+  const [locationNotice, setLocationNotice] = useState('');
+  const [locating, setLocating] = useState(false);
+  const locationGeneration = useRef(0);
+  const pendingLocation = useRef<number | null>(null);
+
+  function beginLocationSelection() {
+    setLocating(false);
+    setLocationNotice('');
+    setPlaceLookupLoading(false);
+    return ++locationGeneration.current;
+  }
+
+  function chooseSuggestion(item: PlaceSuggestion) {
+    beginLocationSelection();
+    setSuggestionsOpen(false); setSuggestions([]); setSuggestionsError('');
+    setActiveSuggestion(-1); setQuery(''); setSelected(null); setError('');
+    void load({ label: item.label, lat: item.lat, lon: item.lon, countryCode: item.countryCode });
+  }
   function handleSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'ArrowDown' && suggestionsOpen && suggestions.length) { e.preventDefault(); setActiveSuggestion(index => Math.min(index + 1, suggestions.length - 1)); }
     else if (e.key === 'ArrowUp' && suggestionsOpen && suggestions.length) { e.preventDefault(); setActiveSuggestion(index => Math.max(index - 1, 0)); }
     else if (e.key === 'Escape' && suggestionsOpen) { e.preventDefault(); setSuggestionsOpen(false); setActiveSuggestion(-1); }
     else if (e.key === 'Enter' && suggestionsOpen && activeSuggestion >= 0 && suggestions[activeSuggestion]) { e.preventDefault(); chooseSuggestion(suggestions[activeSuggestion]); }
   }
-  async function submitSearch(e?: React.FormEvent) { e?.preventDefault(); if (!query.trim() || placeLookupLoading) return; setSuggestionsOpen(false); setError(''); setPlaceLookupLoading(true); try { const p = await findPlace(query.trim()); setQuery(''); setSelected(null); await load(p); } catch (e: any) { setError(e.message); } finally { setPlaceLookupLoading(false); } }
-  const [locationNotice,setLocationNotice]=useState(''),[locating,setLocating]=useState(false);
-  const locationPending=useRef(false);
+  async function submitSearch(e?: React.FormEvent) {
+    e?.preventDefault();
+    const text = query.trim();
+    if (!text || placeLookupLoading) return;
+    const generation = beginLocationSelection();
+    setSuggestionsOpen(false); setError(''); setPlaceLookupLoading(true);
+    try {
+      const result = await findPlace(text);
+      if (generation !== locationGeneration.current) return;
+      setQuery(''); setSelected(null);
+      await load(result);
+    } catch (error) {
+      if (generation === locationGeneration.current) setError((error as Error).message);
+    } finally {
+      if (generation === locationGeneration.current) setPlaceLookupLoading(false);
+    }
+  }
+
+  function finishLocationRequest() {
+    const generation = pendingLocation.current;
+    pendingLocation.current = null;
+    if (generation !== locationGeneration.current) return false;
+    setLocating(false);
+    return true;
+  }
+
   function locate() {
-    if(locationPending.current)return;
-    if(!navigator.geolocation){setLocationNotice('Location sharing is not supported by this browser. Search by address, city or ZIP code instead.');return;}
-    locationPending.current=true;setLocating(true);setLocationNotice('');
-    navigator.geolocation.getCurrentPosition(pos=>{
-      locationPending.current=false;setLocating(false);setLocationNotice('');setError('');setQuery('');setSelected(null);
-      void load({label:'Your location',lat:pos.coords.latitude,lon:pos.coords.longitude});
-    },e=>{
-      locationPending.current=false;setLocating(false);
-      setLocationNotice(e.code===1?'Location access is disabled or blocked. Enable location for this site in your browser settings, or search by address, city or ZIP code.':e.code===3?'Finding your location timed out. Try again or search by address, city or ZIP code.':'Your device location is unavailable. Turn on location services or search by address, city or ZIP code.');
-    },{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+    if (pendingLocation.current === locationGeneration.current) return;
+    if (!navigator.geolocation) {
+      setLocationNotice('Location sharing is not supported by this browser. Search by address, city or ZIP code instead.');
+      return;
+    }
+    const alreadyRequested = pendingLocation.current !== null;
+    pendingLocation.current = beginLocationSelection();
+    setLocating(true);
+    if (alreadyRequested) return;
+
+    navigator.geolocation.getCurrentPosition(position => {
+      if (!finishLocationRequest()) return;
+      setError(''); setQuery(''); setSelected(null);
+      void load({ label: 'Your location', lat: position.coords.latitude, lon: position.coords.longitude });
+    }, error => {
+      if (!finishLocationRequest()) return;
+      setLocationNotice(error.code === 1
+        ? 'Location access is disabled or blocked. Enable location for this site in your browser settings, or search by address, city or ZIP code.'
+        : error.code === 3
+          ? 'Finding your location timed out. Try again or search by address, city or ZIP code.'
+          : 'Your device location is unavailable. Turn on location services or search by address, city or ZIP code.');
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   }
   function openNearbyMap(){setMobileNavSection('explore');showMapView();document.getElementById('explore')?.scrollIntoView({behavior:'smooth'});}
   function directions(c: Court) {

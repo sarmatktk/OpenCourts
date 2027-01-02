@@ -1,3 +1,13 @@
+## Website game date and Near me release candidate — January 2, 2027
+
+Create Game enforces the existing 180-day limit for single games and legacy
+weekly series. Court search ignores older location results after a newer search,
+suggestion selection, or Near me action. This Preview candidate is based on
+`80e88b701f01b97fa9721aea417cafd2fa8aadc0` for publication on
+`feature/play-together`. The same source patch passed the release build,
+59 targeted unit tests, and 11 Chromium browser tests on the Production base
+`b64856cc2db1d673c4df6ae7c05affadbae896e5`. Hosted verification follows publication.
+
 ## Notification outcome colors — December 11, 2026
 
 Made “Approved” notification badges use the existing green success palette and
