@@ -33,6 +33,7 @@ for(const colorScheme of ['light','dark'] as const){
     await expect(page).toHaveScreenshot(`game-mobile-${colorScheme}.png`,{fullPage:true,animations:'disabled'});
   });
   test(`creates a public game with existing court and acknowledgements in ${colorScheme} mode`,async({page})=>{
+    await page.clock.setFixedTime(new Date('2030-06-01T12:00:00Z'));
     await page.emulateMedia({colorScheme,reducedMotion:'reduce'});await page.setViewportSize({width:393,height:852});
     let submitted:any=null;
     await page.route('**/api/games',async route=>{

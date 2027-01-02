@@ -1,3 +1,17 @@
+## Website game date and Near me release — January 2, 2027
+
+Create Game checks the last start in a single game or legacy weekly series
+against the 180-day API cutoff in the court's time zone. Modern recurring
+schedules continue to use server review. On the court finder, a newer search,
+suggestion, or Near me choice invalidates older location results and errors.
+
+The production candidate is based on `b64856cc2db1d673c4df6ae7c05affadbae896e5`.
+The static release build, 59 targeted unit tests, and 11 local Chromium
+checks passed. All 11 browser checks also passed using mocked API responses
+against Pages Preview `206bd18c-ab85-42d0-82ab-4ec7762f032c` from pushed
+`feature/play-together` commit `dc055d71a7e28386aadc221fad843bda21e2f501`.
+The stable Preview signed-out auth endpoint returned HTTP 200.
+
 ## Landing download badge cache correction — December 31, 2026
 
 Local website candidate on `fix/web-landing-single-download-pair-20261231`

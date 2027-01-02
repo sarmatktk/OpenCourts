@@ -1,11 +1,8 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
+import {wallMinute} from './schedule-limit';
 import {CalendarDays,ChevronLeft,ChevronRight,X} from 'lucide-react';
 type Props={label?:string;value:string;onChange:(value:string)=>void;required?:boolean;withTime?:boolean;futureOnly?:boolean;timeZone?:string};
-function wallMinute(epoch:number,timeZone?:string){
- const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(epoch).map(p=>[p.type,p.value]));
- return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
-}
 const pad=(n:number)=>String(n).padStart(2,'0');
 export default function SiteDateField({label,value,onChange,required,withTime=false,futureOnly=false,timeZone}:Props){
  const wrapper=useRef<HTMLSpanElement>(null),[host,setHost]=useState<Element|null>(null);

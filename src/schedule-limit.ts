@@ -1,5 +1,20 @@
 import {GameApiError} from './game-api';
 
+export function wallMinute(epoch:number,timeZone?:string){
+ const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(epoch).map(p=>[p.type,p.value]));
+ return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+export function exceedsLegacyScheduleWindow(startLocal: string, weeks: number, timeZone: string, now = Date.now()): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startLocal) || !Number.isInteger(weeks) || weeks < 1) return false;
+    const first = Date.parse(startLocal + 'Z');
+    if (!Number.isFinite(first)) return false;
+    // The UTC arithmetic adds court-local calendar days, as the legacy API does.
+    const last = new Date(first + (weeks - 1) * 7 * 86_400_000).toISOString().slice(0, 16);
+    const cutoff = wallMinute(now + 180 * 86_400_000, timeZone);
+    return last > cutoff;
+}
+
 // Compare civil dates using UTC arithmetic only as a calendar calculator.
 // The cutoff comes from the server, so device time and DST cannot shift it.
 export function weeksWithinCutoff(startLocal:string,weekdays:number[],cutoff:string):number|null {
